@@ -1,0 +1,32 @@
+version: "3.9"
+
+services:
+  backend:
+    build:
+      context: ./FortiLink-Dash-Backend
+      dockerfile: Dockerfile
+    image: fortilink-dash-backend:latest
+    container_name: fortilink-backend
+    env_file:
+      - ./FortiLink-Dash-Backend/.env.local
+    environment:
+      - CORS_ALLOWED_ORIGINS=http://localhost:9002,http://127.0.0.1:9002
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./FortiLink-Dash-Frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://backend:8000
+    image: fortilink-dash-frontend:latest
+    container_name: fortilink-frontend
+    environment:
+      - NEXT_PUBLIC_API_URL=http://backend:8000
+    depends_on:
+      - backend
+    ports:
+      - "9002:9002"
+    restart: unless-stopped

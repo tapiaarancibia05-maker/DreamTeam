@@ -1,0 +1,11 @@
+# Root workspace extras
+.claude/
+studio/
+FortiLink-Dash-backup-*.tar.gz
+_tmp_*.py
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
