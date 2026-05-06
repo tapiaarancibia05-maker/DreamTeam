@@ -2,6 +2,7 @@
 .claude/
 studio/
 FortiLink-Dash-backup-*.tar.gz
+FortiLink-Dash-Frontend-upload.tar.gz
 _tmp_*.py
 
 # OS / editor
