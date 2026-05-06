@@ -1,0 +1,62 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 205 14% 10%;
+    --foreground: 0 0% 98%;
+    --card: 205 14% 12%;
+    --card-foreground: 0 0% 98%;
+    --popover: 205 14% 12%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 221 94% 54%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 205 14% 20%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 205 14% 20%;
+    --muted-foreground: 205 14% 65%;
+    --accent: 191 74% 60%;
+    --accent-foreground: 205 14% 10%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 205 14% 25%;
+    --input: 205 14% 25%;
+    --ring: 221 94% 54%;
+    --radius: 0.5rem;
+    --chart-1: 221 94% 54%;
+    --chart-2: 191 74% 60%;
+    --chart-3: 160 60% 45%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+.config-viewer {
+  font-family: var(--font-code);
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--border)) transparent;
+}
+
+.config-viewer::-webkit-scrollbar {
+  width: 6px;
+}
+
+.config-viewer::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.config-viewer::-webkit-scrollbar-thumb {
+  background-color: hsl(var(--border));
+  border-radius: 10px;
+}

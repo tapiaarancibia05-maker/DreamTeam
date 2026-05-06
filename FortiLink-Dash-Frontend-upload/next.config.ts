@@ -1,0 +1,18 @@
+import type { NextConfig } from 'next';
+
+// URL pública del backend FastAPI. En producción debe apuntar al servidor público del backend,
+// por ejemplo: https://api.midominio.com
+const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000').replace(/\/$/, '');
+
+const nextConfig: NextConfig = {
+  async rewrites() {
+    return [
+      {
+        source: '/api/fortigate/:path*',
+        destination: `${apiBase}/api/fortigate/:path*`,
+      },
+    ];
+  },
+};
+
+export default nextConfig;
