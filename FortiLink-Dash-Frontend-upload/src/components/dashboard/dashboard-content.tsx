@@ -49,6 +49,22 @@ const OFFLINE_CONFIG_TEXT = [
   '# Verifique host, API key, red y permisos del API user.',
 ].join('\n');
 
+type ApiErrorLike = { error?: string };
+
+async function readJsonSafe<T>(res: Response): Promise<T | null> {
+  const text = await res.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return null;
+  }
+}
+
+function buildApiError(res: Response, body: ApiErrorLike | null): Error {
+  return new Error(body?.error || `HTTP ${res.status}`);
+}
+
 export default function DashboardContent() {
   const [isClientMounted, setIsClientMounted] = useState(false);
   const [fortiOnline, setFortiOnline] = useState(false);
@@ -65,11 +81,14 @@ export default function DashboardContent() {
 
   const refreshInterfaces = useCallback(async () => {
     const res = await fetch('/api/fortigate/interfaces', { cache: 'no-store' });
+    const body = await readJsonSafe<{ interfaces: FortiInterface[] } & ApiErrorLike>(res);
     if (!res.ok) {
-      const j = (await res.json().catch(() => ({}))) as { error?: string };
-      throw new Error(j.error || `HTTP ${res.status}`);
+      throw buildApiError(res, body);
     }
-    const data = (await res.json()) as { interfaces: FortiInterface[] };
+    if (!body?.interfaces) {
+      throw new Error('Respuesta no valida del servidor.');
+    }
+    const data = body as { interfaces: FortiInterface[] };
     setInterfaces(data.interfaces);
     return data.interfaces;
   }, []);
@@ -85,21 +104,27 @@ export default function DashboardContent() {
 
   const refreshConfig = useCallback(async () => {
     const res = await fetch('/api/fortigate/config');
+    const body = await readJsonSafe<{ text: string } & ApiErrorLike>(res);
     if (!res.ok) {
-      const j = (await res.json().catch(() => ({}))) as { error?: string };
-      throw new Error(j.error || `HTTP ${res.status}`);
+      throw buildApiError(res, body);
     }
-    const data = (await res.json()) as { text: string };
+    if (!body?.text) {
+      throw new Error('Respuesta no valida del servidor.');
+    }
+    const data = body as { text: string };
     setConfigText(data.text);
   }, []);
 
   const refreshDevice = useCallback(async () => {
     const res = await fetch('/api/fortigate/status');
+    const body = await readJsonSafe<{ device: FortiDeviceInfo } & ApiErrorLike>(res);
     if (!res.ok) {
-      const j = (await res.json().catch(() => ({}))) as { error?: string };
-      throw new Error(j.error || `HTTP ${res.status}`);
+      throw buildApiError(res, body);
     }
-    const data = (await res.json()) as { device: FortiDeviceInfo };
+    if (!body?.device) {
+      throw new Error('Respuesta no valida del servidor.');
+    }
+    const data = body as { device: FortiDeviceInfo };
     setDevice(data.device);
   }, []);
 
@@ -116,7 +141,7 @@ export default function DashboardContent() {
     (async () => {
       try {
         const h = await fetch('/api/fortigate/health');
-        const hj = (await h.json()) as { configured?: boolean; reachable?: boolean };
+        const hj = (await readJsonSafe<{ configured?: boolean; reachable?: boolean }>(h)) ?? {};
         if (cancelled) return;
         if (!hj.configured) {
           setFortiOnline(false);
@@ -281,7 +306,7 @@ export default function DashboardContent() {
     setIsRefreshing(true);
     try {
       const h = await fetch('/api/fortigate/health');
-      const hj = (await h.json()) as { configured?: boolean; reachable?: boolean };
+      const hj = (await readJsonSafe<{ configured?: boolean; reachable?: boolean }>(h)) ?? {};
       if (hj.configured && hj.reachable) {
         setFortiOnline(true);
         await loadLiveData();
