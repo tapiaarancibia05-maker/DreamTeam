@@ -32,7 +32,8 @@ import {
   RotateCcw,
   Info,
   Home,
-  AlertCircle
+  AlertCircle,
+  Download
 } from 'lucide-react';
 import { 
   Tooltip,
@@ -47,6 +48,12 @@ const OFFLINE_CONFIG_TEXT = [
   '# FortiGate fuera de linea',
   '# No se pudo consultar la configuracion activa.',
   '# Verifique host, API key, red y permisos del API user.',
+].join('\n');
+
+const EXPIRED_CONFIG_TEXT = [
+  '# Configuracion ocultada por seguridad',
+  '# La vista de configuracion expiro despues de 30 segundos.',
+  '# Presione "Actualizar" para volver a mostrarla temporalmente.',
 ].join('\n');
 
 type ApiErrorLike = { error?: string };
@@ -74,6 +81,8 @@ export default function DashboardContent() {
   const [configText, setConfigText] = useState(OFFLINE_CONFIG_TEXT);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isConfigRefreshing, setIsConfigRefreshing] = useState(false);
+  const [configExpiresAt, setConfigExpiresAt] = useState<number | null>(null);
+  const [configSecondsLeft, setConfigSecondsLeft] = useState(0);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState('interfaces');
   const [isManageDialogOpen, setIsManageDialogOpen] = useState(false);
@@ -103,7 +112,18 @@ export default function DashboardContent() {
   }, []);
 
   const refreshConfig = useCallback(async () => {
-    const res = await fetch('/api/fortigate/config');
+    const sessionRes = await fetch('/api/fortigate/config/session', {
+      method: 'POST',
+      cache: 'no-store',
+    });
+    const sessionBody = await readJsonSafe<{ sessionToken?: string } & ApiErrorLike>(sessionRes);
+    if (!sessionRes.ok || !sessionBody?.sessionToken) {
+      throw buildApiError(sessionRes, sessionBody);
+    }
+    const sessionToken = sessionBody.sessionToken;
+    const res = await fetch(`/api/fortigate/config?session=${encodeURIComponent(sessionToken)}`, {
+      cache: 'no-store',
+    });
     const body = await readJsonSafe<{ text: string } & ApiErrorLike>(res);
     if (!res.ok) {
       throw buildApiError(res, body);
@@ -113,6 +133,8 @@ export default function DashboardContent() {
     }
     const data = body as { text: string };
     setConfigText(data.text);
+    setConfigExpiresAt(Date.now() + 30_000);
+    setConfigSecondsLeft(30);
   }, []);
 
   const refreshDevice = useCallback(async () => {
@@ -147,6 +169,8 @@ export default function DashboardContent() {
           setFortiOnline(false);
           setInterfaces([]);
           setConfigText(OFFLINE_CONFIG_TEXT);
+          setConfigExpiresAt(null);
+          setConfigSecondsLeft(0);
           setDevice(null);
           toast({
             title: 'FortiGate fuera de linea',
@@ -164,6 +188,8 @@ export default function DashboardContent() {
           });
           setInterfaces([]);
           setConfigText(OFFLINE_CONFIG_TEXT);
+          setConfigExpiresAt(null);
+          setConfigSecondsLeft(0);
           setDevice(null);
           return;
         }
@@ -174,6 +200,8 @@ export default function DashboardContent() {
           setFortiOnline(false);
           setInterfaces([]);
           setConfigText(OFFLINE_CONFIG_TEXT);
+          setConfigExpiresAt(null);
+          setConfigSecondsLeft(0);
           setDevice(null);
           toast({
             title: 'FortiGate fuera de linea',
@@ -233,6 +261,26 @@ export default function DashboardContent() {
       clearInterval(timer);
     };
   }, [bootstrapping, fortiOnline, getLanClientsSignature, refreshInterfaces]);
+
+  useEffect(() => {
+    if (!configExpiresAt) {
+      setConfigSecondsLeft(0);
+      return;
+    }
+    const updateExpiry = () => {
+      const remainingMs = configExpiresAt - Date.now();
+      if (remainingMs <= 0) {
+        setConfigText(EXPIRED_CONFIG_TEXT);
+        setConfigExpiresAt(null);
+        setConfigSecondsLeft(0);
+        return;
+      }
+      setConfigSecondsLeft(Math.ceil(remainingMs / 1000));
+    };
+    updateExpiry();
+    const timer = setInterval(updateExpiry, 250);
+    return () => clearInterval(timer);
+  }, [configExpiresAt]);
 
   const filteredInterfaces = interfaces.filter(i => 
     i.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -319,6 +367,8 @@ export default function DashboardContent() {
         setInterfaces([]);
         setDevice(null);
         setConfigText(OFFLINE_CONFIG_TEXT);
+        setConfigExpiresAt(null);
+        setConfigSecondsLeft(0);
         toast({
           title: "FortiGate fuera de linea",
           description: "No fue posible leer datos porque el equipo no responde.",
@@ -353,6 +403,21 @@ export default function DashboardContent() {
     } finally {
       setIsConfigRefreshing(false);
     }
+  };
+
+  const handleDownloadConfig = () => {
+    if (!configExpiresAt || !configText || configText === EXPIRED_CONFIG_TEXT || configText === OFFLINE_CONFIG_TEXT) {
+      return;
+    }
+    const blob = new Blob([configText], { type: 'text/plain;charset=utf-8' });
+    const objectUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = objectUrl;
+    anchor.download = `fortigate-config-${new Date().toISOString().replace(/[:.]/g, '-')}.txt`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    URL.revokeObjectURL(objectUrl);
   };
 
   const handleAdminAction = async (action: string) => {
@@ -689,6 +754,21 @@ export default function DashboardContent() {
                     <RefreshCw className={`w-3.5 h-3.5 mr-2 ${isConfigRefreshing ? 'animate-spin' : ''}`} />
                     Actualizar
                   </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleDownloadConfig}
+                    disabled={!configExpiresAt || isConfigRefreshing}
+                    className="h-8 border-primary/20 hover:bg-primary/10"
+                  >
+                    <Download className="w-3.5 h-3.5 mr-2" />
+                    Descargar
+                  </Button>
+                </div>
+                <div className="mt-2 text-[11px] text-muted-foreground">
+                  {configExpiresAt
+                    ? `Disponible por ${configSecondsLeft}s (luego se oculta por seguridad).`
+                    : 'La configuracion no esta disponible. Presione "Actualizar" para cargarla durante 30s.'}
                 </div>
               </CardHeader>
               <CardContent className="p-0">

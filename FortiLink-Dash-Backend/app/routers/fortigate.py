@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import secrets
+import time
 from typing import Any, Literal
 from urllib.parse import quote as urlquote
 from urllib.parse import unquote
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app.config import get_fortigate_config
@@ -24,6 +27,39 @@ from app.fortigate_mappers import (
 )
 
 router = APIRouter(tags=["fortigate"])
+_CONFIG_SESSION_TTL_SECONDS = 30
+_CONFIG_SESSIONS: dict[str, float] = {}
+_NO_STORE_HEADERS = {
+    "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+    "Pragma": "no-cache",
+    "Expires": "0",
+}
+
+
+def _cleanup_config_sessions(now: float) -> None:
+    expired = [token for token, exp in _CONFIG_SESSIONS.items() if exp <= now]
+    for token in expired:
+        _CONFIG_SESSIONS.pop(token, None)
+
+
+def _issue_config_session() -> tuple[str, int]:
+    now = time.time()
+    _cleanup_config_sessions(now)
+    token = secrets.token_urlsafe(24)
+    exp = now + _CONFIG_SESSION_TTL_SECONDS
+    _CONFIG_SESSIONS[token] = exp
+    return token, int(exp)
+
+
+def _require_valid_config_session(token: str) -> None:
+    now = time.time()
+    _cleanup_config_sessions(now)
+    exp = _CONFIG_SESSIONS.get(token)
+    if exp is None:
+        raise HTTPException(403, "Sesion de configuracion invalida o inexistente")
+    if exp <= now:
+        _CONFIG_SESSIONS.pop(token, None)
+        raise HTTPException(410, "Sesion de configuracion expirada")
 
 
 def _default_iface(name: str, type_name: str = "physical") -> dict[str, Any]:
@@ -264,8 +300,20 @@ def put_interface(name: str, body: InterfacePutBody) -> dict[str, Any]:
     return {"ok": True, "name": decoded, "target": target_name, "status": body.status}
 
 
+@router.post("/config/session")
+def create_config_session() -> JSONResponse:
+    token, expires_at = _issue_config_session()
+    payload = {
+        "sessionToken": token,
+        "expiresIn": _CONFIG_SESSION_TTL_SECONDS,
+        "expiresAt": expires_at,
+    }
+    return JSONResponse(content=payload, headers=_NO_STORE_HEADERS)
+
+
 @router.get("/config")
-def get_config() -> dict[str, Any]:
+def get_config(session: str = Query(..., min_length=12)) -> JSONResponse:
+    _require_valid_config_session(session)
     cfg = get_fortigate_config()
     if not cfg:
         raise HTTPException(503, "FortiGate no configurado")
@@ -279,7 +327,7 @@ def get_config() -> dict[str, Any]:
     interfaces = as_results_list(iface_res) if ok_i and iface_res else []
     policies = as_results_list(policy_res) if ok_p and policy_res else []
     text = build_config_summary_text(hostname, global_row, interfaces, policies)
-    return {"text": text, "truncatedPolicies": len(policies) > 25}
+    return JSONResponse(content={"text": text, "truncatedPolicies": len(policies) > 25}, headers=_NO_STORE_HEADERS)
 
 
 @router.post("/actions/reboot")

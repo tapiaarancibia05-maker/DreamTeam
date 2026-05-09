@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Any
 
@@ -214,81 +215,46 @@ def build_config_summary_text(
     interfaces: list[dict[str, Any]],
     policies: list[dict[str, Any]],
 ) -> str:
-    # Resumen seguro para UI: evita exponer configuraciones administrativas
-    # sensibles (certificados, puertos de admin, opciones TLS/SSH, etc.).
-    allowed_global = {
-        "hostname",
-        "alias",
-        "language",
-        "timezone",
-        "vdom-mode",
-        "management-vdom",
-        "strong-crypto",
-    }
-
-    def _as_text(value: Any) -> str:
-        if value is None:
-            return "—"
-        if isinstance(value, dict):
-            for key in ("name", "q_origin_key", "value", "id"):
-                nested = value.get(key)
-                if nested is not None and str(nested).strip():
-                    return str(nested).strip()
-            return "—"
-        if isinstance(value, (list, tuple, set)):
-            mapped = [_as_text(x) for x in value]
-            compact = [x for x in mapped if x and x != "—"]
-            return ",".join(compact) or "—"
-        text = str(value).strip()
-        return text or "—"
-
-    def _policy_brief(policy: dict[str, Any]) -> str:
-        pid = _as_text(policy.get("policyid") or policy.get("policy_id"))
-        name = _as_text(policy.get("name"))
-        action = _as_text(policy.get("action"))
-        status = _as_text(policy.get("status"))
-        nat = _as_text(policy.get("nat"))
-        src = _as_text(policy.get("srcintf"))
-        dst = _as_text(policy.get("dstintf"))
-        srcaddr = _as_text(policy.get("srcaddr"))
-        dstaddr = _as_text(policy.get("dstaddr"))
-        service = _as_text(policy.get("service"))
-        return (
-            f"- id={pid} name={name} action={action} status={status} nat={nat} "
-            f"srcintf={src} dstintf={dst} srcaddr={srcaddr} dstaddr={dstaddr} service={service}"
-        )
-
+    skip_global = {"q_path", "q_name", "q_type", "q_origin_key"}
+    skip_policy = {"q_path", "q_name", "q_type", "q_origin_key", "uuid", "children"}
     lines: list[str] = [
-        "# Resumen seguro generado por FortiLink Dash (API REST)",
+        "# Vista generada por FortiLink Dash (API REST)",
         f"# Hostname: {hostname}",
         "",
-        "[system-global]",
+        "config system global",
     ]
     if global_obj:
-        for key in sorted(allowed_global):
-            if key not in global_obj:
+        for k, v in global_obj.items():
+            if k in skip_global or v is None or isinstance(v, (dict, list)):
                 continue
-            value = global_obj.get(key)
-            if isinstance(value, (dict, list)):
-                continue
-            lines.append(f"- {key}: {_as_text(value)}")
-
-    lines.extend(["", "[interfaces]"])
+            lines.append(f'    set {k} "{v}"')
+    lines.extend(["end", "", "config system interface"])
     for iface in interfaces:
-        name = _as_text(iface.get("name"))
-        if name == "—":
+        name = iface.get("name")
+        if not name:
             continue
-        lines.append(
-            f"- name={name} ip={_as_text(iface.get('ip'))} "
-            f"type={_as_text(iface.get('type'))} status={_as_text(iface.get('status'))}"
-        )
-
-    lines.extend(["", "[firewall-policies]"])
-    lines.append(f"- total-policies: {len(policies)}")
-    lines.append("- showing-first: 25")
+        lines.append(f'    edit "{name}"')
+        if iface.get("ip"):
+            lines.append(f"        set ip {iface['ip']}")
+        if iface.get("type"):
+            lines.append(f"        set type {iface['type']}")
+        if iface.get("status"):
+            lines.append(f"        set status {iface['status']}")
+        lines.append("    next")
+    lines.extend(["end", "", "config firewall policy"])
     for p in policies[:25]:
-        lines.append(_policy_brief(p))
-
+        pid = p.get("policyid") or p.get("policy_id")
+        if isinstance(pid, (int, float)) or (isinstance(pid, str) and re.fullmatch(r"\d+", pid)):
+            edit_key = pid
+        else:
+            edit_key = f'"{p.get("name") or "rule"}"'
+        lines.append(f"    edit {edit_key}")
+        for k, v in p.items():
+            if k in skip_policy or v is None or isinstance(v, (dict, list)):
+                continue
+            lines.append(f'        set {k} "{v}"')
+        lines.append("    next")
+    lines.append("end")
     return "\n".join(lines)
 
 

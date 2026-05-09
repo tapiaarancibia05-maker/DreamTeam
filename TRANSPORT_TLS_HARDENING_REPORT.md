@@ -72,6 +72,26 @@ Este documento registra el trabajo de endurecimiento de seguridad en tránsito p
 - Tramo B:
   - El tráfico intra-VPC migró de HTTP a HTTPS con validación de certificado.
 
+## Control temporal para endpoint de configuración (30 segundos)
+
+Con el objetivo de reducir exposición de datos de configuración en cliente:
+
+- Se agregó `POST /api/fortigate/config/session`:
+  - Emite un `sessionToken` temporal (TTL 30s).
+- Se cambió `GET /api/fortigate/config` para requerir:
+  - `session` por query string (`/config?session=<token>`).
+  - Si el token expira o no existe, la API rechaza el acceso.
+- Se agregaron encabezados anti-cache en ambos endpoints:
+  - `Cache-Control: no-store, no-cache, must-revalidate, max-age=0`
+  - `Pragma: no-cache`
+  - `Expires: 0`
+
+### Comportamiento en frontend
+
+- El frontend solicita primero sesión temporal y luego la configuración.
+- La vista de configuración se oculta automáticamente a los 30 segundos.
+- La descarga a `.txt` solo está habilitada durante esos 30 segundos.
+
 ## Acción pendiente obligatoria en FortiGate (manual)
 
 La gestión por HTTP sigue habilitada en `wan1` (`allowaccess`). Se debe deshabilitar para eliminar exposición en texto plano:
