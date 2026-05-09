@@ -1,80 +1,80 @@
-# FortiLink Dash - Transport TLS Hardening Report
+# FortiLink Dash - Informe de Endurecimiento TLS de Transporte
 
-## Scope
+## Alcance
 
-This document records the transport-security hardening work completed for:
+Este documento registra el trabajo de endurecimiento de seguridad en tránsito para:
 
-- Segment A: Backend EC2 -> FortiGate API (FortiDDNS / HTTPS).
-- Segment B: Frontend EC2 -> Backend EC2 (intra-VPC).
+- Tramo A: Backend EC2 -> API de FortiGate (FortiDDNS / HTTPS).
+- Tramo B: Frontend EC2 -> Backend EC2 (intra-VPC).
 
-## Date
+## Fecha
 
 - 2026-05-09
 
-## Repository changes (committed)
+## Cambios en el repositorio (versionados)
 
-### Backend code and configuration templates
+### Código backend y plantillas de configuración
 
 - `FortiLink-Dash-Backend/app/config.py`
-  - Added TLS settings to `FortiGateConfig`:
+  - Se agregaron parámetros TLS a `FortiGateConfig`:
     - `min_tls`
     - `tls_pin_sha256`
 - `FortiLink-Dash-Backend/app/fortigate_client.py`
-  - Added minimum TLS enforcement (`1.2` or `1.3`).
-  - Added certificate fingerprint pinning (SHA-256).
-  - Blocked insecure mode: `FORTIGATE_VERIFY_SSL=false` without `FORTIGATE_TLS_PIN_SHA256`.
+  - Se agregó enforcement de versión mínima TLS (`1.2` o `1.3`).
+  - Se agregó pinning de huella de certificado (SHA-256).
+  - Se bloqueó modo inseguro: `FORTIGATE_VERIFY_SSL=false` sin `FORTIGATE_TLS_PIN_SHA256`.
 - `FortiLink-Dash-Backend/.env.example`
-  - Default `FORTIGATE_VERIFY_SSL=true`.
-  - Added:
+  - Se dejó por defecto `FORTIGATE_VERIFY_SSL=true`.
+  - Se añadieron:
     - `FORTIGATE_MIN_TLS=1.2`
     - `FORTIGATE_TLS_PIN_SHA256=`
 - `FortiLink-Dash-Backend/README.md`
-  - Added TLS guidance for FortiGate (strict verification, pinning fallback, min TLS).
+  - Se agregó guía TLS para FortiGate (validación estricta, fallback con pinning, TLS mínimo).
 
-## Infrastructure/runtime changes applied on servers
+## Cambios aplicados en infraestructura/ejecución
 
-> These changes were applied directly on EC2/FortiGate and are intentionally documented here for audit traceability.
+> Estos cambios se aplicaron directamente en EC2/FortiGate y se documentan para trazabilidad de auditoría.
 
-### Segment A (Backend EC2 -> FortiGate)
+### Tramo A (Backend EC2 -> FortiGate)
 
-- Captured FortiGate certificate SHA-256 fingerprint from backend EC2.
-- Updated backend `.env.local`:
+- Se obtuvo la huella SHA-256 del certificado del FortiGate desde la EC2 backend.
+- Se actualizó `.env.local` del backend:
   - `FORTIGATE_VERIFY_SSL=false`
   - `FORTIGATE_MIN_TLS=1.2`
-  - `FORTIGATE_TLS_PIN_SHA256=<current Forti cert SHA-256>`
+  - `FORTIGATE_TLS_PIN_SHA256=<SHA-256 actual del cert de Forti>`
   - `FORTIGATE_TOKEN_IN_QUERY=false`
-- Restarted backend systemd service `fortilink-backend`.
-- Verified backend endpoint:
-  - `GET /api/fortigate/health` returned `reachable: true`.
+- Se reinició el servicio systemd `fortilink-backend`.
+- Se verificó endpoint backend:
+  - `GET /api/fortigate/health` respondió con `reachable: true`.
 
-### Segment B (Frontend EC2 -> Backend EC2)
+### Tramo B (Frontend EC2 -> Backend EC2)
 
-- Generated internal CA and backend certificate on backend EC2:
+- Se generó una CA interna y certificado backend en la EC2 backend:
   - CA: `internal-ca.crt` / `internal-ca.key`
-  - Backend cert signed by CA with SAN for `10.0.100.120`.
-- Enabled TLS in backend service (`uvicorn` with `--ssl-certfile` and `--ssl-keyfile`) on port `8000`.
-- Copied internal CA certificate to frontend EC2.
-- Updated frontend `.env.local`:
+  - Certificado backend firmado por la CA con SAN para `10.0.100.120`.
+- Se habilitó TLS en el servicio backend (`uvicorn` con `--ssl-certfile` y `--ssl-keyfile`) en puerto `8000`.
+- Se copió el certificado de la CA interna a la EC2 frontend.
+- Se actualizó `.env.local` del frontend:
   - `NEXT_PUBLIC_API_URL=https://10.0.100.120:8000`
-- Updated frontend systemd service `fortilink-frontend` with:
+- Se actualizó el servicio systemd `fortilink-frontend` con:
   - `NODE_EXTRA_CA_CERTS=/home/ubuntu/FortiLink-Dash/FortiLink-Dash-Frontend/certs/internal-ca.crt`
-- Rebuilt frontend and restarted service.
-- Verified end-to-end from frontend EC2:
-  - TLS handshake succeeds to backend (`TLSv1.3` observed).
-  - Certificate validated against internal CA and SAN IP match.
-  - `GET /api/fortigate/health` via frontend rewrite returned HTTP 200.
+- Se reconstruyó frontend y se reinició servicio.
+- Se verificó flujo end-to-end desde frontend EC2:
+  - Handshake TLS exitoso hacia backend (`TLSv1.3` observado).
+  - Certificado validado contra CA interna y coincidencia de SAN IP.
+  - `GET /api/fortigate/health` vía rewrite del frontend respondió HTTP 200.
 
-## Security validation evidence summary
+## Resumen de evidencias de validación de seguridad
 
-- Segment A:
-  - FortiGate uses self-signed admin cert (`admin-server-cert "self-sign"`).
-  - Certificate pinning now enforces server identity even when CA validation is not possible.
-- Segment B:
-  - Intra-VPC traffic migrated from HTTP to HTTPS with certificate validation.
+- Tramo A:
+  - FortiGate usa certificado de administración autofirmado (`admin-server-cert "self-sign"`).
+  - El pinning de certificado fuerza identidad del servidor incluso cuando no es posible validar por CA pública.
+- Tramo B:
+  - El tráfico intra-VPC migró de HTTP a HTTPS con validación de certificado.
 
-## Remaining required action on FortiGate (manual)
+## Acción pendiente obligatoria en FortiGate (manual)
 
-HTTP management is still enabled on `wan1` in `allowaccess`. Disable it to remove cleartext management exposure:
+La gestión por HTTP sigue habilitada en `wan1` (`allowaccess`). Se debe deshabilitar para eliminar exposición en texto plano:
 
 ```bash
 config system interface
@@ -84,12 +84,12 @@ config system interface
 end
 ```
 
-## Operational runbook notes
+## Notas operacionales (runbook)
 
-- If FortiGate certificate changes, update `FORTIGATE_TLS_PIN_SHA256` before/after rotation and restart backend.
-- Keep `FORTIGATE_TOKEN_IN_QUERY=false` to avoid token leakage in URLs/logs.
-- For internal CA rotation (Segment B):
-  - Issue new backend cert from same/new CA.
-  - Deploy new CA to frontend (`NODE_EXTRA_CA_CERTS` trust path).
-  - Restart services and verify with `curl --cacert`.
+- Si cambia el certificado del FortiGate, actualizar `FORTIGATE_TLS_PIN_SHA256` antes/después de la rotación y reiniciar backend.
+- Mantener `FORTIGATE_TOKEN_IN_QUERY=false` para evitar exposición de token en URL/logs.
+- Para rotación de CA interna (Tramo B):
+  - Emitir nuevo certificado backend con la misma o nueva CA.
+  - Desplegar CA actualizada en frontend (`NODE_EXTRA_CA_CERTS`).
+  - Reiniciar servicios y validar con `curl --cacert`.
 
