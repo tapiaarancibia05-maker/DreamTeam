@@ -353,4 +353,7 @@ Entradas:
 - `2026-05-17 23:50 | Codex | Se agregó botón Descargar formato junto a Importar CSV en Usuarios de red; la descarga genera plantilla Excel (formato_usuarios_red.xls) con columnas username/password/departamento/cargo y ejemplo | Se agiliza y estandariza la creación masiva`
 - `2026-05-17 23:50 | Codex | Se enmascaró Password en la tabla de usuarios (visualización como ********) manteniendo edición funcional | Mejora de seguridad visual y privacidad de credenciales`
 - `2026-05-18 00:00 | Codex | Se actualizó Descargar formato para usar la plantilla oficial entregada por el usuario (formato_usuarios_red.xlt), publicada en el frontend como archivo estático | El formato masivo queda alineado exactamente al template institucional`
+- `2026-05-18 00:10 | Codex | Se depuró código en nube removiendo artefactos no esenciales y duplicados en EC2 backend/frontend (backups .bak, logs y tarballs antiguos) | Entorno productivo queda más limpio y mantenible sin afectar servicios`
+- `2026-05-18 00:10 | Codex | Se verificó salud operativa post-depuración (backend/frontend activos, /api/users y /formato_usuarios_red.xlt operativos) | Se confirma continuidad de servicio tras limpieza`
+- `2026-05-18 00:10 | Codex | Se creó respaldo de versión en GitHub mediante commit consolidado en main y tag backup-prod-20260518-0010 | Queda punto formal de restauración y trazabilidad de estado productivo`
 

@@ -561,4 +561,7 @@ Estado:
 - `2026-05-17 23:50` — En `Usuarios de red` se agregó botón `Descargar formato` junto a `Importar CSV`, generando plantilla Excel (`formato_usuarios_red.xls`) con cabeceras y fila ejemplo para carga masiva.
 - `2026-05-17 23:50` — En la tabla de usuarios se ocultó visualmente el campo `Password` (enmascarado como `********`) para proteger credenciales en pantalla.
 - `2026-05-18 00:00` — Se reemplazó la plantilla generada por la plantilla oficial indicada por el usuario (`formato_usuarios_red.xlt`), publicada en `FortiLink-Dash-Frontend/public/formato_usuarios_red.xlt` y vinculada al botón `Descargar formato`.
+- `2026-05-18 00:10` — Se ejecutó depuración en la nube eliminando artefactos no esenciales en EC2 backend/frontend (backups temporales `.bak`, duplicados fuera de estructura, logs y `FortiLink-Dash-Frontend-upload.tar.gz`), manteniendo intacto el runtime real.
+- `2026-05-18 00:10` — Se validó operación posterior a depuración: `fortilink-backend` y `fortilink-frontend` activos, API `/api/users` funcional y plantilla `/formato_usuarios_red.xlt` con `HTTP 200`.
+- `2026-05-18 00:10` — Se generó respaldo de versión en GitHub: commit `351da85` en `main` y tag `backup-prod-20260518-0010` publicado en `origin`.
 
