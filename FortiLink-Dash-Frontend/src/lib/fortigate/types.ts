@@ -17,6 +17,7 @@ export interface FortiInterface {
     reserved?: boolean;
     expiresAt?: string;
     osVersion?: string;
+    lastSeenSeconds?: number | null;
   }>;
 }
 

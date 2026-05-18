@@ -5,10 +5,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 
 from app.config import load_env
 from app.routers.fortigate import router as fortigate_router
+from app.routers.users import router as users_router
 
 
 @asynccontextmanager
@@ -51,8 +52,67 @@ async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONR
 
 
 app.include_router(fortigate_router, prefix="/api/fortigate")
+app.include_router(users_router, prefix="/api")
 
 
 @app.get("/")
 def root() -> dict[str, str]:
     return {"service": "fortilink-dash-backend", "docs": "/docs"}
+
+
+@app.get("/conexion-exitosa", response_class=HTMLResponse)
+def conexion_exitosa() -> str:
+    return """<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Conexión exitosa</title>
+  <style>
+    :root { color-scheme: light; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      color: #fff;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+    }
+    .card {
+      width: min(92vw, 560px);
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 18px;
+      padding: 28px;
+      text-align: center;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.3);
+    }
+    .ok {
+      margin: 0 auto 14px;
+      width: 70px;
+      height: 70px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: #22c55e;
+      font-size: 40px;
+      font-weight: 700;
+      color: #052e16;
+    }
+    h1 { margin: 6px 0 10px; font-size: 30px; }
+    p { margin: 0; opacity: 0.95; line-height: 1.4; }
+    .hint { margin-top: 12px; font-size: 14px; opacity: 0.85; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="ok">✓</div>
+    <h1>Conexión exitosa</h1>
+    <p>Tu usuario fue autenticado correctamente en el portal cautivo.</p>
+    <p class="hint">Ya puedes navegar con normalidad.</p>
+  </main>
+</body>
+</html>
+"""

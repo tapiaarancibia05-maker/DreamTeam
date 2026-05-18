@@ -28,6 +28,7 @@ from app.fortigate_mappers import (
 
 router = APIRouter(tags=["fortigate"])
 _CONFIG_SESSION_TTL_SECONDS = 30
+_DEVICE_MONITOR_MAX_STALE_SECONDS = 90
 _CONFIG_SESSIONS: dict[str, float] = {}
 _NO_STORE_HEADERS = {
     "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
@@ -187,6 +188,8 @@ def list_interfaces() -> dict[str, Any]:
         host = scalar_text(user.get("host")) or scalar_text(user.get("hostname"))
         ip = scalar_text(user.get("addr")) or scalar_text(user.get("ip"))
         mac = scalar_text(user.get("mac"))
+        last_seen_raw = user.get("last_seen")
+        last_seen_seconds = int(last_seen_raw) if isinstance(last_seen_raw, (int, float)) else None
         os_name = scalar_text(user.get("os"))
         sw_ver = scalar_text(user.get("software_version"))
         os_version = " ".join(x for x in [os_name, sw_ver] if x).strip()
@@ -194,7 +197,19 @@ def list_interfaces() -> dict[str, Any]:
             continue
         if ip and not is_ipv4_non_link_local(ip):
             continue
-        upsert_client(details_by_interface, iface, host, ip, mac, "device-monitor", os_version=os_version)
+        if isinstance(last_seen_seconds, int) and last_seen_seconds > _DEVICE_MONITOR_MAX_STALE_SECONDS:
+            # Ignore stale monitor records to avoid pinning a client to an old interface.
+            continue
+        upsert_client(
+            details_by_interface,
+            iface,
+            host,
+            ip,
+            mac,
+            "device-monitor",
+            os_version=os_version,
+            last_seen_seconds=last_seen_seconds,
+        )
         online_from_monitor += 1
 
     # Si no hay monitor online utilizable, cae a DHCP (leases).
@@ -258,6 +273,57 @@ def list_interfaces() -> dict[str, Any]:
                     detail["status"] = match.get("status", "")
                 detail["reserved"] = bool(match.get("reserved", False))
                 detail["source"] = "dhcp" if match.get("vci") else detail.get("source", "device-monitor")
+
+        # Aunque exista device-monitor en alguna interfaz, agregamos leases DHCP
+        # que no aparezcan en monitor. Para evitar duplicados al mover un equipo
+        # entre puertos, usamos solo la lease DHCP mas reciente por identidad global.
+        best_dhcp_by_identity: dict[str, dict[str, Any]] = {}
+        for iface, rows in dhcp_index_by_iface.items():
+            for row in rows:
+                host_key = str(row.get("hostname") or "").strip().lower()
+                if host_key:
+                    identity = f"h:{host_key}"
+                else:
+                    identity = f"m:{str(row.get('mac') or '').strip().lower()}|i:{str(row.get('ip') or '').strip().lower()}"
+                current = dict(row)
+                current["interface"] = iface
+                prev = best_dhcp_by_identity.get(identity)
+                if prev is None:
+                    best_dhcp_by_identity[identity] = current
+                    continue
+                prev_ts = int(prev.get("expireTs") or 0)
+                curr_ts = int(current.get("expireTs") or 0)
+                if curr_ts >= prev_ts:
+                    best_dhcp_by_identity[identity] = current
+
+        all_existing = [d for rows in details_by_interface.values() for d in rows]
+        for row in best_dhcp_by_identity.values():
+            iface = str(row.get("interface") or "").strip()
+            if not iface:
+                continue
+            ip_norm = str(row.get("ip") or "").strip().lower()
+            mac_norm = str(row.get("mac") or "").strip().lower()
+            host_norm = str(row.get("hostname") or "").strip().lower()
+            already_present = any(
+                (ip_norm and str(d.get("ip") or "").strip().lower() == ip_norm)
+                or (mac_norm and str(d.get("mac") or "").strip().lower() == mac_norm)
+                or (host_norm and str(d.get("hostname") or "").strip().lower() == host_norm)
+                for d in all_existing
+            )
+            if already_present:
+                continue
+            upsert_client(
+                details_by_interface,
+                iface,
+                str(row.get("hostname") or ""),
+                str(row.get("ip") or ""),
+                str(row.get("mac") or ""),
+                "dhcp",
+                vci=str(row.get("vci") or ""),
+                lease_status=str(row.get("status") or ""),
+                reserved=bool(row.get("reserved", False)),
+                expires_at=str(row.get("expiresAt") or ""),
+            )
 
     for iface in interfaces:
         name = iface.get("name")

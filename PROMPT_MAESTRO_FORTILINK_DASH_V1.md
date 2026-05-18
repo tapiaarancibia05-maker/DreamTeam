@@ -1,0 +1,356 @@
+# PROMPT MAESTRO — FORTILINK DASH v1
+# Proyecto: FortiLink Dash (Backend FastAPI + Frontend Next.js)
+# Carrera: Ingeniería en Conectividad y Redes — Duoc UC
+# Última actualización: 2026-05-17 19:21
+
+═══════════════════════════════════════════════════════════════
+## INSTRUCCIONES PARA EL LLM
+═══════════════════════════════════════════════════════════════
+
+Lee este documento completo antes de proponer cambios.
+Este archivo representa el estado OPERATIVO actual del proyecto.
+
+Reglas obligatorias:
+- Responder siempre en español claro y técnico.
+- No exponer ni volver a escribir credenciales reales en texto plano.
+- No commitear `.env.local`, llaves SSH ni secretos.
+- Antes de tocar despliegues productivos, validar salud backend y conectividad Forti.
+- Priorizar cambios pequeños, verificables y con rollback.
+
+═══════════════════════════════════════════════════════════════
+## DESCRIPCIÓN DEL PROYECTO
+═══════════════════════════════════════════════════════════════
+
+FortiLink Dash es un dashboard de monitoreo/gestión FortiGate con arquitectura separada:
+- `FortiLink-Dash-Backend/`: API FastAPI (Python) que integra contra FortiGate API v2.
+- `FortiLink-Dash-Frontend/`: UI Next.js (TypeScript) que consume el backend.
+
+Flujo funcional:
+`Navegador -> Frontend -> Backend -> FortiGate API`
+
+═══════════════════════════════════════════════════════════════
+## HISTÓRICO CONSOLIDADO (DESDE EL INICIO)
+═══════════════════════════════════════════════════════════════
+
+Evolución real del proyecto:
+1. Inicio con revisión completa del monorepo y ejecución local.
+2. Pruebas iniciales de conectividad Forti con múltiples hosts/puertos.
+3. Ajustes iterativos de `.env.local` en backend/frontend para host, token, CORS y URL API.
+4. Migración de ejecución local a despliegue separado en servidores Linux:
+   - Backend en servidor dedicado.
+   - Frontend en servidor dedicado.
+5. Automatización operativa con `systemd` para arranque automático de servicios.
+6. Estandarización de despliegue/rollback en `PRODUCTION_RELEASE_PLAYBOOK.md`.
+7. Preparación de versionado centralizado (monorepo y flujo GitHub).
+8. Incorporación de instancia AWS para recepción de logs syslog (incluyendo enfoque TLS).
+9. Incidente principal: dashboard "sin conexión" en AWS.
+10. Diagnóstico profundo de red:
+    - Se verificó backend, token, API y rutas.
+    - Se confirmó reachability por `443` y falla por `8443`.
+11. Ajustes directos en FortiGate:
+    - `trusthost` para IP pública backend AWS.
+    - `local-in-policy` permitiendo origen AWS.
+12. Validación de perímetro doméstico:
+    - No CGNAT (WAN = IP pública externa).
+    - NAT correcto en apariencia, pero tráfico `8443` desde AWS no llega al Forti.
+13. Mitigación aplicada y estable:
+    - Backend operando contra Forti por `fortidream.fortiddns.com:443`.
+    - API `health/status` validada en producción de pruebas.
+14. Revisión de red AWS VPC y corrección de acceso a RDS:
+    - Se identificó timeout backend->RDS en `3306`.
+    - Se agregó ingress en SG RDS para SG backend.
+    - Se agregó egress en SG backend hacia SG RDS.
+    - Conectividad y autenticación MySQL validadas con `SELECT 1`.
+15. Ajuste de esquema en RDS para validación de usuarios:
+    - Tabla `logs_seguridad.security_events` actualizada.
+    - Nuevos campos: `User` (`varchar(100)`) y `Password` (`varchar(255)`).
+    - Cambio aplicado y verificado desde backend EC2.
+16. Carga de dato de validación de usuario en RDS:
+    - Inserción manual en `logs_seguridad.security_events` para `User=cri.tapiaa@duocuc.cl`.
+    - `Password` asociado cargado según requerimiento operativo.
+    - Inserción validada por consulta directa (`id=10894`).
+
+═══════════════════════════════════════════════════════════════
+## ESTRUCTURA DEL WORKSPACE
+═══════════════════════════════════════════════════════════════
+
+Ruta base:
+`c:\Users\tapia\Documentos\Duoc Uc\4 año\7 Semestre\SDN\FortiLink Dash`
+
+Archivos clave:
+- `README.md` (arquitectura general y despliegue)
+- `PRODUCTION_RELEASE_PLAYBOOK.md` (flujo de release y rollback)
+- `BITACORA.md` (historial técnico y registro de sesiones)
+- `FortiLink-Dash-Backend/.env.local` (solo local, no versionar)
+- `FortiLink-Dash-Frontend/.env.local` (solo local, no versionar)
+- `docker-compose.yml` (desarrollo local)
+
+═══════════════════════════════════════════════════════════════
+## ESTADO ACTUAL (RESUMEN EJECUTIVO)
+═══════════════════════════════════════════════════════════════
+
+Estado a la fecha:
+- Backend y frontend desplegados por separado y con servicios `systemd`.
+- Repositorio monorepo preparado para centralizar evolución del proyecto.
+- Diagnóstico de conectividad Forti desde AWS completado.
+- FortiGate ajustado para permitir origen del backend AWS en API user/política local.
+- Confirmado: tráfico AWS al Forti por `443` funciona; por `8443` no llega al Forti.
+- Acceso backend AWS -> RDS validado tras ajuste de reglas SG (ingress + egress en `3306`).
+- Esquema de logs actualizado con campos `User` y `Password` para validación de usuarios.
+- Registro de usuario de validación creado en RDS y verificado por lectura SQL.
+
+Decisión operativa vigente:
+- Usar FortiGate por `443` desde backend AWS.
+- Mantener `8443` fuera del camino crítico hasta resolver bloqueo de red/perímetro.
+
+═══════════════════════════════════════════════════════════════
+## TOPOLOGÍA Y ENTORNOS
+═══════════════════════════════════════════════════════════════
+
+Entorno de pruebas/homelab:
+- FortiGate WAN pública: `186.78.98.200`
+- DDNS FortiGate: `fortidream.fortiddns.com`
+- Gestión FortiGate observada por GUI: `https://fortidream.fortiddns.com:8443`
+- LAN FortiGate: `192.168.1.101`
+
+Entorno AWS (operación actual):
+- Backend EC2 público: `34.192.212.126`
+- Frontend EC2 (previo): `54.243.81.170`
+- Syslog EC2 (logs): `13.222.143.195`
+
+Infra local previa (laboratorio interno):
+- Backend: `192.168.1.110`
+- Frontend: `192.168.1.109`
+
+═══════════════════════════════════════════════════════════════
+## CONFIGURACIÓN EFECTIVA DEL BACKEND (PROBADA)
+═══════════════════════════════════════════════════════════════
+
+Parámetros efectivos observados en backend AWS:
+- `FORTIGATE_HOST=fortidream.fortiddns.com:443`
+- `FORTIGATE_VDOM=root`
+- `FORTIGATE_VERIFY_SSL=false`
+- `FORTIGATE_TOKEN_IN_QUERY=false`
+- `FORTIGATE_MIN_TLS=1.2`
+- `FORTIGATE_TLS_PIN_SHA256` configurado
+
+Servicio backend:
+- Unit: `fortilink-backend.service`
+- Puerto local: `8000` con HTTPS (uvicorn con cert/key)
+- Verificación exitosa:
+  - `GET /api/fortigate/health` -> `reachable=true`, `httpStatus=200`
+  - `GET /api/fortigate/status` -> responde datos del equipo Forti
+
+═══════════════════════════════════════════════════════════════
+## CONFIGURACIÓN FORTIGATE APLICADA
+═══════════════════════════════════════════════════════════════
+
+Ajustes realizados para acceso API desde AWS backend:
+- API user `Dream` con `trusthost` para `34.192.212.126/32`.
+- Objeto address `AWS_BACKEND_34.192.212.126`.
+- `firewall local-in-policy` en `wan1` aceptando origen `AWS_BACKEND_34.192.212.126`.
+
+Resultado:
+- No hay bloqueo por trusthost para la IP AWS.
+- Persisten diferencias de reachability por puerto externo (`443 OK`, `8443 timeout`).
+
+═══════════════════════════════════════════════════════════════
+## DIAGNÓSTICO DE RED (HECHOS CONFIRMADOS)
+═══════════════════════════════════════════════════════════════
+
+Pruebas confirmadas:
+- Desde EC2 AWS -> `fortidream.fortiddns.com:443` = OK
+- Desde EC2 AWS -> `fortidream.fortiddns.com:8443` = timeout
+- En Forti sniffer con filtro `host 34.192.212.126 and port 8443` = `0 packets`
+
+Conclusión técnica:
+- El tráfico a `8443` no alcanza Forti desde AWS.
+- El problema no es la app, token ni backend; es trayecto/perímetro para ese puerto.
+
+═══════════════════════════════════════════════════════════════
+## ROUTER DOMÉSTICO (SITUACIÓN ACTUAL)
+═══════════════════════════════════════════════════════════════
+
+Se validó:
+- WAN del router = `186.78.98.200`
+- `whatismyip` = `186.78.98.200`
+- No hay CGNAT.
+
+NAT/Port Forward observados:
+- Regla `443 externo -> 8443 interno (192.168.1.101)` funcional.
+- Regla `8443 externo -> 8443 interno` configurada, pero sin llegada desde AWS.
+
+Hipótesis residual:
+- Filtrado/interferencia de puerto externo `8443` en ruta o política del CPE/ISP.
+
+═══════════════════════════════════════════════════════════════
+## SYSLOG (ESTADO)
+═══════════════════════════════════════════════════════════════
+
+Objetivo:
+- Recibir logs Forti en instancia AWS dedicada (`13.222.143.195`) con cifrado.
+
+Estado:
+- Se trabajó configuración `rsyslog` (UDP/TCP/TLS) con iteraciones y corrección de sintaxis.
+- Queda sujeto a validación end-to-end final con envío real desde Forti.
+
+═══════════════════════════════════════════════════════════════
+## SERVICIOS Y OPERACIÓN
+═══════════════════════════════════════════════════════════════
+
+Servicios systemd esperados:
+- Backend: `fortilink-backend.service`
+- Frontend: `fortilink-frontend.service`
+
+Comandos de control recomendados:
+- `sudo systemctl status fortilink-backend --no-pager`
+- `sudo systemctl status fortilink-frontend --no-pager`
+- `sudo journalctl -u fortilink-backend -n 200 --no-pager`
+- `sudo journalctl -u fortilink-frontend -n 200 --no-pager`
+
+Health checks mínimos:
+- Backend: `https://127.0.0.1:8000/api/fortigate/health`
+- Frontend local: `http://127.0.0.1:9002`
+
+═══════════════════════════════════════════════════════════════
+## REGLAS DE SEGURIDAD Y GOBIERNO
+═══════════════════════════════════════════════════════════════
+
+Obligatorio:
+- Rotar tokens/credenciales después de sesiones de troubleshooting.
+- No guardar secretos en repo ni en prompts compartibles.
+- Mantener `trusthost` del API user restringido a IP(s) backend autorizadas.
+- Preferir ruta privada/VPN backend<->Forti en producción final.
+- Para acciones críticas (reboot/shutdown), validar autorización adicional.
+
+═══════════════════════════════════════════════════════════════
+## RUNBOOK RÁPIDO (NUEVA SESIÓN)
+═══════════════════════════════════════════════════════════════
+
+1. Verificar backend activo:
+   - `systemctl is-active fortilink-backend`
+2. Verificar salud API Forti:
+   - `curl -sk https://127.0.0.1:8000/api/fortigate/health`
+3. Si `reachable=false`, probar puertos desde backend:
+   - `443` y `8443` a `fortidream.fortiddns.com`
+4. Si falla solo `8443`, mantener operación en `443`.
+5. Validar frontend y dashboard.
+6. Revisar logs `journalctl` para errores recurrentes.
+
+═══════════════════════════════════════════════════════════════
+## PENDIENTES PRIORIZADOS
+═══════════════════════════════════════════════════════════════
+
+P0:
+- Mantener estabilidad operativa del dashboard sobre `443` (completado).
+- Portal cautivo Forti + validación contra RDS (`User`/`Password`) (completado y validado).
+
+P1:
+- Probar publicación alternativa `9443 -> 8443` en router y validar desde AWS.
+- Confirmar si el bloqueo es específico de `8443` externo.
+- Validar experiencia final de usuario en portal cautivo (flujo completo login -> pantalla de éxito -> navegación).
+- Ajustar timeout del portal cautivo si 1 minuto resulta demasiado agresivo para operación diaria.
+
+P2:
+- Cerrar validación TLS syslog end-to-end hacia instancia AWS de logs.
+
+P3:
+- Endurecimiento de seguridad:
+  - Rotación de token API Forti
+  - Revisión de CORS en backend para dominios definitivos
+  - Eventual activación de `FORTIGATE_VERIFY_SSL=true` con cadena/certificados válidos
+
+═══════════════════════════════════════════════════════════════
+## NOTAS PARA CUALQUIER FUTURO AGENTE
+═══════════════════════════════════════════════════════════════
+
+- No reabrir hipótesis de token inválido si `health` marca `reachable=true` y `httpStatus=200`.
+- Si Forti sniffer en `8443` muestra `0 packets`, el incidente es de red/perímetro.
+- Evitar cambios simultáneos en app + red; aplicar uno por vez y validar.
+- Este documento debe actualizarse cada vez que cambie:
+  - host/puerto Forti efectivo
+  - topología
+  - servicios systemd
+  - estrategia de despliegue/rollback
+
+═══════════════════════════════════════════════════════════════
+## POLÍTICA DE ACTUALIZACIÓN CONTINUA (OBLIGATORIA)
+═══════════════════════════════════════════════════════════════
+
+Objetivo:
+- Mantener este prompt como "fuente de verdad" del estado real del proyecto.
+
+Regla principal:
+- Cada cambio técnico relevante debe incluir actualización de este archivo en la misma sesión.
+- Cada cambio técnico relevante debe reflejarse en espejo en `BITACORA.md` durante la misma sesión (sin diferir al final del día).
+
+Qué se considera "cambio relevante":
+- Cambio de IP/host/puerto.
+- Cambio en `.env.local` (sin exponer secretos).
+- Cambio de servicio `systemd`, proceso o comando operativo.
+- Cambio de conectividad (pasa/falla) o de diagnóstico de red.
+- Cambio de arquitectura o flujo de despliegue.
+- Cierre/apertura de pendientes P1/P2/P3.
+
+Checklist de actualización obligatoria (al cerrar cada sesión):
+1. Actualizar sección "Estado actual".
+2. Actualizar "Configuración efectiva" (sin credenciales reales).
+3. Actualizar "Diagnóstico de red" con pruebas y resultado.
+4. Actualizar "Pendientes priorizados" (mover completados).
+5. Agregar una línea en "Bitácora de cambios".
+6. Cambiar "Última actualización" en cabecera.
+
+Protocolo en tiempo real (obligatorio):
+1. Ejecutar cambio técnico.
+2. Registrar inmediatamente en `BITACORA.md` (sección de sesión activa).
+3. Reflejar impacto en `PROMPT_MAESTRO...` (estado/configuración/pendientes).
+4. Solo entonces continuar al siguiente cambio.
+
+Formato mínimo por cambio (en ambos documentos):
+- `Cambio:` qué se hizo.
+- `Evidencia:` comando/salida/resultados observables.
+- `Impacto:` efecto en operación o riesgo.
+- `Estado:` `aplicado`, `validado`, `pendiente` o `descartado`.
+
+═══════════════════════════════════════════════════════════════
+## BITÁCORA DE CAMBIOS DEL PROMPT
+═══════════════════════════════════════════════════════════════
+
+Formato:
+- `YYYY-MM-DD HH:MM | autor | cambio | impacto`
+
+Entradas:
+- `2026-05-17 17:49 | Codex | Creación de PROMPT_MAESTRO_FORTILINK_DASH_V1 | Se consolidó estado operativo y diagnóstico de conectividad Forti`
+- `2026-05-17 17:50 | Codex | Se agregó política de actualización continua + checklist + bitácora | El prompt queda formalmente como documento vivo`
+- `2026-05-17 17:52 | Codex | Se creó BITACORA.md del proyecto | Queda registro operativo estructurado por sesiones`
+- `2026-05-17 17:58 | Codex | Se amplió histórico consolidado desde inicio del proyecto | El prompt ahora incluye la evolución completa y no solo el estado reciente`
+- `2026-05-17 17:59 | Codex | Se reescribió BITACORA.md con línea de tiempo integral | Ambos documentos ahora contienen trazabilidad desde el inicio hasta el último cambio`
+- `2026-05-17 18:00 | Codex | Se estableció actualización en espejo y en tiempo real con BITACORA | Prompt y bitácora deben avanzar sincronizados cambio a cambio`
+- `2026-05-17 18:53 | Codex | Se registró diagnóstico y remediación de acceso RDS en AWS | Backend ya conecta y autentica en RDS con éxito`
+- `2026-05-17 19:13 | Codex | Se agregaron columnas User y Password en RDS | La tabla de logs ya soporta campos para validación de usuarios`
+- `2026-05-17 19:21 | Codex | Se insertó usuario solicitado en tabla de logs | Dato operativo validado con consulta SQL`
+- `2026-05-17 19:49 | Codex | Se activó portal cautivo en Forti (lan/lan2/lan3) con grupo RADIUS hacia backend AWS | La autenticación del portal ahora consulta credenciales originadas desde RDS`
+- `2026-05-17 20:07 | Codex | Se endureció autenticación del portal (secret RADIUS rotado, auth HTTPS TLS1.2, keepalive) y se configuró pantalla de conexión exitosa | Mejor postura de seguridad y mejor UX post-login`
+- `2026-05-17 20:19 | Codex | Se forzó reautenticación al reconectar (auth-keepalive disable, auth-src-mac disable, auth-timeout=1 hard-timeout) | El usuario debe volver a autenticarse al salir y volver a entrar a red`
+- `2026-05-17 20:28 | Codex | Se generó respaldo integral local+remoto antes de iniciar cambios de frontend | Queda punto de restauración operativo del estado actual`
+- `2026-05-17 20:36 | Codex | Se corrigió persistencia de autenticación entre interfaces (auto-auth-extension-device disable, fsso/wsso/rsso disable en políticas cautivas) y se incluyeron lan4/lan5 en esquema cautivo | Se evita bypass al cambiar de puerto/interfaz`
+- `2026-05-17 20:54 | Codex | Se corrigió visualización de interfaz de cliente para evitar datos stale (filtro de last_seen > 90s en backend + deduplicación robusta en frontend) | El dashboard deja de fijar clientes en puertos antiguos`
+- `2026-05-17 21:15 | Codex | Se corrigió consolidación DHCP multi-interfaz para un mismo cliente (selección global de lease más reciente por identidad) | El cliente conectado en lan5 ahora aparece en lan5 y no duplicado en interfaces previas`
+- `2026-05-17 21:25 | Codex | Se implementó menú lateral en frontend con Configuración y submenús (Usuarios Dashboard / Usuarios de red) | Nueva navegación base para ampliar módulos administrativos`
+- `2026-05-17 21:34 | Codex | Se desplegaron cambios de frontend en servidor de producción (54.243.81.170) y se reinició fortilink-frontend.service | Menú lateral nuevo activo en producción`
+- `2026-05-17 21:39 | Codex | Se ajustó navegación según criterio final: Dashboard mantiene estructura original (Interfaces de Red + Configuración Activa) y subrutas de Configuración quedan en blanco | Base lista para futuras configuraciones de usuarios sin alterar el dashboard operativo`
+- `2026-05-17 21:44 | Codex | Se cambió menú Configuración a formato plegable tipo combo (details/summary) en sidebar y se desplegó a producción | Navegación más limpia con submenús ocultables`
+- `2026-05-17 21:47 | Codex | Se implementó colapso completo del sidebar de izquierda a derecha controlado por botón/etiqueta "Menu" y se desplegó a producción | Menú lateral ahora se expande/contrae completo según solicitud UX`
+- `2026-05-17 22:20 | Codex | Se modernizó el sidebar colapsable con iconografía significativa en modo contraído (Menu, Dashboard, Configuración) y tooltips | Mejor UX visual y navegación compacta más intuitiva`
+- `2026-05-17 22:25 | Codex | Se reemplazó texto de host/puerto en cabecera por estado simple Online/Offline y se desplegó a producción | Se simplifica indicador operativo según requerimiento`
+- `2026-05-17 22:29 | Codex | Se cambió estado inicial del sidebar a contraído al ingresar a /dashboard (desde Acceder al Panel) y se desplegó a producción | Mejora de entrada UX conforme requerimiento`
+- `2026-05-17 22:39 | Codex | Se creó tabla nueva de usuarios en RDS (logs_seguridad.users) con campos ID/Username/Password/Departamento/Cargo | Base de datos preparada para alta y gestión de usuarios separados de tabla de eventos`
+- `2026-05-17 22:48 | Codex | Se insertó usuario solicitado en logs_seguridad.users (ID=1, Username=cri.tapiaa@duocuc) | Registro de usuario operativo disponible para pruebas de autenticación`
+- `2026-05-17 22:56 | Codex | Se enlazó autenticación RADIUS a la nueva tabla logs_seguridad.users (vía vista radcheck) y se ajustó validación de realm para permitir @duocuc | Portal cautivo ya autentica usuarios creados en users`
+- `2026-05-17 23:37 | Codex | Se implementó API backend para usuarios de red (CRUD + importación CSV) sobre logs_seguridad.users con configuración DB por variables DB_* | El frontend ya dispone de operaciones completas para altas, cambios y bajas persistidas en RDS`
+- `2026-05-17 23:38 | Codex | Se construyó la pantalla Usuarios de red con estilo moderno: alta manual, búsqueda por username, edición, eliminación e importación CSV | Queda habilitado el flujo operativo de gestión de accesos desde panel web`
+- `2026-05-17 23:39 | Codex | Se desplegó backend y frontend en AWS EC2 y se validaron endpoints de usuarios desde ambos servicios | Funcionalidad activa en producción con lectura real de RDS`
+- `2026-05-17 23:50 | Codex | Se agregó botón Descargar formato junto a Importar CSV en Usuarios de red; la descarga genera plantilla Excel (formato_usuarios_red.xls) con columnas username/password/departamento/cargo y ejemplo | Se agiliza y estandariza la creación masiva`
+- `2026-05-17 23:50 | Codex | Se enmascaró Password en la tabla de usuarios (visualización como ********) manteniendo edición funcional | Mejora de seguridad visual y privacidad de credenciales`
+- `2026-05-18 00:00 | Codex | Se actualizó Descargar formato para usar la plantilla oficial entregada por el usuario (formato_usuarios_red.xlt), publicada en el frontend como archivo estático | El formato masivo queda alineado exactamente al template institucional`
+

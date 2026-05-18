@@ -4,6 +4,7 @@ studio/
 FortiLink-Dash-backup-*.tar.gz
 FortiLink-Dash-Frontend-upload.tar.gz
 _tmp_*.py
+_respaldos/
 
 # OS / editor
 .DS_Store

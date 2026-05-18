@@ -11,6 +11,14 @@ const nextConfig: NextConfig = {
         source: '/api/fortigate/:path*',
         destination: `${apiBase}/api/fortigate/:path*`,
       },
+      {
+        source: '/api/users/:path*',
+        destination: `${apiBase}/api/users/:path*`,
+      },
+      {
+        source: '/api/users',
+        destination: `${apiBase}/api/users`,
+      },
     ];
   },
 };

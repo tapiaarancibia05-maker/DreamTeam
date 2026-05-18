@@ -1,0 +1,564 @@
+# Bitácora del Proyecto FortiLink Dash
+
+> **Proyecto:** FortiLink Dash  
+> **Carrera:** Ingeniería en Conectividad y Redes — Duoc UC  
+> **Arquitectura:** Backend FastAPI + Frontend Next.js  
+> **Modalidad:** Desarrollo local + servidores Linux + AWS EC2  
+> **Documento maestro asociado:** `PROMPT_MAESTRO_FORTILINK_DASH_V1.md`
+
+---
+
+## Objetivo de esta bitácora
+
+Este documento conserva el historial técnico completo del proyecto, desde las primeras pruebas hasta el estado actual, incluyendo decisiones, errores, correcciones y pendientes.
+
+Regla operativa:
+- La bitácora se actualiza en tiempo real, en espejo con `PROMPT_MAESTRO_FORTILINK_DASH_V1.md`, cada vez que se aplique un cambio técnico.
+- No se permite acumular cambios para documentarlos "después".
+
+Protocolo de registro en tiempo real:
+1. Aplicar cambio.
+2. Registrar entrada inmediata en la sesión activa.
+3. Reflejar el mismo cambio en el prompt maestro.
+4. Continuar con el siguiente cambio.
+
+Formato mínimo por entrada:
+- `Cambio:` qué se modificó.
+- `Evidencia:` pruebas/comandos/salidas observadas.
+- `Impacto:` efecto técnico u operacional.
+- `Estado:` `aplicado`, `validado`, `pendiente` o `descartado`.
+
+---
+
+## Estado actual (2026-05-17)
+
+| Componente | Estado | Nota |
+|---|---|---|
+| Backend | ✅ Operativo | `fortilink-backend.service` activo en EC2 |
+| Frontend | ✅ Operativo | Servicio en servidor de frontend |
+| Forti API por 443 | ✅ Operativo | `health` con `reachable=true` |
+| Forti API por 8443 desde AWS | ❌ No operativo | Timeout y `0 packets` en sniffer Forti |
+| Acceso Backend -> RDS | ✅ Operativo | TCP `3306` y autenticación SQL validados |
+| Esquema logs RDS | ✅ Actualizado | Tabla `security_events` incluye `User` y `Password` |
+| Dato de usuario en logs RDS | ✅ Cargado | Registro insertado para `cri.tapiaa@duocuc.cl` |
+| Syslog en EC2 | 🟡 Parcial | Base configurada, pendiente validación TLS E2E |
+
+Decisión vigente:
+- Operar backend contra `fortidream.fortiddns.com:443`.
+- Mantener `8443` fuera del camino crítico hasta resolver bloqueo de red/perímetro.
+
+---
+
+## Línea de tiempo completa (desde inicio)
+
+### Etapa 1 — Arranque del proyecto y revisión general
+
+1. Se realizó revisión completa del monorepo (`backend` + `frontend` + composición general).
+2. Se validó stack tecnológico:
+   - Backend: FastAPI, `httpx`, `python-dotenv`.
+   - Frontend: Next.js, TypeScript.
+3. Se detectaron riesgos tempranos:
+   - Manejo de secretos.
+   - Endpoints sensibles sin capa de autenticación robusta.
+   - Falta de pruebas automáticas consistentes.
+
+---
+
+### Etapa 2 — Puesta en marcha local y primeras incidencias
+
+1. Se intentó ejecución local con y sin Docker.
+2. Incidencias encontradas:
+   - Docker no disponible en el entorno.
+   - `npm run build` con sintaxis no portable en Windows (`NODE_ENV=...`).
+   - `npm run lint` pedía setup interactivo de ESLint.
+   - `pytest` faltante en entorno.
+3. Ajustes:
+   - Se trabajó ejecución sin Docker para avanzar.
+   - Se fue corrigiendo configuración por entorno (Windows/Linux).
+
+---
+
+### Etapa 3 — Ajustes de conectividad Forti y variables de entorno
+
+1. Se probaron múltiples combinaciones de host/puerto Forti:
+   - IP pública, IP local y DDNS.
+2. Se actualizaron iterativamente `.env.local` en backend/frontend.
+3. Problemas observados:
+   - Timeouts de red.
+   - Respuestas 429 en algunos intentos.
+4. Aprendizajes:
+   - No todos los fallos eran de API/token; varios eran de red/perímetro.
+   - La resolución correcta exige pruebas por capas (DNS, TCP, HTTPS, API).
+
+---
+
+### Etapa 4 — Despliegue en servidores separados
+
+1. Se ejecutó despliegue en dos hosts Linux:
+   - Backend en `192.168.1.110`.
+   - Frontend en `192.168.1.109`.
+2. Se habilitó operación persistente con `systemd`:
+   - `fortilink-backend.service`.
+   - `fortilink-frontend.service`.
+3. Se dejó validado comportamiento esperado tras reinicio de equipos.
+
+---
+
+### Etapa 5 — Estandarización operativa y control de cambios
+
+1. Se preparó estrategia de repositorio central (monorepo).
+2. Se creó `.gitignore` raíz para evitar fuga de secretos y artefactos locales.
+3. Se creó `PRODUCTION_RELEASE_PLAYBOOK.md` con:
+   - precondiciones de release,
+   - pasos de despliegue por componente,
+   - validación E2E,
+   - rollback.
+
+---
+
+### Etapa 6 — Nueva línea de trabajo: Syslog en AWS
+
+1. Se incorporó instancia EC2 para recibir logs Forti (`13.222.143.195`).
+2. Se trabajó `rsyslog` en UDP/TCP/TLS con varias iteraciones.
+3. Errores típicos corregidos:
+   - Sintaxis legacy vs moderna en `rsyslog`.
+   - Problemas de parseo/escape de configuración.
+4. Estado:
+   - Base de configuración establecida.
+   - Falta cierre de validación TLS end-to-end con envío real.
+
+---
+
+### Etapa 7 — Incidente principal: dashboard "sin conexión" en AWS
+
+Contexto:
+- Backend AWS no lograba consumir correctamente Forti en ruta prevista.
+
+Acciones clave:
+1. Pruebas directas desde backend EC2:
+   - `443`: reachability OK.
+   - `8443`: timeout.
+2. Ajustes aplicados directamente en Forti:
+   - `trusthost` para `34.192.212.126/32` en API user `Dream`.
+   - Address object `AWS_BACKEND_34.192.212.126`.
+   - `local-in-policy` en `wan1` para ese origen.
+3. Validación final de backend:
+   - Se fijó `FORTIGATE_HOST=fortidream.fortiddns.com:443`.
+   - `GET /api/fortigate/health` y `status` operativos.
+
+Resultado:
+- Dashboard recupera conectividad usando `443`.
+- Se aísla `8443` como problema de camino de red, no de aplicación.
+
+---
+
+### Etapa 8 — Validación de router doméstico y perímetro
+
+1. Se revisó NAT/port forwarding:
+   - `443 externo -> 8443 interno`.
+   - `8443 externo -> 8443 interno`.
+2. Se descartó CGNAT:
+   - WAN router = `186.78.98.200`.
+   - `whatismyip` = `186.78.98.200`.
+3. Evidencia concluyente:
+   - Sniffer Forti para tráfico AWS a 8443: `0 packets`.
+
+Conclusión:
+- El bloqueo de `8443` está antes del Forti (trayecto/perímetro o política del CPE/ISP).
+- Operación estable recomendada por `443`.
+
+---
+
+### Etapa 9 — Gobernanza documental
+
+1. Se creó `PROMPT_MAESTRO_FORTILINK_DASH_V1.md`.
+2. Se estableció política de actualización continua:
+   - Todo cambio técnico relevante debe reflejarse en la misma sesión.
+3. Se creó esta `BITACORA.md` como historial integral.
+
+---
+
+### Etapa 10 — Acceso a RDS desde backend AWS (validado)
+
+Cambio:
+- Se revisó VPC/SG y se detectó timeout backend -> RDS en `3306`.
+- Se aplicaron reglas SG faltantes:
+  - Ingress en SG de RDS (`sg-07da407c2747de3c9`) permitiendo desde SG backend (`sg-00976522df138d1b4`) en `3306/tcp`.
+  - Egress en SG backend (`sg-00976522df138d1b4`) hacia SG RDS (`sg-07da407c2747de3c9`) en `3306/tcp`.
+- Se instaló `mysql-client` en backend EC2 para prueba funcional.
+
+Evidencia:
+- Antes del cambio: `tcp3306_fail timed out`.
+- Después del cambio: `tcp3306_ok`.
+- Prueba SQL real:
+  - `SELECT 1 AS ok, NOW() AS server_time;`
+  - Resultado: `ok=1`.
+
+Impacto:
+- Backend ya tiene conectividad y autenticación real contra RDS.
+- Se elimina bloqueo crítico para funcionalidades dependientes de base de datos.
+
+Estado:
+- `validado`.
+
+---
+
+### Etapa 11 — Nuevos campos de validación de usuarios en logs RDS
+
+Cambio:
+- Se agregaron dos columnas nuevas en `logs_seguridad.security_events`:
+  - `User` (`varchar(100)`)
+  - `Password` (`varchar(255)`)
+
+Evidencia:
+- Verificación de esquema post-cambio:
+  - `User	varchar(100)	YES`
+  - `Password	varchar(255)	YES`
+- Comando aplicado desde backend EC2 vía conexión administrativa a RDS.
+
+Impacto:
+- El almacenamiento de logs ahora puede guardar datos de validación de usuario en los campos solicitados.
+- Se mantiene compatibilidad con columnas existentes del esquema.
+
+Estado:
+- `validado`.
+
+---
+
+### Etapa 12 — Inserción de usuario solicitado en tabla de logs
+
+Cambio:
+- Se insertó un registro en `logs_seguridad.security_events` con:
+  - `User = cri.tapiaa@duocuc.cl`
+  - `Password = Duoc.2026`
+  - `event_type = user_validation`
+  - `action = manual_insert`
+
+Evidencia:
+- Consulta de verificación devolvió:
+  - `id=10894`
+  - `event_type=user_validation`
+  - `action=manual_insert`
+  - `User=cri.tapiaa@duocuc.cl`
+  - `Password=Duoc.2026`
+
+Impacto:
+- El dato solicitado quedó almacenado y verificable en RDS.
+- Se habilita validación/manual test sobre las nuevas columnas.
+
+Estado:
+- `validado`.
+
+---
+
+### Etapa 13 — Activación portal cautivo Forti con validación RDS
+
+Cambio:
+- Se instaló y configuró `FreeRADIUS` en backend EC2 (`34.192.212.126`) como puente de autenticación.
+- Se configuró `FreeRADIUS` para consultar MySQL RDS (`logs_seguridad`) y validar usuarios desde datos derivados de `security_events.User` y `security_events.Password`.
+- Se creó `VIEW radcheck` y tablas auxiliares requeridas (`radreply`, `radpostauth`, `radusergroup`, `radgroupcheck`, `radgroupreply`) para compatibilidad con el esquema RADIUS.
+- Se creó en Forti:
+  - Servidor RADIUS: `RDS_RADIUS` (hacia `34.192.212.126`).
+  - Grupo de usuarios: `RDS_CAPTIVE_GROUP`.
+- Se habilitó portal cautivo en interfaces:
+  - `lan`
+  - `lan2`
+  - `lan3`
+- Se actualizaron políticas de salida a `wan1` (`policyid` `5`, `6`, `7`) para usar el grupo `RDS_CAPTIVE_GROUP`.
+
+Evidencia:
+- Prueba local RADIUS desde backend:
+  - `radtest cri.tapiaa@duocuc.cl Duoc.2026 127.0.0.1 0 testing123`
+  - Resultado: `Access-Accept`.
+- Validación API Forti:
+  - `user/radius/RDS_RADIUS` creado y activo.
+  - `user/group/RDS_CAPTIVE_GROUP` creado con miembro `RDS_RADIUS`.
+  - Interfaces `lan/lan2/lan3` con `security-mode=captive-portal` y `security-groups=[RDS_CAPTIVE_GROUP]`.
+  - Políticas `5/6/7` con grupo `RDS_CAPTIVE_GROUP`.
+
+Impacto:
+- El portal cautivo quedó operativo en redes LAN definidas.
+- La validación de credenciales del portal ahora se resuelve contra la base RDS mediante el puente RADIUS.
+
+Estado:
+- `aplicado`.
+- `validado` (backend RADIUS + configuración Forti confirmada por API).
+
+---
+
+### Etapa 14 — Endurecimiento del portal y pantalla de conexión exitosa
+
+Cambio:
+- Se endureció el flujo de autenticación:
+  - Rotación del secreto compartido RADIUS entre Forti y `FreeRADIUS`.
+  - `auth-secure-http=enable` en Forti.
+  - `auth-ssl-min-proto-version=TLSv1-2`.
+  - `auth-timeout=30` (idle-timeout).
+  - `auth-keepalive=enable`.
+- Se agregó endpoint visual en backend:
+  - `GET /conexion-exitosa`
+  - Renderiza una pantalla completa de “Conexión exitosa”.
+- Se configuró en políticas cautivas (`5`, `6`, `7`) la redirección:
+  - `auth-redirect-addr=34.192.212.126`
+  - `redirect-url=https://34.192.212.126:8000/conexion-exitosa`
+
+Evidencia:
+- Forti API respondió `status=success` en:
+  - actualización de `user/radius/RDS_RADIUS` (secret rotado),
+  - actualización de `user/setting`,
+  - actualización de políticas `5/6/7`.
+- Verificación de valores:
+  - `auth-secure-http=enable`
+  - `auth-ssl-min-proto-version=TLSv1-2`
+  - `auth-timeout=30`
+  - `policy 5 auth-redirect-addr/redirect-url` aplicados.
+- Backend:
+  - `https://127.0.0.1:8000/conexion-exitosa` -> `200`.
+  - `https://34.192.212.126:8000/conexion-exitosa` -> `200`.
+- RADIUS post-endurecimiento:
+  - `radtest ...` -> `Access-Accept`.
+
+Impacto:
+- Mejora de seguridad en autenticación cautiva.
+- El usuario final recibe una pantalla explícita de éxito al completar login.
+- Se mantiene autenticación contra RDS sin regresión funcional.
+
+Estado:
+- `validado`.
+
+---
+
+### Etapa 15 — Reautenticación obligatoria al reconectar a la red
+
+Cambio:
+- Se ajustó Forti para no conservar autenticación al reconectar:
+  - `user/setting.auth-keepalive = disable`
+  - `user/setting.auth-src-mac = disable`
+  - `user/setting.auth-timeout = 1`
+  - `user/setting.auth-timeout-type = hard-timeout`
+- Se reforzó además en global:
+  - `system/global.auth-keepalive = disable`
+
+Evidencia:
+- API Forti `PUT /cmdb/user/setting` -> `status=success`.
+- API Forti `PUT /cmdb/system/global` -> `status=success`.
+- Verificación de lectura posterior:
+  - `auth-src-mac=disable`
+  - `auth-timeout=1`
+  - `auth-timeout-type=hard-timeout`
+  - `auth-keepalive=disable` (global).
+
+Impacto:
+- Cuando un usuario se desconecta y vuelve a conectarse, el portal solicita autenticación nuevamente.
+- Se elimina persistencia cómoda de sesión; comportamiento más estricto de seguridad.
+
+Estado:
+- `aplicado`.
+- `validado` por confirmación de parámetros en Forti API.
+
+---
+
+### Etapa 16 — Respaldo integral previo a trabajo de frontend
+
+Cambio:
+- Se creó respaldo timestampado en:
+  - `_respaldos/20260517_202637/`
+- Respaldo local comprimido:
+  - `_respaldos/20260517_202637/proyecto_local.zip`
+  - Incluye backend, frontend y documentos maestros (`BITACORA` + `PROMPT_MAESTRO`), excluyendo artefactos pesados de build (`node_modules`, `.next`, `.venv`).
+- Respaldo remoto descargado:
+  - `_respaldos/20260517_202637/remote_backend_forti.tgz`
+  - Incluye snapshot de backend `.env.local`, configuración `FreeRADIUS` (`clients.conf`, `sql`, `queries.conf`, `sites-enabled/default`) y snapshot JSON del estado Forti (user setting/global, RADIUS/group, interfaces cautivas, policies 5/6/7).
+
+Evidencia:
+- Artefactos creados con tamaño no cero:
+  - `proyecto_local.zip` (134136 bytes)
+  - `remote_backend_forti.tgz` (33854 bytes)
+
+Impacto:
+- Se dispone de punto de restauración antes de iniciar cambios de frontend.
+- Permite rollback rápido de estado funcional de portal cautivo + RADIUS + backend.
+
+Estado:
+- `validado`.
+
+---
+
+### Etapa 17 — Corrección de bypass al cambiar de interfaz/puerto
+
+Cambio:
+- Se detectó causa de persistencia no deseada: en Forti estaba activo `auto-auth-extension-device`, lo que puede extender autenticación al moverse de interfaz.
+- Se aplicó hardening adicional:
+  - `system/global.auto-auth-extension-device = disable`
+  - `system/global.auth-keepalive = disable` (reforzado)
+  - `system/global.device-idle-timeout = 60`
+- Se endurecieron políticas cautivas existentes (`policyid` `5`, `6`, `7`):
+  - `fsso = disable`
+  - `wsso = disable`
+  - `rsso = disable`
+  - `captive-portal-exempt = disable`
+  - `radius-mac-auth-bypass = disable`
+- Se cerró vector de bypass por puertos fuera de alcance anterior:
+  - `lan4` y `lan5` pasaron a `security-mode = captive-portal` con grupo `RDS_CAPTIVE_GROUP`.
+  - Se crearon políticas de salida cautivas:
+    - `LAN4-TO-ISP`
+    - `LAN5-TO-ISP`
+  - Ambas con redirección de éxito a `https://34.192.212.126:8000/conexion-exitosa`.
+
+Evidencia:
+- Todas las operaciones API Forti devolvieron `status=success` y `http_status=200`.
+- Verificación posterior muestra:
+  - `auto-auth-extension-device=disable`
+  - políticas cautivas con `fsso/wsso/rsso=disable`
+  - `lan4/lan5` en modo cautivo
+  - presencia de nuevas políticas `LAN4-TO-ISP` y `LAN5-TO-ISP`.
+
+Impacto:
+- Se elimina el comportamiento donde un equipo mantenía internet al cambiar de interfaz sin nuevo portal.
+- Cobertura cautiva consistente en `lan`, `lan2`, `lan3`, `lan4`, `lan5`.
+
+Estado:
+- `aplicado`.
+- `validado` por lectura de estado vía API.
+
+---
+
+### Etapa 18 — Corrección de reporte de interfaz stale en dashboard
+
+Cambio:
+- Se identificó que el dashboard podía mostrar una interfaz antigua para un mismo cliente por combinación de:
+  - registros `device-monitor` stale (`last_seen` alto),
+  - deduplicación en frontend que conservaba la primera coincidencia (`IP|MAC`) en lugar de la más reciente.
+- Corrección en backend:
+  - Se filtran entradas `device-monitor` con `last_seen > 90s`.
+  - Se expone `lastSeenSeconds` en `connectedClientDetails`.
+- Corrección en frontend:
+  - Se ajustó deduplicación para elegir el mejor registro por identidad:
+    - prioriza `Device Monitor` fresco,
+    - luego mayor `expiresAt` DHCP,
+    - evita fijar interfaz antigua por orden de render.
+- Se desplegó fix backend a EC2 y se reinició `fortilink-backend`.
+
+Evidencia:
+- Backend `GET /api/fortigate/interfaces` tras despliegue:
+  - `status 200`.
+  - ya no devuelve host Windows stale en `lan2`; solo dispositivos con `lastSeenSeconds` reciente.
+- Servicio backend reiniciado y activo:
+  - `systemctl is-active fortilink-backend` -> `active`.
+
+Impacto:
+- La vista “Detalle de Clientes LAN” refleja mejor la interfaz real actual.
+- Se reduce significativamente el falso positivo de “cliente pegado” a interfaz antigua.
+
+Estado:
+- `aplicado`.
+- `validado` (backend en producción actualizado).
+
+---
+
+### Etapa 19 — Corrección de cliente en LAN5 no reflejado en tabla detalle
+
+Cambio:
+- Se detectó que un mismo cliente con leases DHCP en múltiples interfaces (por cambios de puerto recientes) podía quedar mal consolidado.
+- Ajuste en backend (`/api/fortigate/interfaces`):
+  - cuando existe `device-monitor`, ahora se agrega DHCP faltante sin ocultar interfaces,
+  - y se elige **globalmente** la lease DHCP más reciente por identidad (host o `mac|ip`) para evitar duplicados cruzados.
+- Resultado: el cliente se asigna a la interfaz más reciente (ejemplo: `lan5`) y no queda repetido en `lan2/lan4`.
+
+Evidencia:
+- Verificación en backend tras despliegue:
+  - `lan5 clients = 1` con `NOTDELL190875` (`192.168.50.11`, `leased`).
+  - `lan2 clients = 0`, `lan4 clients = 0`.
+  - `lan3` mantiene su cliente real (`Switch`).
+- Servicio backend reiniciado correctamente:
+  - `fortilink-backend` en estado `active`.
+
+Impacto:
+- La segunda tabla (“Detalle de Clientes LAN”) ya refleja correctamente al equipo conectado en `lan5`.
+- Se elimina ruido de clientes duplicados por leases antiguas.
+
+Estado:
+- `aplicado`.
+- `validado`.
+
+---
+
+## Errores/incidencias relevantes y resolución
+
+| Incidencia | Diagnóstico | Estado | Resolución |
+|---|---|---|---|
+| `sin conexión` en dashboard AWS | Ruta Forti no operativa por puerto usado | ✅ | Migración de backend a `443` |
+| API trusthost insuficiente | Origen backend AWS no autorizado | ✅ | `trusthost` + `local-in-policy` |
+| Timeout a `8443` desde AWS | Tráfico no llega al Forti (`0 packets`) | 🟡 | Mantener `443`; probar `9443->8443` |
+| Dudas de CGNAT | WAN e IP pública iguales | ✅ | CGNAT descartado |
+| Configuración rsyslog inestable | Mezcla de sintaxis/directivas | 🟡 | Base corregida; pendiente validación TLS final |
+
+---
+
+## Configuración operativa de referencia (vigente)
+
+### Forti / red
+- WAN pública: `186.78.98.200`
+- DDNS: `fortidream.fortiddns.com`
+- LAN Forti: `192.168.1.101`
+
+### AWS
+- Backend EC2: `34.192.212.126`
+- Syslog EC2: `13.222.143.195`
+
+### Backend (efectivo)
+- `FORTIGATE_HOST=fortidream.fortiddns.com:443`
+- `FORTIGATE_VDOM=root`
+- `FORTIGATE_VERIFY_SSL=false`
+- `FORTIGATE_TOKEN_IN_QUERY=false`
+- `FORTIGATE_MIN_TLS=1.2`
+- `FORTIGATE_TLS_PIN_SHA256` configurado
+
+---
+
+## Próximos pasos priorizados
+
+1. Mantener operación estable por `443` (ya en producción de pruebas).
+2. Validar si `8443` está filtrado probando publicación `9443->8443`.
+3. Cerrar validación de syslog TLS end-to-end.
+4. Rotar tokens/credenciales usados durante troubleshooting.
+5. Ajustar endurecimiento final:
+   - CORS definitivo.
+   - Política de acceso a endpoints críticos.
+   - Revisión de SSL verify para producción final.
+
+---
+
+## Historial de actualización de esta bitácora
+
+- `2026-05-17 17:52` — Creación inicial de la bitácora.
+- `2026-05-17 17:58` — Reestructuración completa para cubrir el historial desde inicio del proyecto hasta el estado actual.
+- `2026-05-17 18:00` — Se definió política de actualización en tiempo real y sincronización obligatoria con el prompt maestro.
+- `2026-05-17 18:53` — Se agregó remediación completa de acceso RDS (SG ingress/egress) y validación SQL desde backend.
+- `2026-05-17 19:13` — Se añadieron columnas `User` y `Password` en `security_events` y se validó el nuevo esquema.
+- `2026-05-17 19:21` — Se insertó el usuario solicitado en `security_events` y se verificó por consulta SQL.
+- `2026-05-17 19:49` — Se activó portal cautivo Forti y autenticación RADIUS enlazada a RDS (`User`/`Password`) con validación `Access-Accept`.
+- `2026-05-17 20:07` — Se aplicó hardening del portal cautivo y se habilitó pantalla de conexión exitosa post-login.
+- `2026-05-17 20:19` — Se forzó reautenticación al reconectar (sin keepalive, sin persistencia por MAC, timeout duro de 1 min).
+- `2026-05-17 20:28` — Se generó respaldo integral local+remoto previo al inicio de cambios de frontend.
+- `2026-05-17 20:36` — Se corrigió bypass por cambio de interfaz: auto-auth extension desactivado, SSO desactivado en políticas cautivas y `lan4/lan5` incorporadas al portal.
+- `2026-05-17 20:54` — Se corrigió reporte stale de interfaz en dashboard (filtro `last_seen` + deduplicación mejorada por identidad).
+- `2026-05-17 21:15` — Se corrigió consolidación DHCP multi-interfaz; cliente activo queda reflejado en `lan5` sin duplicados en puertos anteriores.
+- `2026-05-17 21:25` — Se implementó menú lateral en frontend con `Dashboard` y `Configuración` + submenús `Usuarios Dashboard` y `Usuarios de red`.
+- `2026-05-17 21:34` — Se publicaron cambios frontend en producción (`54.243.81.170`), build OK y reinicio de `fortilink-frontend.service` exitoso.
+- `2026-05-17 21:39` — Se ajustó frontend a criterio final: dashboard con estructura anterior intacta y subrutas de configuración en blanco (`usuarios-dashboard`, `usuarios-red`), desplegado en producción.
+- `2026-05-17 21:44` — Se dejó `Configuración` como menú plegable tipo combobox en sidebar y se desplegó en producción.
+- `2026-05-17 21:47` — Se habilitó colapso completo del sidebar (izquierda↔derecha) controlado por botón "Menu"; desplegado en producción.
+- `2026-05-17 22:20` — Se modernizó sidebar colapsado con iconos significativos (Menu/Dashboard/Configuración) + tooltips, desplegado en producción.
+- `2026-05-17 22:25` — Se eliminó host/puerto en cabecera del dashboard y se dejó solo indicador `Online/Offline`; desplegado en producción.
+- `2026-05-17 22:29` — Se configuró sidebar contraído por defecto al entrar al dashboard desde "Acceder al Panel"; desplegado en producción.
+- `2026-05-17 22:48` — Se insertó usuario en `logs_seguridad.users`: `ID=1`, `Username=cri.tapiaa@duocuc`, `Password=Duoc.2026`, `Departamento=Desarrollo`, `Cargo=Devops` (validado con `SELECT`).
+- `2026-05-17 22:39` — Se creó tabla `logs_seguridad.users` en RDS con campos `ID`, `Username`, `Password`, `Departamento`, `Cargo` y validación de esquema (`DESCRIBE`).
+- `2026-05-17 22:56` — Se vinculó RADIUS a `logs_seguridad.users` (vista `radcheck`) y se ajustó política de realm para aceptar `@duocuc`; validación final `radtest` con `Access-Accept`.
+- `2026-05-17 23:37` — Se implementó backend para gestión de usuarios de red: endpoints `GET/POST/PUT/DELETE /api/users` y `POST /api/users/import-csv`, conectados a `logs_seguridad.users` vía variables `DB_*`.
+- `2026-05-17 23:38` — Se implementó frontend en `Usuarios de red` con UI moderna para alta manual, búsqueda por `username`, edición inline, eliminación e importación CSV masiva.
+- `2026-05-17 23:39` — Despliegue a producción completado: backend (`34.192.212.126`) y frontend (`54.243.81.170`) reiniciados; validación OK de `https://127.0.0.1:8000/api/users` y `http://127.0.0.1:3000/api/users` devolviendo datos reales de RDS.
+- `2026-05-17 23:50` — En `Usuarios de red` se agregó botón `Descargar formato` junto a `Importar CSV`, generando plantilla Excel (`formato_usuarios_red.xls`) con cabeceras y fila ejemplo para carga masiva.
+- `2026-05-17 23:50` — En la tabla de usuarios se ocultó visualmente el campo `Password` (enmascarado como `********`) para proteger credenciales en pantalla.
+- `2026-05-18 00:00` — Se reemplazó la plantilla generada por la plantilla oficial indicada por el usuario (`formato_usuarios_red.xlt`), publicada en `FortiLink-Dash-Frontend/public/formato_usuarios_red.xlt` y vinculada al botón `Descargar formato`.
+

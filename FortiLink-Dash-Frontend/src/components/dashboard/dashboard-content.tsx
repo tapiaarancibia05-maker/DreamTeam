@@ -33,7 +33,7 @@ import {
   Info,
   Home,
   AlertCircle,
-  Download
+  Download,
 } from 'lucide-react';
 import { 
   Tooltip,
@@ -473,8 +473,37 @@ export default function DashboardContent() {
   };
 
   const displayHostname = device?.hostname ?? 'FortiGate (fuera de linea)';
-  const displayMgmtIp = device?.mgmtIp ?? 'sin-conexion';
   const connectedClients = (() => {
+    const parseExpiresTs = (value: string): number => {
+      // Backend format: YYYY/MM/DD HH:MM:SS
+      const normalized = value.trim().replace(" ", "T").replace(/\//g, "-");
+      const ts = Date.parse(normalized);
+      return Number.isFinite(ts) ? ts : 0;
+    };
+
+    const pickBestClientRow = (
+      prev: (typeof rows)[number],
+      row: (typeof rows)[number],
+    ): (typeof rows)[number] => {
+      const prevMonitor = prev.source === 'Device Monitor';
+      const rowMonitor = row.source === 'Device Monitor';
+      if (prevMonitor !== rowMonitor) {
+        return rowMonitor ? row : prev;
+      }
+
+      if (prevMonitor && rowMonitor) {
+        const prevSeen = typeof prev.lastSeenSeconds === 'number' ? prev.lastSeenSeconds : Number.MAX_SAFE_INTEGER;
+        const rowSeen = typeof row.lastSeenSeconds === 'number' ? row.lastSeenSeconds : Number.MAX_SAFE_INTEGER;
+        if (rowSeen !== prevSeen) return rowSeen < prevSeen ? row : prev;
+      }
+
+      const prevExp = parseExpiresTs(prev.expiresAt || '');
+      const rowExp = parseExpiresTs(row.expiresAt || '');
+      if (rowExp !== prevExp) return rowExp > prevExp ? row : prev;
+
+      return prev;
+    };
+
     const rows = interfaces.flatMap((iface) =>
       (iface.connectedClientDetails ?? []).map((c) => ({
         iface: iface.name.toLowerCase() === 'lan' ? 'Lan' : iface.name,
@@ -487,6 +516,7 @@ export default function DashboardContent() {
         expiresAt: c.expiresAt || '',
         osVersion: c.osVersion || c.vci || '',
         status: c.status || (c.source === 'dhcp' ? 'leased' : 'online'),
+        lastSeenSeconds: c.lastSeenSeconds ?? null,
       })),
     );
 
@@ -500,17 +530,18 @@ export default function DashboardContent() {
         byIdentity.set(identity, row);
         continue;
       }
+      const best = pickBestClientRow(prev, row);
+      const other = best === prev ? row : prev;
       byIdentity.set(identity, {
-        ...prev,
-        hostname: prev.hostname || row.hostname,
-        ip: prev.ip || row.ip,
-        mac: prev.mac || row.mac,
-        capacity: prev.capacity || row.capacity,
-        vci: prev.vci || row.vci,
-        expiresAt: prev.expiresAt || row.expiresAt,
-        osVersion: prev.osVersion || row.osVersion,
-        status: prev.status || row.status,
-        source: prev.source === 'DHCP' || row.source !== 'DHCP' ? prev.source : row.source,
+        ...best,
+        hostname: best.hostname || other.hostname,
+        ip: best.ip || other.ip,
+        mac: best.mac || other.mac,
+        capacity: best.capacity || other.capacity,
+        vci: best.vci || other.vci,
+        expiresAt: best.expiresAt || other.expiresAt,
+        osVersion: best.osVersion || other.osVersion,
+        status: best.status || other.status,
       });
     }
 
@@ -557,7 +588,12 @@ export default function DashboardContent() {
           </div>
           <div className="flex items-center gap-3">
             <h2 className="text-2xl font-bold font-headline">{displayHostname}</h2>
-            <Badge variant="outline" className="border-accent/50 text-accent font-mono">{displayMgmtIp}</Badge>
+            <Badge
+              variant="outline"
+              className={fortiOnline ? "border-accent/50 text-accent" : "border-destructive/40 text-destructive"}
+            >
+              {fortiOnline ? "Online" : "Offline"}
+            </Badge>
           </div>
         </div>
         <div className="flex items-center gap-2">

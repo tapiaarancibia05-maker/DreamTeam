@@ -317,6 +317,7 @@ def upsert_client(
     reserved: bool | None = None,
     expires_at: str = "",
     os_version: str = "",
+    last_seen_seconds: int | None = None,
 ) -> None:
     iface = iface.strip()
     if not iface:
@@ -355,6 +356,11 @@ def upsert_client(
             existing["reserved"] = bool(reserved)
         if os_version and not existing.get("osVersion"):
             existing["osVersion"] = os_version.strip()
+        if last_seen_seconds is not None:
+            prev = existing.get("lastSeenSeconds")
+            # Keep the freshest monitor sample (lower seconds since last seen).
+            if not isinstance(prev, int) or last_seen_seconds < prev:
+                existing["lastSeenSeconds"] = last_seen_seconds
         # Prioriza DHCP como fuente principal cuando exista.
         if source.strip() == "dhcp":
             existing["source"] = "dhcp"
@@ -370,6 +376,7 @@ def upsert_client(
             "reserved": bool(reserved) if reserved is not None else False,
             "expiresAt": expires_at.strip(),
             "osVersion": os_version.strip(),
+            "lastSeenSeconds": int(last_seen_seconds) if isinstance(last_seen_seconds, int) else None,
         }
     )
 
