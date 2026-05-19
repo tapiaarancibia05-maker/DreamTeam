@@ -505,6 +505,18 @@ Estado:
 - `aplicado`.
 - `validado` (API y UI en producción).
 
+Limpieza EC2 backend (ejecutar por SSH cuando haya conectividad):
+
+```bash
+rm -f ~/FortiLink-Dash/FortiLink-Dash-Backend/app/routers/fortigate_syslog_parser.py
+rm -f ~/FortiLink-Dash/FortiLink-Dash-Backend/scripts/{quick_domain_count,debug_dstname,check_domains_sample}.py
+sudo systemctl restart fortilink-backend
+```
+
+Respaldo GitHub:
+- Commit `63dc565` en `main` — https://github.com/critapiaa-beep/DreamTeam
+- Tag `backup-prod-20260519-analytics`
+
 ---
 
 ## Errores/incidencias relevantes y resolución
