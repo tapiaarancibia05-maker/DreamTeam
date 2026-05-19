@@ -1,7 +1,7 @@
 # PROMPT MAESTRO — FORTILINK DASH v1
 # Proyecto: FortiLink Dash (Backend FastAPI + Frontend Next.js)
 # Carrera: Ingeniería en Conectividad y Redes — Duoc UC
-# Última actualización: 2026-05-17 19:21
+# Última actualización: 2026-05-19
 
 ═══════════════════════════════════════════════════════════════
 ## INSTRUCCIONES PARA EL LLM
@@ -213,6 +213,48 @@ Health checks mínimos:
 - Frontend local: `http://127.0.0.1:9002`
 
 ═══════════════════════════════════════════════════════════════
+## MÓDULO ANALYTICS (TRÁFICO FORTIGATE → RDS)
+═══════════════════════════════════════════════════════════════
+
+Arquitectura:
+`FortiGate syslog (UDP :514) -> EC2 syslog 52.4.87.6 -> fortigate.log -> ingest (timer 1 min) -> RDS traffic_sessions -> API /api/analytics/* -> /dashboard/analytics`
+
+Tablas RDS (`logs_seguridad`):
+- `traffic_sessions` — sesiones parseadas (dominio en `domain` desde `dstname` del log).
+- `services_catalog`, `domains_catalog`, `ingest_cursor`.
+- **No usar** `security_events` para analytics nuevos.
+
+Parser: `FortiLink-Dash-Backend/app/fortigate_syslog_parser.py`
+- Tráfico: `parse_traffic_line` — dominio = `dstname` > `dsthostname` > `hostname` > `url`.
+- Auth portal: `parse_user_auth_line` → `service=AUTH` (solo treemap / conteos, no ranking de sitios).
+
+Endpoints analytics (`app/routers/analytics.py`):
+| Ruta | Uso UI |
+|------|--------|
+| `GET /api/analytics/summary` | KPIs |
+| `GET /api/analytics/services` | Dona servicios |
+| `GET /api/analytics/domains` | Barras destinos globales |
+| `GET /api/analytics/bandwidth` | Línea banda ancha |
+| `GET /api/analytics/users-sites` | Treemap usuarios |
+| `GET /api/analytics/sites-ranking` | **Tarjetas sitios por usuario** (`per_user`, sin DNS/IP) |
+| `POST /api/analytics/ingest/run` | Solo si `SYSLOG_FORTIGATE_PATH` en backend |
+
+Backfill dominios (una vez o tras migrar parser):
+```bash
+cd FortiLink-Dash-Backend && .venv/bin/activate
+python scripts/backfill_domain_from_raw.py
+```
+
+Normalización usuario en SQL: `@duocuc.cl` → `@duocuc` para unificar RADIUS vs FortiGate.
+
+Documentación detallada: `MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md`, `docs/GUIA_TRAFICO_FORWARD_CON_USUARIO.md`.
+
+Infra producción analytics:
+- Syslog: `52.4.87.6`, log `/var/log/fortigate/fortigate.log`, `fortilink-ingest.timer`.
+- Backend API: `34.192.212.126:8000`.
+- Frontend: `54.243.81.170` (proxy `/api/analytics` vía `next.config.ts`).
+
+═══════════════════════════════════════════════════════════════
 ## REGLAS DE SEGURIDAD Y GOBIERNO
 ═══════════════════════════════════════════════════════════════
 
@@ -356,4 +398,9 @@ Entradas:
 - `2026-05-18 00:10 | Codex | Se depuró código en nube removiendo artefactos no esenciales y duplicados en EC2 backend/frontend (backups .bak, logs y tarballs antiguos) | Entorno productivo queda más limpio y mantenible sin afectar servicios`
 - `2026-05-18 00:10 | Codex | Se verificó salud operativa post-depuración (backend/frontend activos, /api/users y /formato_usuarios_red.xlt operativos) | Se confirma continuidad de servicio tras limpieza`
 - `2026-05-18 00:10 | Codex | Se creó respaldo de versión en GitHub mediante commit consolidado en main y tag backup-prod-20260518-0010 | Queda punto formal de restauración y trazabilidad de estado productivo`
+- `2026-05-18 20:22 | Codex | Se ejecutó validación SQL directa de esquema de ingreso y vista de validación (`DESCRIBE users` + `SHOW CREATE VIEW radcheck`) desde backend EC2 contra RDS | Se confirma oficialmente que el login del portal usa users.Username/users.Password mapeados a RADIUS como Cleartext-Password`
+- `2026-05-18 23:05 | Codex | Analytics en producción: tablas RDS, ingest syslog timer, API /api/analytics/*, página /dashboard/analytics | Dashboard con gráficos de tráfico FortiGate`
+- `2026-05-19 03:37 | Codex | Remediación auditoría: EnvironmentFile backend, NGINX HTTPS frontend, syslog UDP 514, guías IPsec (fuera de alcance) y tráfico forward | Producción alineada a auditoría excepto VPN`
+- `2026-05-19 | Codex | Ranking sitios por usuario: parser dstname, backfill domain, sites-ranking API, UI tarjetas; exclusión DNS en ranking | Nombres de sitio legibles en analytics`
+- `2026-05-19 | Codex | Respaldo GitHub módulo analytics completo + documentación BITACORA/MANUAL/PROMPT | Trazabilidad y restauración desde repo`
 

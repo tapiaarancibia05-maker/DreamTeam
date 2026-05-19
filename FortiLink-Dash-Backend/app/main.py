@@ -10,6 +10,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from app.config import load_env
 from app.routers.fortigate import router as fortigate_router
 from app.routers.users import router as users_router
+from app.routers.analytics import router as analytics_router
 
 
 @asynccontextmanager
@@ -53,6 +54,7 @@ async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONR
 
 app.include_router(fortigate_router, prefix="/api/fortigate")
 app.include_router(users_router, prefix="/api")
+app.include_router(analytics_router, prefix="/api")
 
 
 @app.get("/")

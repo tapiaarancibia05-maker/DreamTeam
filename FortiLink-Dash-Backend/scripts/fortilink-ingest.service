@@ -1,0 +1,13 @@
+[Unit]
+Description=FortiLink Dash FortiGate syslog ingest
+After=network.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/fortilink-ingest
+EnvironmentFile=/opt/fortilink-ingest/.env
+ExecStart=/opt/fortilink-ingest/venv/bin/python /opt/fortilink-ingest/scripts/ingest_fortigate_syslog.py
+User=root
+
+[Install]
+WantedBy=multi-user.target

@@ -19,6 +19,10 @@ const nextConfig: NextConfig = {
         source: '/api/users',
         destination: `${apiBase}/api/users`,
       },
+      {
+        source: '/api/analytics/:path*',
+        destination: `${apiBase}/api/analytics/:path*`,
+      },
     ];
   },
 };

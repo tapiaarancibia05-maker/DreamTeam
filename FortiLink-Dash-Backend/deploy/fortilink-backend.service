@@ -1,0 +1,16 @@
+[Unit]
+Description=FortiLink Dash Backend (FastAPI)
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/FortiLink-Dash/FortiLink-Dash-Backend
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=/home/ubuntu/FortiLink-Dash/FortiLink-Dash-Backend/.env.local
+ExecStart=/home/ubuntu/FortiLink-Dash/FortiLink-Dash-Backend/.venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --ssl-certfile /home/ubuntu/FortiLink-Dash/FortiLink-Dash-Backend/certs/backend.crt --ssl-keyfile /home/ubuntu/FortiLink-Dash/FortiLink-Dash-Backend/certs/backend.key
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

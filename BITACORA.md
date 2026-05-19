@@ -30,18 +30,18 @@ Formato mínimo por entrada:
 
 ---
 
-## Estado actual (2026-05-17)
+## Estado actual (2026-05-19)
 
 | Componente | Estado | Nota |
 |---|---|---|
-| Backend | ✅ Operativo | `fortilink-backend.service` activo en EC2 |
-| Frontend | ✅ Operativo | Servicio en servidor de frontend |
+| Backend | ✅ Operativo | EC2 `34.192.212.126` — `fortilink-backend.service` |
+| Frontend | ✅ Operativo | EC2 `54.243.81.170` — NGINX :443 → Next.js :3000 |
 | Forti API por 443 | ✅ Operativo | `health` con `reachable=true` |
 | Forti API por 8443 desde AWS | ❌ No operativo | Timeout y `0 packets` en sniffer Forti |
-| Acceso Backend -> RDS | ✅ Operativo | TCP `3306` y autenticación SQL validados |
-| Esquema logs RDS | ✅ Actualizado | Tabla `security_events` incluye `User` y `Password` |
-| Dato de usuario en logs RDS | ✅ Cargado | Registro insertado para `cri.tapiaa@duocuc.cl` |
-| Syslog en EC2 | 🟡 Parcial | Base configurada, pendiente validación TLS E2E |
+| Acceso Backend -> RDS | ✅ Operativo | `logs_seguridad` — `users`, `traffic_sessions`, analytics |
+| Analytics / syslog | ✅ Operativo | EC2 syslog `52.4.87.6` — UDP :514, timer ingesta 1 min |
+| Ranking sitios por usuario | ✅ Operativo | API `/api/analytics/sites-ranking` + UI tarjetas con % |
+| VPN/IPsec Forti↔AWS | ⛔ Fuera de alcance | Sin IP pública estable / sin licencia VPN en FGT50E |
 
 Decisión vigente:
 - Operar backend contra `fortidream.fortiddns.com:443`.
@@ -483,6 +483,30 @@ Estado:
 
 ---
 
+### Etapa 20 — Ranking de sitios por usuario (nombres reales + UI legible)
+
+Cambio:
+- Parser syslog: campo FortiGate `dstname` (prioridad sobre `hostname`/`url`) → columna `traffic_sessions.domain`.
+- Script `scripts/backfill_domain_from_raw.py` para rellenar dominios históricos desde `raw_log` (~13.5k filas).
+- API `GET /api/analytics/sites-ranking?days=&limit=&per_user=` — agrupa por usuario y sitio; excluye `AUTH`, DNS (`service` DNS / puerto 53) e IPs.
+- Frontend: panel **Sitios más visitados por usuario** (tarjetas + barras de % por sitio, sin gráfico de IPs).
+- Depuración producción: eliminar copias erróneas en `app/routers/` y scripts de diagnóstico temporales en EC2 backend.
+
+Evidencia:
+- Muestra HTTPS en log: `dstname="beacons.gcp.gvt2.com"` con `user="cri.tapiaa@duocuc"`.
+- API 7 días (post-filtro DNS): sitios `th.bing.com`, `chromewebstore.googleapis.com`, `assets.msn.com`, etc.
+- Backfill: `Listo. Filas actualizadas: 13490`.
+
+Impacto:
+- El dashboard muestra **nombres de sitio** interpretables, no `ip:x.x.x.x`.
+- Tráfico DNS/resolver ya no domina el ranking del usuario.
+
+Estado:
+- `aplicado`.
+- `validado` (API y UI en producción).
+
+---
+
 ## Errores/incidencias relevantes y resolución
 
 | Incidencia | Diagnóstico | Estado | Resolución |
@@ -504,7 +528,8 @@ Estado:
 
 ### AWS
 - Backend EC2: `34.192.212.126`
-- Syslog EC2: `13.222.143.195`
+- Frontend EC2: `54.243.81.170`
+- Syslog EC2: `52.4.87.6` (`/var/log/fortigate/fortigate.log`, `fortilink-ingest.timer`)
 
 ### Backend (efectivo)
 - `FORTIGATE_HOST=fortidream.fortiddns.com:443`
@@ -564,4 +589,12 @@ Estado:
 - `2026-05-18 00:10` — Se ejecutó depuración en la nube eliminando artefactos no esenciales en EC2 backend/frontend (backups temporales `.bak`, duplicados fuera de estructura, logs y `FortiLink-Dash-Frontend-upload.tar.gz`), manteniendo intacto el runtime real.
 - `2026-05-18 00:10` — Se validó operación posterior a depuración: `fortilink-backend` y `fortilink-frontend` activos, API `/api/users` funcional y plantilla `/formato_usuarios_red.xlt` con `HTTP 200`.
 - `2026-05-18 00:10` — Se generó respaldo de versión en GitHub: commit `351da85` en `main` y tag `backup-prod-20260518-0010` publicado en `origin`.
+- `2026-05-18 20:22` — Se validó mapa SQL real de ingreso/validación de usuarios en RDS: `DESCRIBE users` confirmó campos `ID`, `Username`, `Password`, `Departamento`, `Cargo`; `SHOW CREATE VIEW radcheck` confirmó mapeo a RADIUS con `attribute='Cleartext-Password'`, `value=users.Password` y `op=':='`.
+- `2026-05-18 21:01` — Se realizó mapeo integral de `logs_seguridad` para normalización/extracción: inventario de tablas (`users`, `security_events`, `radcheck` y auxiliares RADIUS), análisis de índices/llaves, identificación de brechas de normalización (duplicidad de credenciales y ausencia de FK) y propuesta de modelo objetivo con consultas base de extracción.
+- `2026-05-18 23:05` — Analytics implementado en producción: tablas RDS `traffic_sessions`, `services_catalog`, `domains_catalog`, `ingest_cursor`; API `/api/analytics/*`; parser syslog en EC2 `52.4.87.6` con timer `fortilink-ingest.timer` (cada 1 min); ingest inicial ~74.7k sesiones desde `/var/log/fortigate/fortigate.log`.
+- `2026-05-18 23:06` — Frontend: nueva ruta `/dashboard/analytics` (dona servicios, barras destinos, línea banda ancha, treemap usuarios/sitios) con enlace **Analytics** en sidebar; build y reinicio `fortilink-frontend` OK.
+- `2026-05-19 03:37` — Subsanación hallazgos auditoría: `EnvironmentFile` en `fortilink-backend.service`; FortiGate syslog migrado a `52.4.87.6:6514` (mode reliable, enc-algorithm high) vía API; rsyslog TLS unificado a `fortigate.log`; eliminado directorio `%HOSTNAME%`; NGINX HTTPS :443 en frontend con cert firmado por CA interna; guía IPsec en `docs/GUIA_IPSEC_FORTIGATE_AWS.md`.
+- `2026-05-19` — **Alcance:** VPN/IPsec FortiGate↔AWS declarada **fuera de alcance** (sin IP pública estable ni licencia VPN en FortiGate). Integración vigente: API HTTPS, syslog→RDS, RADIUS→RDS. Ver `docs/GUIA_IPSEC_FORTIGATE_AWS.md` sección «Decisión del equipo».
+- `2026-05-19` — Políticas FortiGate 5/6/7 (lan/lan2/lan3→wan1): `logtraffic=all` y `logtraffic-start=enable` para registrar tráfico **forward** con usuario en syslog/RDS. Guía: `docs/GUIA_TRAFICO_FORWARD_CON_USUARIO.md`.
+- `2026-05-19` — Ranking sitios por usuario: parser `dstname`, backfill dominios, API `/api/analytics/sites-ranking`, UI tarjetas en `/dashboard/analytics`; manual y prompt actualizados; respaldo GitHub en `main`.
 

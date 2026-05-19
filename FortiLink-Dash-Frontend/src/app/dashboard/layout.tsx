@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Settings, Users, Network, PanelLeftClose, PanelLeftOpen, Menu } from "lucide-react";
+import { BarChart3, LayoutDashboard, Settings, Users, Network, PanelLeftClose, PanelLeftOpen, Menu } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 type Props = {
@@ -14,6 +14,7 @@ export default function DashboardLayout({ children }: Props) {
   const pathname = usePathname();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const dashboardActive = pathname === "/dashboard";
+  const analyticsActive = pathname.startsWith("/dashboard/analytics");
   const configActive = pathname.startsWith("/dashboard/configuracion");
 
   const navBase =
@@ -59,6 +60,10 @@ export default function DashboardLayout({ children }: Props) {
               <Link href="/dashboard" className={`${navBase} ${dashboardActive ? navActive : ""}`}>
                 <LayoutDashboard className="h-4 w-4" />
                 Dashboard
+              </Link>
+              <Link href="/dashboard/analytics" className={`${navBase} ${analyticsActive ? navActive : ""}`}>
+                <BarChart3 className="h-4 w-4" />
+                Analytics
               </Link>
 
               <details className="rounded-xl border border-border/60 bg-background/40 p-2" open={configActive}>
@@ -107,6 +112,20 @@ export default function DashboardLayout({ children }: Props) {
                   </Link>
                 </TooltipTrigger>
                 <TooltipContent side="right">Dashboard</TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Link
+                    href="/dashboard/analytics"
+                    className={`flex h-11 items-center justify-center rounded-xl border transition-all hover:bg-secondary/70 ${
+                      analyticsActive ? "border-primary/40 bg-primary/10 text-primary" : "border-border/40"
+                    }`}
+                  >
+                    <BarChart3 className="h-4 w-4" />
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent side="right">Analytics</TooltipContent>
               </Tooltip>
 
               <Tooltip>
