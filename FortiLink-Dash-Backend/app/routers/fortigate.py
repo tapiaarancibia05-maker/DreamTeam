@@ -63,6 +63,34 @@ def _require_valid_config_session(token: str) -> None:
         raise HTTPException(410, "Sesion de configuracion expirada")
 
 
+def _dhcp_identity(row: dict[str, Any]) -> str:
+    """Un equipo = una fila: prioriza MAC (misma MAC en varias VLANs = leases viejas)."""
+    mac = str(row.get("mac") or "").strip().lower()
+    if mac:
+        return f"m:{mac}"
+    host_key = str(row.get("hostname") or "").strip().lower()
+    if host_key:
+        return f"h:{host_key}"
+    ip = str(row.get("ip") or "").strip().lower()
+    return f"i:{ip}"
+
+
+def _register_dhcp_candidate(
+    bucket: dict[str, dict[str, Any]],
+    iface: str,
+    row: dict[str, Any],
+) -> None:
+    identity = _dhcp_identity(row)
+    current = dict(row)
+    current["interface"] = iface
+    prev = bucket.get(identity)
+    if prev is None:
+        bucket[identity] = current
+        return
+    if int(current.get("expireTs") or 0) >= int(prev.get("expireTs") or 0):
+        bucket[identity] = current
+
+
 def _default_iface(name: str, type_name: str = "physical") -> dict[str, Any]:
     return {
         "name": name,
@@ -212,39 +240,27 @@ def list_interfaces() -> dict[str, Any]:
         )
         online_from_monitor += 1
 
+    # Una sola lease DHCP por MAC/host (la de mayor expireTs) en toda la red.
+    best_dhcp_global: dict[str, dict[str, Any]] = {}
+    for iface, rows in dhcp_index_by_iface.items():
+        for row in rows:
+            _register_dhcp_candidate(best_dhcp_global, iface, row)
+
     # Si no hay monitor online utilizable, cae a DHCP (leases).
     if online_from_monitor == 0:
-        for iface, rows in dhcp_index_by_iface.items():
-            # Conservamos la lease mas reciente por hostname para evitar duplicados visuales.
-            by_identity: dict[str, dict[str, Any]] = {}
-            for row in rows:
-                host_key = str(row.get("hostname") or "").strip().lower()
-                if host_key:
-                    identity = f"h:{host_key}"
-                else:
-                    identity = f"m:{str(row.get('mac') or '').strip().lower()}|i:{str(row.get('ip') or '').strip().lower()}"
-                prev = by_identity.get(identity)
-                if prev is None:
-                    by_identity[identity] = row
-                    continue
-                prev_ts = int(prev.get("expireTs") or 0)
-                curr_ts = int(row.get("expireTs") or 0)
-                if curr_ts >= prev_ts:
-                    by_identity[identity] = row
-
-            for row in by_identity.values():
-                upsert_client(
-                    details_by_interface,
-                    iface,
-                    str(row.get("hostname") or ""),
-                    str(row.get("ip") or ""),
-                    str(row.get("mac") or ""),
-                    "dhcp",
-                    vci=str(row.get("vci") or ""),
-                    lease_status=str(row.get("status") or ""),
-                    reserved=bool(row.get("reserved", False)),
-                    expires_at=str(row.get("expiresAt") or ""),
-                )
+        for row in best_dhcp_global.values():
+            upsert_client(
+                details_by_interface,
+                str(row.get("interface") or ""),
+                str(row.get("hostname") or ""),
+                str(row.get("ip") or ""),
+                str(row.get("mac") or ""),
+                "dhcp",
+                vci=str(row.get("vci") or ""),
+                lease_status=str(row.get("status") or ""),
+                reserved=bool(row.get("reserved", False)),
+                expires_at=str(row.get("expiresAt") or ""),
+            )
     else:
         # Enriquecer los clientes online con metadata DHCP (VCI, expiracion, lease status).
         for iface, details in details_by_interface.items():
@@ -274,30 +290,9 @@ def list_interfaces() -> dict[str, Any]:
                 detail["reserved"] = bool(match.get("reserved", False))
                 detail["source"] = "dhcp" if match.get("vci") else detail.get("source", "device-monitor")
 
-        # Aunque exista device-monitor en alguna interfaz, agregamos leases DHCP
-        # que no aparezcan en monitor. Para evitar duplicados al mover un equipo
-        # entre puertos, usamos solo la lease DHCP mas reciente por identidad global.
-        best_dhcp_by_identity: dict[str, dict[str, Any]] = {}
-        for iface, rows in dhcp_index_by_iface.items():
-            for row in rows:
-                host_key = str(row.get("hostname") or "").strip().lower()
-                if host_key:
-                    identity = f"h:{host_key}"
-                else:
-                    identity = f"m:{str(row.get('mac') or '').strip().lower()}|i:{str(row.get('ip') or '').strip().lower()}"
-                current = dict(row)
-                current["interface"] = iface
-                prev = best_dhcp_by_identity.get(identity)
-                if prev is None:
-                    best_dhcp_by_identity[identity] = current
-                    continue
-                prev_ts = int(prev.get("expireTs") or 0)
-                curr_ts = int(current.get("expireTs") or 0)
-                if curr_ts >= prev_ts:
-                    best_dhcp_by_identity[identity] = current
-
+        # Leases DHCP que no estén en device-monitor (ya deduplicadas por MAC en best_dhcp_global).
         all_existing = [d for rows in details_by_interface.values() for d in rows]
-        for row in best_dhcp_by_identity.values():
+        for row in best_dhcp_global.values():
             iface = str(row.get("interface") or "").strip()
             if not iface:
                 continue

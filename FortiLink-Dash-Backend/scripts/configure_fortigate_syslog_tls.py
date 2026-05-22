@@ -49,6 +49,7 @@ def main() -> None:
         print(raw2[:1500])
 
     if not ok2:
+        # Intento alternativo: crear fila en syslogd2 si el firmware usa tabla múltiple
         body2 = {
             "name": "FortiLink_Syslog_TLS",
             "status": "enable",
@@ -57,12 +58,10 @@ def main() -> None:
             "mode": "reliable",
             "enc-algorithm": "high",
         }
-        ok3, status3, _, raw3 = fortigate_json(
+        ok3, status3, res3, raw3 = fortigate_json(
             cfg, "POST", "/api/v2/cmdb/log.syslogd2/setting", body2
         )
         print("POST syslogd2 status", status3, "ok", ok3, raw3[:1000])
-        if not ok3:
-            sys.exit(1)
 
     ok4, _, after, _ = fortigate_json(cfg, "GET", "/api/v2/cmdb/log.syslogd/setting")
     if after:

@@ -60,6 +60,33 @@ def _group_sites_by_user(rows: list[dict[str, Any]], sites_per_user: int) -> lis
     return out
 
 
+def _normalize_user_label(username: str | None) -> str:
+    if not username:
+        return ""
+    u = username.strip()
+    if u.endswith("@duocuc.cl"):
+        return u[:-3]
+    return u
+
+
+def _merge_registered_users(
+    ranked: list[dict[str, Any]], registered: list[str]
+) -> list[dict[str, Any]]:
+    """Incluye usuarios de `users` aunque aún no tengan sitios en el ranking."""
+    by_label = {u["user_label"]: u for u in ranked}
+    for label in registered:
+        if not label or label in by_label:
+            continue
+        by_label[label] = {
+            "user_label": label,
+            "total_visits": 0,
+            "sites": [],
+        }
+    out = list(by_label.values())
+    out.sort(key=lambda u: (u["total_visits"], u["user_label"]), reverse=True)
+    return out
+
+
 def _db_required():
     cfg = get_db_config()
     if not cfg:
@@ -291,7 +318,13 @@ def analytics_sites_ranking(
                 (since, *_AUTH_DOMAINS, limit),
             )
             rows = cur.fetchall()
-    users = _group_sites_by_user(rows, per_user)
+            cur.execute("SELECT Username FROM users ORDER BY ID")
+            registered = [
+                lbl
+                for row in cur.fetchall()
+                if (lbl := _normalize_user_label(row.get("Username")))
+            ]
+    users = _merge_registered_users(_group_sites_by_user(rows, per_user), registered)
     return {"days": days, "per_user": per_user, "users": users}
 
 

@@ -522,9 +522,10 @@ export default function DashboardContent() {
 
     const byIdentity = new Map<string, (typeof rows)[number]>();
     for (const row of rows) {
-      const key = `${row.ip.toLowerCase()}|${row.mac.toLowerCase()}`;
-      const fallbackKey = `${row.hostname.toLowerCase()}|${row.ip.toLowerCase()}|${row.mac.toLowerCase()}`;
-      const identity = key !== '|' ? key : fallbackKey;
+      const mac = row.mac.trim().toLowerCase();
+      const key = `${row.ip.toLowerCase()}|${mac}`;
+      const fallbackKey = `${row.hostname.toLowerCase()}|${row.ip.toLowerCase()}|${mac}`;
+      const identity = mac ? `mac:${mac}` : key !== "|" ? key : fallbackKey;
       const prev = byIdentity.get(identity);
       if (!prev) {
         byIdentity.set(identity, row);
@@ -534,6 +535,7 @@ export default function DashboardContent() {
       const other = best === prev ? row : prev;
       byIdentity.set(identity, {
         ...best,
+        iface: best.iface || other.iface,
         hostname: best.hostname || other.hostname,
         ip: best.ip || other.ip,
         mac: best.mac || other.mac,

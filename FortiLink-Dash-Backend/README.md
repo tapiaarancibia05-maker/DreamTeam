@@ -21,13 +21,6 @@ cp .env.example .env.local      # Linux/Mac
 
 Edite `.env.local` con host, token y CORS.
 
-## TLS recomendado para FortiGate
-
-- Use `FORTIGATE_VERIFY_SSL=true` para validar cadena y hostname del certificado remoto.
-- Si el FortiGate usa certificado autofirmado, configure `FORTIGATE_TLS_PIN_SHA256` y mantenga
-  `FORTIGATE_VERIFY_SSL=false` solo temporalmente con pinning activo.
-- Defina `FORTIGATE_MIN_TLS=1.2` (o `1.3` si su equipo lo soporta).
-
 ## Ejecución
 
 ```bash

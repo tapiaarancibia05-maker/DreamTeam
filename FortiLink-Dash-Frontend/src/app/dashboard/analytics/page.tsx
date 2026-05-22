@@ -348,6 +348,11 @@ function SitesRankingPanel({ users }: { users: SiteRankingUser[] }) {
             </div>
           </div>
           <div className="space-y-3">
+            {user.sites.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Sin sitios web en este período. Autentícate en el portal (lan2/lan3) y navega unos minutos.
+              </p>
+            ) : null}
             {user.sites.map((site, si) => (
               <div key={`${user.user_label}-${site.site}`}>
                 <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">

@@ -44,8 +44,10 @@ def _extract_domain(fields: dict[str, str]) -> str | None:
         if not value or value in ("-", "N/A"):
             continue
         if value.startswith("http://") or value.startswith("https://"):
-            value = value.split("://", 1)[-1]
-        if "/" in value:
+            value = value.split("://", 1)[-1].split("/")[0]
+        elif "/" in value and "." not in value.split("/")[0]:
+            value = value.split("/")[0]
+        elif "/" in value:
             value = value.split("/")[0]
         if value.startswith("www."):
             value = value[4:]

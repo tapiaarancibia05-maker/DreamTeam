@@ -22,8 +22,6 @@ class FortiGateConfig:
     host: str
     vdom: str
     verify_ssl: bool
-    min_tls: str
-    tls_pin_sha256: str | None
     api_key: str | None
     username: str | None
     password: str | None
@@ -51,15 +49,11 @@ def get_fortigate_config() -> FortiGateConfig | None:
         return None
     vdom = (os.getenv("FORTIGATE_VDOM") or "root").strip()
     verify_ssl = os.getenv("FORTIGATE_VERIFY_SSL", "true").lower() not in ("false", "0", "no")
-    min_tls = (os.getenv("FORTIGATE_MIN_TLS") or "1.2").strip()
-    tls_pin_sha256 = (os.getenv("FORTIGATE_TLS_PIN_SHA256") or "").strip().upper() or None
     token_in_query = os.getenv("FORTIGATE_TOKEN_IN_QUERY", "false").lower() in ("true", "1", "yes")
     return FortiGateConfig(
         host=host,
         vdom=vdom,
         verify_ssl=verify_ssl,
-        min_tls=min_tls,
-        tls_pin_sha256=tls_pin_sha256,
         api_key=api_key,
         username=username,
         password=password,
