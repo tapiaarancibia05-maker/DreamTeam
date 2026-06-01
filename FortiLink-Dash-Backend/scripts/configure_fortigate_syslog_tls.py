@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -12,7 +13,7 @@ sys.path.insert(0, str(ROOT))
 from app.config import load_env, get_fortigate_config
 from app.fortigate_client import fortigate_json
 
-SYSLOG_SERVER = "52.4.87.6"
+SYSLOG_SERVER = os.environ.get("FORTILINK_SYSLOG_SERVER", "52.4.87.6")
 SYSLOG_PORT = 6514
 
 

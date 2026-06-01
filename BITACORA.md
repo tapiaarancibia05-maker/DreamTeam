@@ -30,7 +30,27 @@ Formato mínimo por entrada:
 
 ---
 
-## Estado actual (2026-05-19)
+## Estado actual — dos entornos (2026-05-22)
+
+| Entorno | Documento | Nota |
+|---|---|---|
+| **Lab v2 (local)** | `LAB_V2.md`, `deploy/local/LAB_STACK.md` | VMs `.109`–`.112`; trabajo activo; **no en producción** |
+| **Producción AWS** | `PROMPT_MAESTRO`, tag `backup-prod-20260521` | EC2 + RDS; congelado hasta subida explícita desde lab |
+
+### Lab v2 — resumen
+
+| Componente | Estado | Nota |
+|---|---|---|
+| Frontend | ✅ | `192.168.1.109:9002` |
+| Backend | ✅ | `192.168.1.110:8000` |
+| MariaDB (réplica RDS) | ✅ | `192.168.1.112` — `logs_seguridad` |
+| Syslog + ingesta | ✅ | `192.168.1.111` → BD `.112` |
+| FreeRADIUS | ✅ | `.110:1812` → `radcheck` en `.112`; `radtest` Access-Accept |
+| FortiGate lab | ✅ | Syslog `.111`, RADIUS `.110`, API `.101` |
+
+---
+
+## Estado producción AWS (2026-05-19)
 
 | Componente | Estado | Nota |
 |---|---|---|
@@ -609,4 +629,5 @@ Respaldo GitHub:
 - `2026-05-19` — **Alcance:** VPN/IPsec FortiGate↔AWS declarada **fuera de alcance** (sin IP pública estable ni licencia VPN en FortiGate). Integración vigente: API HTTPS, syslog→RDS, RADIUS→RDS. Ver `docs/GUIA_IPSEC_FORTIGATE_AWS.md` sección «Decisión del equipo».
 - `2026-05-19` — Políticas FortiGate 5/6/7 (lan/lan2/lan3→wan1): `logtraffic=all` y `logtraffic-start=enable` para registrar tráfico **forward** con usuario en syslog/RDS. Guía: `docs/GUIA_TRAFICO_FORWARD_CON_USUARIO.md`.
 - `2026-05-19` — Ranking sitios por usuario: parser `dstname`, backfill dominios, API `/api/analytics/sites-ranking`, UI tarjetas en `/dashboard/analytics`; manual y prompt actualizados; respaldo GitHub en `main`.
+- `2026-05-22` — **Lab v2 cerrado en VMs:** réplica syslog AWS en `.111`; dump RDS restaurado en MariaDB `.112`; integración backend/frontend; FreeRADIUS en `.110` con filtro realm `@duocuc`; FortiGate lab apunta syslog/RADIUS a IPs locales. Documentación: `LAB_V2.md`, scripts `deploy/local/*`. **Pendiente subida a producción** (trabajo separado de AWS).
 

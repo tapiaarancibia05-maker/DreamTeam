@@ -130,10 +130,18 @@ def health() -> dict[str, Any]:
         # Algunos endpoints no existen/no autorizan en ciertos firmwares.
         # Se sigue probando el siguiente candidato antes de declarar "offline".
     auth_mode = "apiKey" if cfg.api_key else "basic"
+    rate_limited = status == 429
     return {
         "configured": True,
         "reachable": ok,
         "httpStatus": status,
+        "rateLimited": rate_limited,
+        "message": (
+            "FortiGate bloqueó la IP del backend por demasiadas peticiones API (HTTP 429). "
+            "Espere el lockout, reinicie httpsd o verifique que FORTIGATE_API_KEY coincida con el usuario Dream."
+            if rate_limited
+            else None
+        ),
         "authMode": auth_mode,
         "tokenInQuery": bool(cfg.token_in_query),
         "endpointUsed": selected,

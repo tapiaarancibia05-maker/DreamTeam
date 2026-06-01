@@ -1,0 +1,17 @@
+[Unit]
+Description=FortiLink Backend API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__DEPLOY_USER__
+WorkingDirectory=/home/__DEPLOY_USER__/FortiLink-Dash-Backend
+EnvironmentFile=-/home/__DEPLOY_USER__/FortiLink-Dash-Backend/.env.local
+ExecStart=/home/__DEPLOY_USER__/FortiLink-Dash-Backend/start-backend.sh
+Restart=always
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

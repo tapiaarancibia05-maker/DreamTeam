@@ -1,0 +1,16 @@
+[Unit]
+Description=FortiLink Frontend Next.js
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__DEPLOY_USER__
+WorkingDirectory=/home/__DEPLOY_USER__/FortiLink-Dash-Frontend
+ExecStart=/home/__DEPLOY_USER__/FortiLink-Dash-Frontend/start-frontend.sh
+Restart=always
+RestartSec=3
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target
