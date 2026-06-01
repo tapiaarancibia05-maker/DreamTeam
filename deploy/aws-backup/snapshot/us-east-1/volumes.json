@@ -1,0 +1,110 @@
+{
+    "Volumes": [
+        {
+            "AvailabilityZoneId": "use1-az1",
+            "Iops": 3000,
+            "VolumeType": "gp3",
+            "MultiAttachEnabled": false,
+            "Throughput": 125,
+            "Operator": {
+                "Managed": false,
+                "HiddenByDefault": false
+            },
+            "VolumeId": "vol-087965e2f318957cc",
+            "Size": 30,
+            "SnapshotId": "snap-0784bc47285f63de2",
+            "AvailabilityZone": "us-east-1a",
+            "State": "in-use",
+            "CreateTime": "2026-03-31T23:17:00.211000+00:00",
+            "Attachments": [
+                {
+                    "DeleteOnTermination": false,
+                    "EbsCardIndex": 0,
+                    "VolumeId": "vol-087965e2f318957cc",
+                    "InstanceId": "i-00028c73d95556ab4",
+                    "Device": "/dev/xvda",
+                    "State": "attached",
+                    "AttachTime": "2026-03-31T23:17:00+00:00"
+                }
+            ],
+            "Encrypted": false
+        },
+        {
+            "AvailabilityZoneId": "use1-az1",
+            "Iops": 3000,
+            "VolumeType": "gp3",
+            "MultiAttachEnabled": false,
+            "Throughput": 125,
+            "Operator": {
+                "Managed": false,
+                "HiddenByDefault": false
+            },
+            "VolumeId": "vol-07a7b7b9254657c7e",
+            "Size": 8,
+            "SnapshotId": "snap-0e314ff81737ed764",
+            "AvailabilityZone": "us-east-1a",
+            "State": "in-use",
+            "CreateTime": "2026-05-04T23:45:25.590000+00:00",
+            "Attachments": [
+                {
+                    "DeleteOnTermination": true,
+                    "EbsCardIndex": 0,
+                    "VolumeId": "vol-07a7b7b9254657c7e",
+                    "InstanceId": "i-0ed751825f3712eab",
+                    "Device": "/dev/sda1",
+                    "State": "attached",
+                    "AttachTime": "2026-05-04T23:45:25+00:00"
+                }
+            ],
+            "Encrypted": false
+        },
+        {
+            "AvailabilityZoneId": "use1-az1",
+            "Iops": 3000,
+            "VolumeType": "gp3",
+            "MultiAttachEnabled": false,
+            "Throughput": 125,
+            "Operator": {
+                "Managed": false,
+                "HiddenByDefault": false
+            },
+            "VolumeId": "vol-04938d2fd7bff045f",
+            "Size": 8,
+            "SnapshotId": "",
+            "AvailabilityZone": "us-east-1a",
+            "State": "available",
+            "CreateTime": "2026-03-31T23:14:04.709000+00:00",
+            "Attachments": [],
+            "Encrypted": false
+        },
+        {
+            "AvailabilityZoneId": "use1-az1",
+            "Iops": 3000,
+            "VolumeType": "gp3",
+            "MultiAttachEnabled": false,
+            "Throughput": 125,
+            "Operator": {
+                "Managed": false,
+                "HiddenByDefault": false
+            },
+            "VolumeId": "vol-0e4a26b1f3b2f08dc",
+            "Size": 16,
+            "SnapshotId": "snap-0e314ff81737ed764",
+            "AvailabilityZone": "us-east-1a",
+            "State": "in-use",
+            "CreateTime": "2026-05-04T23:48:30.586000+00:00",
+            "Attachments": [
+                {
+                    "DeleteOnTermination": true,
+                    "EbsCardIndex": 0,
+                    "VolumeId": "vol-0e4a26b1f3b2f08dc",
+                    "InstanceId": "i-0caab193fe4039c25",
+                    "Device": "/dev/sda1",
+                    "State": "attached",
+                    "AttachTime": "2026-05-04T23:48:30+00:00"
+                }
+            ],
+            "Encrypted": false
+        }
+    ]
+}

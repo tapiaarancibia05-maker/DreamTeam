@@ -1,0 +1,31 @@
+{
+    "NatGateways": [
+        {
+            "CreateTime": "2026-03-30T22:19:55+00:00",
+            "NatGatewayAddresses": [
+                {
+                    "AllocationId": "eipalloc-0a73d689ba0984da0",
+                    "PublicIp": "98.86.190.82",
+                    "AssociationId": "eipassoc-01a6767d4b57535b9",
+                    "Status": "succeeded",
+                    "AvailabilityZone": "us-east-1a",
+                    "AvailabilityZoneId": "use1-az1"
+                }
+            ],
+            "NatGatewayId": "nat-1bf1ff00a15b37984",
+            "State": "available",
+            "VpcId": "vpc-061f0be123c9348cb",
+            "Tags": [
+                {
+                    "Key": "Name",
+                    "Value": "NATtest"
+                }
+            ],
+            "ConnectivityType": "public",
+            "AvailabilityMode": "regional",
+            "AutoScalingIps": "enabled",
+            "AutoProvisionZones": "enabled",
+            "RouteTableId": "rtb-0e38703351f701815"
+        }
+    ]
+}

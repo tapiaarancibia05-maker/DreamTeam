@@ -1,0 +1,108 @@
+{
+    "KeyPairs": [
+        {
+            "KeyPairId": "key-076307b35943fcbb3",
+            "KeyType": "rsa",
+            "Tags": [],
+            "CreateTime": "2026-03-22T18:44:25.312000+00:00",
+            "KeyName": "keytest",
+            "KeyFingerprint": "8e:9b:ad:a8:11:10:d6:b8:2b:8b:31:25:62:68:4d:52:69:7e:db:42"
+        },
+        {
+            "KeyPairId": "key-0f3655cafbc1f8297",
+            "KeyType": "rsa",
+            "Tags": [],
+            "CreateTime": "2026-03-24T22:37:43.231000+00:00",
+            "KeyName": "test",
+            "KeyFingerprint": "04:07:37:5c:bb:38:71:c3:b9:83:d8:30:74:44:47:8e:3b:a5:d9:f4"
+        },
+        {
+            "KeyPairId": "key-0cf320aa479adad0b",
+            "KeyType": "rsa",
+            "Tags": [],
+            "CreateTime": "2026-03-22T19:00:22.810000+00:00",
+            "KeyName": "publickey",
+            "KeyFingerprint": "97:b7:78:cd:72:54:b1:13:6c:0f:8b:f6:ac:f6:4d:d1:13:66:f4:5e"
+        },
+        {
+            "KeyPairId": "key-0dddff1567c70262f",
+            "KeyType": "rsa",
+            "Tags": [],
+            "CreateTime": "2026-04-20T19:49:24.079000+00:00",
+            "KeyName": "Front",
+            "KeyFingerprint": "e2:fe:7f:a5:13:99:8a:be:45:c6:78:3d:02:41:8d:a1:d0:3f:18:4f"
+        },
+        {
+            "KeyPairId": "key-0358d3df01a18686d",
+            "KeyType": "rsa",
+            "Tags": [],
+            "CreateTime": "2026-04-20T19:54:50.509000+00:00",
+            "KeyName": "front",
+            "KeyFingerprint": "7a:e6:86:41:c5:27:3a:0a:d2:29:13:12:cb:a6:ce:16:72:34:bf:2f"
+        },
+        {
+            "KeyPairId": "key-0e2e68546c19336df",
+            "KeyType": "rsa",
+            "Tags": [],
+            "CreateTime": "2026-03-22T21:14:00.616000+00:00",
+            "KeyName": "Test2",
+            "KeyFingerprint": "fb:51:16:bc:43:fb:39:7d:74:c6:7d:19:54:ac:e1:d6:46:81:a5:cf"
+        },
+        {
+            "KeyPairId": "key-0e2f651fc2036b111",
+            "KeyType": "rsa",
+            "Tags": [],
+            "CreateTime": "2026-04-20T17:04:09.099000+00:00",
+            "KeyName": "frontend",
+            "KeyFingerprint": "55:0a:c4:36:d3:4c:87:c2:5a:8b:ca:37:5c:14:61:f9:2b:2e:75:ed"
+        },
+        {
+            "KeyPairId": "key-0f435bc0c4d5a487c",
+            "KeyType": "rsa",
+            "Tags": [],
+            "CreateTime": "2026-03-29T20:29:19.351000+00:00",
+            "KeyName": "llave",
+            "KeyFingerprint": "c1:62:41:c3:f3:19:66:8b:45:c7:dc:e1:74:03:7c:89:f0:33:8d:75"
+        },
+        {
+            "KeyPairId": "key-0fec921035376ca84",
+            "KeyType": "rsa",
+            "Tags": [],
+            "CreateTime": "2026-04-20T19:55:26.789000+00:00",
+            "KeyName": "Fronte",
+            "KeyFingerprint": "3d:c6:a7:8c:ef:93:38:91:c6:5e:ea:7b:ef:ea:20:b4:07:cf:65:08"
+        },
+        {
+            "KeyPairId": "key-0bbe6233efe41009b",
+            "KeyType": "rsa",
+            "Tags": [],
+            "CreateTime": "2026-03-22T21:57:22.356000+00:00",
+            "KeyName": "222",
+            "KeyFingerprint": "3b:1c:12:70:1f:35:1f:91:4f:29:4e:11:50:e9:d1:81:ae:1e:85:27"
+        },
+        {
+            "KeyPairId": "key-0094c4c784187705e",
+            "KeyType": "rsa",
+            "Tags": [],
+            "CreateTime": "2026-03-22T22:31:05.710000+00:00",
+            "KeyName": "peo2",
+            "KeyFingerprint": "db:41:a3:2c:19:67:02:e8:9c:7e:f3:f7:9b:e3:fe:db:bb:b2:9d:6e"
+        },
+        {
+            "KeyPairId": "key-0570d34cdace5d8ee",
+            "KeyType": "rsa",
+            "Tags": [],
+            "CreateTime": "2026-03-22T21:34:23.410000+00:00",
+            "KeyName": "test2",
+            "KeyFingerprint": "fa:f7:9f:06:2b:c4:4c:b7:54:83:55:20:9e:ac:3a:b5:cf:45:7a:23"
+        },
+        {
+            "KeyPairId": "key-092cca24314e5c8c4",
+            "KeyType": "rsa",
+            "Tags": [],
+            "CreateTime": "2026-03-22T21:42:06.469000+00:00",
+            "KeyName": "privada",
+            "KeyFingerprint": "6d:b3:08:68:09:70:42:83:5b:b2:a8:54:e4:87:cc:5d:9d:3a:4d:1a"
+        }
+    ]
+}

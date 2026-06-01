@@ -1,0 +1,26 @@
+{
+    "InternetGateways": [
+        {
+            "Attachments": [
+                {
+                    "State": "available",
+                    "VpcId": "vpc-061f0be123c9348cb"
+                }
+            ],
+            "InternetGatewayId": "igw-00ab2bfd2bb463177",
+            "OwnerId": "957266312578",
+            "Tags": [
+                {
+                    "Key": "Name",
+                    "Value": "GTWTest"
+                }
+            ]
+        },
+        {
+            "Attachments": [],
+            "InternetGatewayId": "igw-0e79f04042f6950cb",
+            "OwnerId": "957266312578",
+            "Tags": []
+        }
+    ]
+}

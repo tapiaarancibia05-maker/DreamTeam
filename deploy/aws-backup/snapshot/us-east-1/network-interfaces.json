@@ -1,0 +1,227 @@
+{
+    "NetworkInterfaces": [
+        {
+            "Attachment": {
+                "AttachTime": "2026-05-29T02:56:57+00:00",
+                "AttachmentId": "eni-attach-02925387182193ffe",
+                "DeleteOnTermination": false,
+                "DeviceIndex": 1,
+                "NetworkCardIndex": 0,
+                "InstanceOwnerId": "669721064323",
+                "Status": "attached"
+            },
+            "AvailabilityZone": "us-east-1a",
+            "Description": "RDSNetworkInterface",
+            "Groups": [
+                {
+                    "GroupId": "sg-0dd7ac5acb900123f",
+                    "GroupName": "rds-frontend"
+                },
+                {
+                    "GroupId": "sg-07da407c2747de3c9",
+                    "GroupName": "rds-ec2-1"
+                }
+            ],
+            "InterfaceType": "interface",
+            "Ipv6Addresses": [],
+            "MacAddress": "02:5f:36:01:c8:bd",
+            "NetworkInterfaceId": "eni-0a0bf0c23fbd53c81",
+            "OwnerId": "957266312578",
+            "PublicDnsName": "",
+            "PrivateIpAddress": "10.0.0.246",
+            "PrivateIpAddresses": [
+                {
+                    "Primary": true,
+                    "PrivateIpAddress": "10.0.0.246"
+                }
+            ],
+            "RequesterId": "669721064323",
+            "RequesterManaged": true,
+            "SourceDestCheck": true,
+            "Status": "in-use",
+            "SubnetId": "subnet-0a299e301e7a03fd1",
+            "TagSet": [],
+            "VpcId": "vpc-061f0be123c9348cb",
+            "DenyAllIgwTraffic": true,
+            "Operator": {
+                "Managed": false,
+                "HiddenByDefault": false
+            },
+            "AvailabilityZoneId": "use1-az1"
+        },
+        {
+            "Association": {
+                "AllocationId": "eipalloc-08b9e9343357ea700",
+                "AssociationId": "eipassoc-04ca48eea9dfd6e4c",
+                "IpOwnerId": "957266312578",
+                "PublicDnsName": "",
+                "PublicIp": "52.4.87.6"
+            },
+            "Attachment": {
+                "AttachTime": "2026-03-31T23:16:59+00:00",
+                "AttachmentId": "eni-attach-0015d120c4c05601b",
+                "DeleteOnTermination": true,
+                "DeviceIndex": 0,
+                "NetworkCardIndex": 0,
+                "InstanceId": "i-00028c73d95556ab4",
+                "InstanceOwnerId": "957266312578",
+                "Status": "attached"
+            },
+            "AvailabilityZone": "us-east-1a",
+            "Description": "",
+            "Groups": [
+                {
+                    "GroupId": "sg-00976522df138d1b4",
+                    "GroupName": "SG-Bastion"
+                }
+            ],
+            "InterfaceType": "interface",
+            "Ipv6Addresses": [],
+            "MacAddress": "02:aa:16:b1:60:b9",
+            "NetworkInterfaceId": "eni-005b437978f94d7b7",
+            "OwnerId": "957266312578",
+            "PublicDnsName": "",
+            "PrivateIpAddress": "10.0.100.4",
+            "PrivateIpAddresses": [
+                {
+                    "Association": {
+                        "AllocationId": "eipalloc-08b9e9343357ea700",
+                        "AssociationId": "eipassoc-04ca48eea9dfd6e4c",
+                        "IpOwnerId": "957266312578",
+                        "PublicDnsName": "",
+                        "PublicIp": "52.4.87.6"
+                    },
+                    "Primary": true,
+                    "PrivateIpAddress": "10.0.100.4"
+                }
+            ],
+            "RequesterManaged": false,
+            "SourceDestCheck": true,
+            "Status": "in-use",
+            "SubnetId": "subnet-0b900ae65bf318bd0",
+            "TagSet": [],
+            "VpcId": "vpc-061f0be123c9348cb",
+            "Operator": {
+                "Managed": false,
+                "HiddenByDefault": false
+            },
+            "AvailabilityZoneId": "use1-az1"
+        },
+        {
+            "Association": {
+                "AllocationId": "eipalloc-02edda0db3473dd37",
+                "AssociationId": "eipassoc-0cf7aefd1fc948566",
+                "IpOwnerId": "957266312578",
+                "PublicDnsName": "",
+                "PublicIp": "34.192.212.126"
+            },
+            "Attachment": {
+                "AttachTime": "2026-05-04T23:45:24+00:00",
+                "AttachmentId": "eni-attach-009fa17216a7fa632",
+                "DeleteOnTermination": true,
+                "DeviceIndex": 0,
+                "NetworkCardIndex": 0,
+                "InstanceId": "i-0ed751825f3712eab",
+                "InstanceOwnerId": "957266312578",
+                "Status": "attached"
+            },
+            "AvailabilityZone": "us-east-1a",
+            "Description": "",
+            "Groups": [
+                {
+                    "GroupId": "sg-00976522df138d1b4",
+                    "GroupName": "SG-Bastion"
+                }
+            ],
+            "InterfaceType": "interface",
+            "Ipv6Addresses": [],
+            "MacAddress": "02:bd:90:52:60:87",
+            "NetworkInterfaceId": "eni-050ad5fc9d31779d8",
+            "OwnerId": "957266312578",
+            "PublicDnsName": "",
+            "PrivateIpAddress": "10.0.100.120",
+            "PrivateIpAddresses": [
+                {
+                    "Association": {
+                        "AllocationId": "eipalloc-02edda0db3473dd37",
+                        "AssociationId": "eipassoc-0cf7aefd1fc948566",
+                        "IpOwnerId": "957266312578",
+                        "PublicDnsName": "",
+                        "PublicIp": "34.192.212.126"
+                    },
+                    "Primary": true,
+                    "PrivateIpAddress": "10.0.100.120"
+                }
+            ],
+            "RequesterManaged": false,
+            "SourceDestCheck": true,
+            "Status": "in-use",
+            "SubnetId": "subnet-0b900ae65bf318bd0",
+            "TagSet": [],
+            "VpcId": "vpc-061f0be123c9348cb",
+            "Operator": {
+                "Managed": false,
+                "HiddenByDefault": false
+            },
+            "AvailabilityZoneId": "use1-az1"
+        },
+        {
+            "Association": {
+                "AllocationId": "eipalloc-07122e57b2353bd5f",
+                "AssociationId": "eipassoc-0f719b37e33317b57",
+                "IpOwnerId": "957266312578",
+                "PublicDnsName": "",
+                "PublicIp": "54.243.81.170"
+            },
+            "Attachment": {
+                "AttachTime": "2026-05-04T23:48:29+00:00",
+                "AttachmentId": "eni-attach-07a8fdcfdeca435af",
+                "DeleteOnTermination": true,
+                "DeviceIndex": 0,
+                "NetworkCardIndex": 0,
+                "InstanceId": "i-0caab193fe4039c25",
+                "InstanceOwnerId": "957266312578",
+                "Status": "attached"
+            },
+            "AvailabilityZone": "us-east-1a",
+            "Description": "",
+            "Groups": [
+                {
+                    "GroupId": "sg-00976522df138d1b4",
+                    "GroupName": "SG-Bastion"
+                }
+            ],
+            "InterfaceType": "interface",
+            "Ipv6Addresses": [],
+            "MacAddress": "02:d3:9c:f4:a2:af",
+            "NetworkInterfaceId": "eni-0d5b7a18adf3371ce",
+            "OwnerId": "957266312578",
+            "PublicDnsName": "",
+            "PrivateIpAddress": "10.0.100.243",
+            "PrivateIpAddresses": [
+                {
+                    "Association": {
+                        "AllocationId": "eipalloc-07122e57b2353bd5f",
+                        "AssociationId": "eipassoc-0f719b37e33317b57",
+                        "IpOwnerId": "957266312578",
+                        "PublicDnsName": "",
+                        "PublicIp": "54.243.81.170"
+                    },
+                    "Primary": true,
+                    "PrivateIpAddress": "10.0.100.243"
+                }
+            ],
+            "RequesterManaged": false,
+            "SourceDestCheck": true,
+            "Status": "in-use",
+            "SubnetId": "subnet-0b900ae65bf318bd0",
+            "TagSet": [],
+            "VpcId": "vpc-061f0be123c9348cb",
+            "Operator": {
+                "Managed": false,
+                "HiddenByDefault": false
+            },
+            "AvailabilityZoneId": "use1-az1"
+        }
+    ]
+}

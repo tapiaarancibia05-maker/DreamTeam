@@ -1,0 +1,27 @@
+{
+    "DhcpOptions": [
+        {
+            "OwnerId": "957266312578",
+            "Tags": [],
+            "DhcpOptionsId": "dopt-0b058b679409f86a2",
+            "DhcpConfigurations": [
+                {
+                    "Key": "domain-name",
+                    "Values": [
+                        {
+                            "Value": "ec2.internal"
+                        }
+                    ]
+                },
+                {
+                    "Key": "domain-name-servers",
+                    "Values": [
+                        {
+                            "Value": "AmazonProvidedDNS"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
