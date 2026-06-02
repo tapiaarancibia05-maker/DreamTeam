@@ -5,13 +5,15 @@ import subprocess
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.auth import require_permission
 from app.db import db_connection, get_db_config
 
 router = APIRouter(tags=["analytics"])
+_analytics = require_permission("analytics:view")
 
 # Unifica cri.tapiaa@duocuc y cri.tapiaa@duocuc.cl (RADIUS vs logs FortiGate)
 _USER_LABEL_SQL = """
@@ -147,7 +149,10 @@ def _fill_bandwidth_series(
 
 
 @router.get("/analytics/summary")
-def analytics_summary(days: int = Query(default=7, ge=1, le=90)) -> dict[str, Any]:
+def analytics_summary(
+    days: int = Query(default=7, ge=1, le=90),
+    _user: Annotated[dict[str, Any], Depends(_analytics)] = ...,
+) -> dict[str, Any]:
     cfg = _db_required()
     since = _since(days)
     with db_connection(cfg) as conn:
@@ -176,6 +181,7 @@ def analytics_summary(days: int = Query(default=7, ge=1, le=90)) -> dict[str, An
 def analytics_services(
     days: int = Query(default=7, ge=1, le=90),
     limit: int = Query(default=10, ge=1, le=30),
+    _user: Annotated[dict[str, Any], Depends(_analytics)] = ...,
 ) -> dict[str, Any]:
     cfg = _db_required()
     since = _since(days)
@@ -203,6 +209,7 @@ def analytics_services(
 def analytics_domains(
     days: int = Query(default=7, ge=1, le=90),
     limit: int = Query(default=15, ge=1, le=50),
+    _user: Annotated[dict[str, Any], Depends(_analytics)] = ...,
 ) -> dict[str, Any]:
     cfg = _db_required()
     since = _since(days)
@@ -230,6 +237,7 @@ def analytics_domains(
 def analytics_bandwidth(
     days: int = Query(default=7, ge=1, le=90),
     granularity: Literal["hour", "day"] = Query(default="day"),
+    _user: Annotated[dict[str, Any], Depends(_analytics)] = ...,
 ) -> dict[str, Any]:
     cfg = _db_required()
     since = _since(days)
@@ -259,6 +267,7 @@ def analytics_bandwidth(
 def analytics_users_sites(
     days: int = Query(default=7, ge=1, le=90),
     limit: int = Query(default=15, ge=1, le=50),
+    _user: Annotated[dict[str, Any], Depends(_analytics)] = ...,
 ) -> dict[str, Any]:
     cfg = _db_required()
     since = _since(days)
@@ -288,6 +297,7 @@ def analytics_sites_ranking(
     days: int = Query(default=7, ge=1, le=90),
     limit: int = Query(default=80, ge=10, le=200),
     per_user: int = Query(default=8, ge=3, le=15),
+    _user: Annotated[dict[str, Any], Depends(_analytics)] = ...,
 ) -> dict[str, Any]:
     """Ranking de sitios por usuario (solo nombres de dominio, no IPs)."""
     cfg = _db_required()
@@ -332,6 +342,7 @@ def analytics_sites_ranking(
 def analytics_ingest_run(
     reset: bool = Query(default=False),
     max_lines: int | None = Query(default=None, ge=1),
+    _user: Annotated[dict[str, Any], Depends(require_permission("dashboard_users:manage"))] = ...,
 ) -> dict[str, Any]:
     """Trigger syslog ingest if SYSLOG_FORTIGATE_PATH is configured on this host."""
     log_path = (os.getenv("SYSLOG_FORTIGATE_PATH") or "").strip()

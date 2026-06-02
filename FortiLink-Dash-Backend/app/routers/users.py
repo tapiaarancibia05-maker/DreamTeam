@@ -2,14 +2,16 @@ from __future__ import annotations
 
 import csv
 import io
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 
+from app.auth import require_permission
 from app.db import db_connection, get_db_config
 
 router = APIRouter(tags=["users"])
+_network = require_permission("network_users:manage")
 
 
 class UserCreateBody(BaseModel):
@@ -41,7 +43,10 @@ def _db_required():
 
 
 @router.get("/users")
-def list_users(username: str = Query(default="", max_length=120)) -> dict[str, Any]:
+def list_users(
+    username: str = Query(default="", max_length=120),
+    _user: Annotated[dict[str, Any], Depends(_network)] = ...,
+) -> dict[str, Any]:
     cfg = _db_required()
     q = _normalized(username)
     with db_connection(cfg) as conn:
@@ -69,7 +74,10 @@ def list_users(username: str = Query(default="", max_length=120)) -> dict[str, A
 
 
 @router.post("/users")
-def create_user(body: UserCreateBody) -> dict[str, Any]:
+def create_user(
+    body: UserCreateBody,
+    _user: Annotated[dict[str, Any], Depends(_network)] = ...,
+) -> dict[str, Any]:
     cfg = _db_required()
     username = _normalized(body.username)
     if not username:
@@ -101,7 +109,11 @@ def create_user(body: UserCreateBody) -> dict[str, Any]:
 
 
 @router.put("/users/{user_id}")
-def update_user(user_id: int, body: UserUpdateBody) -> dict[str, Any]:
+def update_user(
+    user_id: int,
+    body: UserUpdateBody,
+    _user: Annotated[dict[str, Any], Depends(_network)] = ...,
+) -> dict[str, Any]:
     cfg = _db_required()
     fields: list[str] = []
     params: list[Any] = []
@@ -145,7 +157,10 @@ def update_user(user_id: int, body: UserUpdateBody) -> dict[str, Any]:
 
 
 @router.delete("/users/{user_id}")
-def delete_user(user_id: int) -> dict[str, Any]:
+def delete_user(
+    user_id: int,
+    _user: Annotated[dict[str, Any], Depends(_network)] = ...,
+) -> dict[str, Any]:
     cfg = _db_required()
     with db_connection(cfg) as conn:
         with conn.cursor() as cur:
@@ -158,7 +173,10 @@ def delete_user(user_id: int) -> dict[str, Any]:
 
 
 @router.post("/users/import-csv")
-async def import_users_csv(file: UploadFile = File(...)) -> dict[str, Any]:
+async def import_users_csv(
+    file: UploadFile = File(...),
+    _user: Annotated[dict[str, Any], Depends(_network)] = ...,
+) -> dict[str, Any]:
     cfg = _db_required()
     raw = await file.read()
     if not raw:

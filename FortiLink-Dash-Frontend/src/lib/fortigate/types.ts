@@ -5,6 +5,8 @@ export interface FortiInterface {
   mask: string;
   type: string;
   speed: string;
+  protected?: boolean;
+  protectedReason?: string;
   connectedClients?: number;
   connectedHostnames?: string[];
   connectedClientDetails?: Array<{

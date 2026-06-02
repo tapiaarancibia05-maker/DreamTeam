@@ -47,6 +47,68 @@ def _format_speed(row: dict[str, Any] | None) -> str:
     return str(row.get("speed"))
 
 
+def fortigate_host_ip(host: str) -> str:
+    """Extrae host/IP de FORTIGATE_HOST (sin puerto ni esquema)."""
+    h = host.strip()
+    if not h:
+        return ""
+    if "://" in h:
+        h = h.split("://", 1)[1]
+    if "@" in h:
+        h = h.rsplit("@", 1)[-1]
+    if h.startswith("[") and "]" in h:
+        return h[1 : h.index("]")]
+    if h.count(":") == 1:
+        host_part, port = h.rsplit(":", 1)
+        if port.isdigit():
+            return host_part
+    return h
+
+
+def resolve_protected_interfaces(
+    fortigate_host: str,
+    cmdb_rows: list[dict[str, Any]],
+    extra_names: list[str] | None = None,
+) -> dict[str, str]:
+    """
+    Interfaces que no deben apagarse desde el dashboard (p. ej. WAN con internet/API).
+    Devuelve {nombre: motivo}.
+    """
+    protected: dict[str, str] = {}
+    for raw in extra_names or []:
+        name = raw.strip()
+        if name:
+            protected[name] = "Lista protegida (FORTIGATE_PROTECTED_INTERFACES)"
+
+    host_ip = fortigate_host_ip(fortigate_host)
+    active_wans: list[tuple[str, str]] = []
+
+    for row in cmdb_rows:
+        name = str(row.get("name") or "").strip()
+        if not name:
+            continue
+        ip, _ = parse_ip_and_mask(row.get("ip"))
+        role = str(row.get("role") or "").lower()
+        admin_up = str(row.get("status") or "up").lower() == "up"
+
+        if host_ip and ip not in ("0.0.0.0", "—") and ip == host_ip:
+            protected[name] = (
+                "Interfaz de gestion/API del FortiGate (IP coincide con FORTIGATE_HOST)"
+            )
+
+        if role == "wan" and admin_up and ip not in ("0.0.0.0", "—"):
+            active_wans.append((name, ip))
+
+    if len(active_wans) == 1:
+        wan_name, _ = active_wans[0]
+        protected.setdefault(
+            wan_name,
+            "Unica interfaz WAN activa con conectividad a internet",
+        )
+
+    return protected
+
+
 def merge_interfaces(
     cmdb_rows: list[dict[str, Any]],
     monitor_rows: list[dict[str, Any]],

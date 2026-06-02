@@ -59,3 +59,11 @@ def get_fortigate_config() -> FortiGateConfig | None:
         password=password,
         token_in_query=bool(api_key and token_in_query),
     )
+
+
+def get_protected_interface_names() -> list[str]:
+    load_env()
+    raw = (os.getenv("FORTIGATE_PROTECTED_INTERFACES") or "").strip()
+    if not raw:
+        return []
+    return [part.strip() for part in raw.split(",") if part.strip()]

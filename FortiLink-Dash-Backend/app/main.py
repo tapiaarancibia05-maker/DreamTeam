@@ -8,6 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from app.config import load_env
+from app.routers.auth import router as auth_router
+from app.routers.dashboard_users import router as dashboard_users_router
 from app.routers.fortigate import router as fortigate_router
 from app.routers.users import router as users_router
 from app.routers.analytics import router as analytics_router
@@ -52,6 +54,8 @@ async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONR
     return JSONResponse(status_code=exc.status_code, content={"error": str(d)})
 
 
+app.include_router(auth_router, prefix="/api/auth")
+app.include_router(dashboard_users_router, prefix="/api")
 app.include_router(fortigate_router, prefix="/api/fortigate")
 app.include_router(users_router, prefix="/api")
 app.include_router(analytics_router, prefix="/api")

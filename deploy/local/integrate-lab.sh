@@ -44,21 +44,10 @@ DB_PASSWORD=${LAB_DB_PASS}
 DB_NAME=logs_seguridad
 EOF
     chmod 600 "$B/.env.local"
-    if command -v freeradius >/dev/null 2>&1; then
-      run_sudo bash -c "cat > /etc/freeradius/3.0/mods-available/sql <<'SQLEOF'
-sql {
-  driver = \"rlm_sql_mysql\"
-  dialect = \"mysql\"
-  server = \"${LAB_DB_HOST}\"
-  port = 3306
-  login = \"fortilink\"
-  password = \"${LAB_DB_PASS}\"
-  radius_db = \"logs_seguridad\"
-  read_clients = no
-}
-SQLEOF"
-      run_sudo ln -sf ../mods-available/sql /etc/freeradius/3.0/mods-enabled/sql 2>/dev/null || true
-      run_sudo systemctl restart freeradius 2>/dev/null || run_sudo systemctl restart radiusd 2>/dev/null || true
+    if command -v freeradius >/dev/null 2>&1 && [ -f "$HOME/deploy/local/setup-freeradius-lab.sh" ]; then
+      export FORTILINK_LAB_DB_PASS="${LAB_DB_PASS}"
+      export FORTIGATE_IP="${FORTIGATE_HOST%%:*}"
+      bash "$HOME/deploy/local/setup-freeradius-lab.sh" || true
     fi
     if [ -f "$HOME/deploy/local/fortilink-backend-lab.service" ]; then
       UNIT="/tmp/fortilink-backend.service"

@@ -20,6 +20,7 @@ fi
 python3 -m venv .venv
 . .venv/bin/activate
 pip install -q -r requirements.txt
+python3 scripts/seed_dashboard_admin.py 2>/dev/null || true
 
 cat > start-backend.sh << 'EOF'
 #!/usr/bin/env bash

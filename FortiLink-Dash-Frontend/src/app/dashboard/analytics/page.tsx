@@ -48,8 +48,11 @@ function formatBytes(n: number): string {
   return `${(n / 1024 ** i).toFixed(1)} ${units[i]}`;
 }
 
+import { apiFetch } from "@/lib/auth/api";
+import { RouteGuard } from "@/components/auth/route-guard";
+
 async function fetchJson<T>(path: string): Promise<T> {
-  const res = await fetch(path, { cache: "no-store" });
+  const res = await apiFetch(path, { cache: "no-store" });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error((body as { error?: string }).error || `Error ${res.status}`);
@@ -57,7 +60,7 @@ async function fetchJson<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export default function AnalyticsPage() {
+function AnalyticsPageContent() {
   const [days, setDays] = useState(7);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -391,6 +394,14 @@ function StatCard({ title, value, hint }: { title: string; value: string; hint?:
         {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
       </CardHeader>
     </Card>
+  );
+}
+
+export default function AnalyticsPage() {
+  return (
+    <RouteGuard permission="analytics:view">
+      <AnalyticsPageContent />
+    </RouteGuard>
   );
 }
 

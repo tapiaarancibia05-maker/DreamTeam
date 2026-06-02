@@ -26,6 +26,7 @@ import {
   Zap, 
   Power, 
   PowerOff,
+  Lock,
   Settings,
   Cpu,
   Save,
@@ -42,6 +43,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type { FortiDeviceInfo, FortiInterface } from '@/lib/fortigate/types';
+import { apiFetch } from '@/lib/auth/api';
+import { useAuth } from '@/contexts/auth-context';
 import { toast } from '@/hooks/use-toast';
 
 const OFFLINE_CONFIG_TEXT = [
@@ -73,6 +76,10 @@ function buildApiError(res: Response, body: ApiErrorLike | null): Error {
 }
 
 export default function DashboardContent() {
+  const { hasPermission } = useAuth();
+  const canInterfaceAction = hasPermission('dashboard:action');
+  const canViewConfig = hasPermission('fortigate:config');
+  const canAdminActions = hasPermission('fortigate:admin_actions');
   const [isClientMounted, setIsClientMounted] = useState(false);
   const [fortiOnline, setFortiOnline] = useState(false);
   const [bootstrapping, setBootstrapping] = useState(true);
@@ -89,7 +96,7 @@ export default function DashboardContent() {
   const lanClientsSignatureRef = useRef('');
 
   const refreshInterfaces = useCallback(async () => {
-    const res = await fetch('/api/fortigate/interfaces', { cache: 'no-store' });
+    const res = await apiFetch('/api/fortigate/interfaces', { cache: 'no-store' });
     const body = await readJsonSafe<{ interfaces: FortiInterface[] } & ApiErrorLike>(res);
     if (!res.ok) {
       throw buildApiError(res, body);
@@ -112,7 +119,7 @@ export default function DashboardContent() {
   }, []);
 
   const refreshConfig = useCallback(async () => {
-    const sessionRes = await fetch('/api/fortigate/config/session', {
+    const sessionRes = await apiFetch('/api/fortigate/config/session', {
       method: 'POST',
       cache: 'no-store',
     });
@@ -121,7 +128,7 @@ export default function DashboardContent() {
       throw buildApiError(sessionRes, sessionBody);
     }
     const sessionToken = sessionBody.sessionToken;
-    const res = await fetch(`/api/fortigate/config?session=${encodeURIComponent(sessionToken)}`, {
+    const res = await apiFetch(`/api/fortigate/config?session=${encodeURIComponent(sessionToken)}`, {
       cache: 'no-store',
     });
     const body = await readJsonSafe<{ text: string } & ApiErrorLike>(res);
@@ -138,7 +145,7 @@ export default function DashboardContent() {
   }, []);
 
   const refreshDevice = useCallback(async () => {
-    const res = await fetch('/api/fortigate/status');
+    const res = await apiFetch('/api/fortigate/status');
     const body = await readJsonSafe<{ device: FortiDeviceInfo } & ApiErrorLike>(res);
     if (!res.ok) {
       throw buildApiError(res, body);
@@ -151,8 +158,12 @@ export default function DashboardContent() {
   }, []);
 
   const loadLiveData = useCallback(async () => {
-    await Promise.all([refreshDevice(), refreshInterfaces(), refreshConfig()]);
-  }, [refreshConfig, refreshDevice, refreshInterfaces]);
+    const tasks: Promise<unknown>[] = [refreshDevice(), refreshInterfaces()];
+    if (canViewConfig) {
+      tasks.push(refreshConfig());
+    }
+    await Promise.all(tasks);
+  }, [canViewConfig, refreshConfig, refreshDevice, refreshInterfaces]);
 
   useEffect(() => {
     setIsClientMounted(true);
@@ -297,18 +308,41 @@ export default function DashboardContent() {
       return;
     }
 
+    if (!canInterfaceAction) {
+      toast({
+        title: 'Sin permisos',
+        description: 'Su rol no puede modificar el estado de las interfaces.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     const iface = interfaces.find(i => i.name === name);
     if (!iface) return;
+    if (iface.protected && iface.status === 'up') {
+      toast({
+        title: 'Interfaz protegida',
+        description:
+          iface.protectedReason ||
+          'No se puede apagar esta interfaz WAN: mantiene la conectividad del backend con el FortiGate.',
+        variant: 'destructive',
+      });
+      return;
+    }
     const next = iface.status === 'up' ? 'down' : 'up';
     try {
-      const res = await fetch(`/api/fortigate/interfaces/${encodeURIComponent(name)}`, {
+      const res = await apiFetch(`/api/fortigate/interfaces/${encodeURIComponent(name)}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: next }),
       });
-      const j = (await res.json().catch(() => ({}))) as { error?: string };
+      const j = (await res.json().catch(() => ({}))) as { error?: string; detail?: string };
       if (!res.ok) {
-        toast({ title: 'No se pudo actualizar la interfaz', description: j.error || res.statusText, variant: 'destructive' });
+        toast({
+          title: 'No se pudo actualizar la interfaz',
+          description: j.detail || j.error || res.statusText,
+          variant: 'destructive',
+        });
         return;
       }
       toast({
@@ -433,7 +467,7 @@ export default function DashboardContent() {
 
     try {
       if (action === "Reinicio de Hardware") {
-        const res = await fetch('/api/fortigate/actions/reboot', { method: 'POST' });
+        const res = await apiFetch('/api/fortigate/actions/reboot', { method: 'POST' });
         const j = (await res.json().catch(() => ({}))) as { error?: string };
         if (!res.ok) {
           toast({ title: 'Reinicio', description: j.error || res.statusText, variant: 'destructive' });
@@ -441,7 +475,7 @@ export default function DashboardContent() {
         }
         toast({ title: 'Reinicio iniciado', description: 'El FortiGate se reiniciará en breve.' });
       } else if (action === "Guardado de Memoria Flash") {
-        const res = await fetch('/api/fortigate/actions/save-config', { method: 'POST' });
+        const res = await apiFetch('/api/fortigate/actions/save-config', { method: 'POST' });
         const j = (await res.json().catch(() => ({}))) as { error?: string };
         if (!res.ok) {
           toast({ title: 'Guardar configuración', description: j.error || res.statusText, variant: 'destructive' });
@@ -449,7 +483,7 @@ export default function DashboardContent() {
         }
         toast({ title: 'Configuración', description: 'Orden de guardado enviada al FortiGate.' });
       } else if (action === "Prueba de Carga CPU") {
-        const res = await fetch('/api/fortigate/actions/diagnostics');
+        const res = await apiFetch('/api/fortigate/actions/diagnostics');
         const j = (await res.json().catch(() => ({}))) as { source?: string; summary?: Record<string, unknown>; error?: string };
         if (!res.ok) {
           toast({ title: 'Diagnóstico', description: j.error || res.statusText, variant: 'destructive' });
@@ -458,7 +492,7 @@ export default function DashboardContent() {
         const summary = JSON.stringify(j.summary ?? {}, null, 2).slice(0, 400);
         toast({ title: `Uso de recursos (${j.source})`, description: summary || 'Sin datos.' });
       } else if (action === "Apagado de Emergencia") {
-        const res = await fetch('/api/fortigate/actions/shutdown', { method: 'POST' });
+        const res = await apiFetch('/api/fortigate/actions/shutdown', { method: 'POST' });
         const j = (await res.json().catch(() => ({}))) as { error?: string };
         if (!res.ok) {
           toast({ title: 'Apagado', description: j.error || res.statusText, variant: 'destructive' });
@@ -609,10 +643,12 @@ export default function DashboardContent() {
             <RefreshCw className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
             Sincronizar
           </Button>
-          <Button variant="default" size="sm" onClick={() => setIsManageDialogOpen(true)} disabled={bootstrapping || !fortiOnline}>
-            <Server className="w-4 h-4 mr-2" />
-            Gestionar Dispositivo
-          </Button>
+          {canAdminActions && (
+            <Button variant="default" size="sm" onClick={() => setIsManageDialogOpen(true)} disabled={bootstrapping || !fortiOnline}>
+              <Server className="w-4 h-4 mr-2" />
+              Gestionar Dispositivo
+            </Button>
+          )}
         </div>
       </header>
 
@@ -622,10 +658,12 @@ export default function DashboardContent() {
             <Zap className="w-4 h-4 mr-2" />
             Interfaces de Red
           </TabsTrigger>
-          <TabsTrigger value="config" className="data-[state=active]:bg-background data-[state=active]:text-primary">
-            <Terminal className="w-4 h-4 mr-2" />
-            Configuración Activa
-          </TabsTrigger>
+          {canViewConfig && (
+            <TabsTrigger value="config" className="data-[state=active]:bg-background data-[state=active]:text-primary">
+              <Terminal className="w-4 h-4 mr-2" />
+              Configuración Activa
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="interfaces" className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
@@ -656,13 +694,15 @@ export default function DashboardContent() {
                       <th className="text-left py-3 px-4 font-medium">Tipo</th>
                       <th className="text-left py-3 px-4 font-medium">Capacidad</th>
                       <th className="text-left py-3 px-4 font-medium">Clientes</th>
-                      <th className="text-right py-3 px-4 font-medium">Acción</th>
+                      {canInterfaceAction && (
+                        <th className="text-right py-3 px-4 font-medium">Acción</th>
+                      )}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {filteredInterfaces.length === 0 && (
                       <tr>
-                        <td colSpan={7} className="py-8 px-4 text-center text-muted-foreground">
+                        <td colSpan={canInterfaceAction ? 7 : 6} className="py-8 px-4 text-center text-muted-foreground">
                           {fortiOnline ? 'No hay interfaces para mostrar.' : 'FortiGate fuera de linea. Sin datos de interfaces.'}
                         </td>
                       </tr>
@@ -705,16 +745,45 @@ export default function DashboardContent() {
                             </Badge>
                           </div>
                         </td>
+                        {canInterfaceAction && (
                         <td className="py-4 px-4 text-right">
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className={`h-8 w-8 transition-all ${iface.status === 'up' ? 'text-destructive hover:bg-destructive/10' : 'text-accent hover:bg-accent/10'}`}
-                            onClick={() => void toggleInterface(iface.name)}
-                          >
-                            {iface.status === 'up' ? <PowerOff className="w-4 h-4" /> : <Power className="w-4 h-4" />}
-                          </Button>
+                          {iface.protected && iface.status === 'up' ? (
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span className="inline-flex">
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8 text-muted-foreground cursor-not-allowed opacity-60"
+                                      disabled
+                                      aria-label={`Interfaz ${iface.name} protegida`}
+                                    >
+                                      <Lock className="w-4 h-4" />
+                                    </Button>
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent side="left" className="max-w-xs">
+                                  <p className="font-medium">Interfaz protegida</p>
+                                  <p className="text-xs text-muted-foreground mt-1">
+                                    {iface.protectedReason ||
+                                      'No se puede apagar: mantiene internet y la conexion API backend ↔ FortiGate.'}
+                                  </p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                          ) : (
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className={`h-8 w-8 transition-all ${iface.status === 'up' ? 'text-destructive hover:bg-destructive/10' : 'text-accent hover:bg-accent/10'}`}
+                              onClick={() => void toggleInterface(iface.name)}
+                            >
+                              {iface.status === 'up' ? <PowerOff className="w-4 h-4" /> : <Power className="w-4 h-4" />}
+                            </Button>
+                          )}
                         </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
@@ -773,6 +842,7 @@ export default function DashboardContent() {
           </Card>
         </TabsContent>
 
+        {canViewConfig && (
         <TabsContent value="config" className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <Card className="lg:col-span-2 border-border bg-card/50 overflow-hidden">
@@ -858,8 +928,10 @@ export default function DashboardContent() {
             </div>
           </div>
         </TabsContent>
+        )}
       </Tabs>
 
+      {canAdminActions && (
       <Dialog open={isManageDialogOpen} onOpenChange={setIsManageDialogOpen}>
         <DialogContent className="sm:max-w-[425px] border-primary/20 bg-card">
           <DialogHeader>
@@ -923,6 +995,7 @@ export default function DashboardContent() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      )}
     </div>
   );
 }

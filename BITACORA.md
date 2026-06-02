@@ -14,6 +14,7 @@ Este documento conserva el historial técnico completo del proyecto, desde las p
 
 Regla operativa:
 - La bitácora se actualiza en tiempo real, en espejo con `PROMPT_MAESTRO_FORTILINK_DASH_V1.md`, cada vez que se aplique un cambio técnico.
+- Los **pendientes abiertos** se registran y consultan en `PENDIENTES.md` (por sección §1–§7).
 - No se permite acumular cambios para documentarlos "después".
 
 Protocolo de registro en tiempo real:
@@ -30,7 +31,27 @@ Formato mínimo por entrada:
 
 ---
 
-## Estado actual — dos entornos (2026-05-22)
+## Sesión 2026-06-02 — Auth dashboard, RBAC y permisos granulares (lab v2)
+
+| Cambio | Evidencia | Impacto | Estado |
+|--------|-----------|---------|--------|
+| Login JWT + tabla `dashboard_users` | `POST /api/auth/login` OK; seed admin | Acceso al panel protegido | validado |
+| RBAC roles + `permissions_json` | `/api/auth/me` devuelve 7 permisos admin | Control fino por usuario | validado |
+| CRUD usuarios dashboard | `/api/dashboard-users` | Admin gestiona cuentas | validado |
+| UI atribuciones (clic en nombre) | Frontend `.109` build OK | Ver permisos sin referencia estática | validado |
+| WAN protegida en dashboard | PUT interface down → 403 | Evita apagar enlace Forti | validado |
+| Deploy lab | `deploy-lab-from-github.ps1` + migrate column | Código en `.109`/`.110` | validado |
+| Documentación | `PENDIENTES.md`, prompt y bitácora | Trazabilidad pendientes | aplicado |
+
+**Pendientes registrados** (ver `PENDIENTES.md`):
+1. Activo / inactivo por usuario.
+2. Ordenar inicio del programa.
+3. Reglas de navegación.
+4. Bloqueo de equipos por mal uso de red.
+
+---
+
+## Estado actual — dos entornos (2026-06-02)
 
 | Entorno | Documento | Nota |
 |---|---|---|
@@ -46,6 +67,7 @@ Formato mínimo por entrada:
 | MariaDB (réplica RDS) | ✅ | `192.168.1.112` — `logs_seguridad` |
 | Syslog + ingesta | ✅ | `192.168.1.111` → BD `.112` |
 | FreeRADIUS | ✅ | `.110:1812` → `radcheck` en `.112`; `radtest` Access-Accept |
+| Auth panel (JWT + RBAC) | ✅ | Login `/login`; permisos granulares; UI usuarios dashboard |
 | FortiGate lab | ✅ | Syslog `.111`, RADIUS `.110`, API `.101` |
 
 ---
@@ -630,4 +652,5 @@ Respaldo GitHub:
 - `2026-05-19` — Políticas FortiGate 5/6/7 (lan/lan2/lan3→wan1): `logtraffic=all` y `logtraffic-start=enable` para registrar tráfico **forward** con usuario en syslog/RDS. Guía: `docs/GUIA_TRAFICO_FORWARD_CON_USUARIO.md`.
 - `2026-05-19` — Ranking sitios por usuario: parser `dstname`, backfill dominios, API `/api/analytics/sites-ranking`, UI tarjetas en `/dashboard/analytics`; manual y prompt actualizados; respaldo GitHub en `main`.
 - `2026-05-22` — **Lab v2 cerrado en VMs:** réplica syslog AWS en `.111`; dump RDS restaurado en MariaDB `.112`; integración backend/frontend; FreeRADIUS en `.110` con filtro realm `@duocuc`; FortiGate lab apunta syslog/RADIUS a IPs locales. Documentación: `LAB_V2.md`, scripts `deploy/local/*`. **Pendiente subida a producción** (trabajo separado de AWS).
+- `2026-06-02` — **Auth dashboard lab:** JWT, `dashboard_users`, RBAC, permisos granulares (`permissions_json`), UI atribuciones por clic en usuario, WAN protegida, deploy `.109`/`.110`. Creado `PENDIENTES.md` con tareas abiertas (activo/inactivo, inicio, navegación, bloqueo equipos).
 

@@ -2,15 +2,16 @@ from __future__ import annotations
 
 import secrets
 import time
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import quote as urlquote
 from urllib.parse import unquote
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from app.config import get_fortigate_config
+from app.auth import require_permission
+from app.config import get_fortigate_config, get_protected_interface_names
 from app.fortigate_client import fortigate_json
 from app.fortigate_mappers import (
     as_results_list,
@@ -21,12 +22,17 @@ from app.fortigate_mappers import (
     map_status_to_device_info,
     merge_interfaces,
     parse_api_error,
+    resolve_protected_interfaces,
     parse_expire_time,
     scalar_text,
     upsert_client,
 )
 
 router = APIRouter(tags=["fortigate"])
+_view = require_permission("dashboard:view")
+_action = require_permission("dashboard:action")
+_config = require_permission("fortigate:config")
+_admin_actions = require_permission("fortigate:admin_actions")
 _CONFIG_SESSION_TTL_SECONDS = 30
 _DEVICE_MONITOR_MAX_STALE_SECONDS = 90
 _CONFIG_SESSIONS: dict[str, float] = {}
@@ -149,7 +155,7 @@ def health() -> dict[str, Any]:
 
 
 @router.get("/status")
-def status() -> dict[str, Any]:
+def status(_user: Annotated[dict[str, Any], Depends(_view)]) -> dict[str, Any]:
     cfg = get_fortigate_config()
     if not cfg:
         raise HTTPException(503, "FortiGate no configurado")
@@ -171,7 +177,7 @@ def status() -> dict[str, Any]:
 
 
 @router.get("/interfaces")
-def list_interfaces() -> dict[str, Any]:
+def list_interfaces(_user: Annotated[dict[str, Any], Depends(_view)]) -> dict[str, Any]:
     cfg = get_fortigate_config()
     if not cfg:
         raise HTTPException(503, "FortiGate no configurado")
@@ -184,6 +190,11 @@ def list_interfaces() -> dict[str, Any]:
     cmdb_rows = as_results_list(cmdb_data)
     mon_rows = as_results_list(mon_data) if ok_m and mon_data else []
     interfaces = merge_interfaces(cmdb_rows, mon_rows)
+    protected_map = resolve_protected_interfaces(
+        cfg.host,
+        cmdb_rows,
+        get_protected_interface_names(),
+    )
 
     lease_rows = as_results_list(dhcp_data) if ok_d and dhcp_data else []
     user_rows = as_results_list(users_data) if ok_u and users_data else []
@@ -332,6 +343,10 @@ def list_interfaces() -> dict[str, Any]:
         name = iface.get("name")
         if not isinstance(name, str):
             continue
+        reason = protected_map.get(name)
+        iface["protected"] = bool(reason)
+        if reason:
+            iface["protectedReason"] = reason
         details = details_by_interface.get(name, [])
         labels: list[str] = []
         for d in details:
@@ -355,13 +370,38 @@ class InterfacePutBody(BaseModel):
     status: Literal["up", "down"]
 
 
+def _assert_interface_may_change_status(cfg, name: str, status: str) -> None:
+    if status != "down":
+        return
+    ok_c, _, cmdb_data, _ = fortigate_json(cfg, "GET", "/api/v2/cmdb/system/interface")
+    if not ok_c or not cmdb_data:
+        raise HTTPException(502, parse_api_error(cmdb_data) or "CMDB interfaces")
+    cmdb_rows = as_results_list(cmdb_data)
+    protected_map = resolve_protected_interfaces(
+        cfg.host,
+        cmdb_rows,
+        get_protected_interface_names(),
+    )
+    reason = protected_map.get(name)
+    if reason:
+        raise HTTPException(
+            403,
+            f"No se puede apagar la interfaz '{name}': {reason}",
+        )
+
+
 @router.put("/interfaces/{name:path}")
-def put_interface(name: str, body: InterfacePutBody) -> dict[str, Any]:
+def put_interface(
+    name: str,
+    body: InterfacePutBody,
+    _user: Annotated[dict[str, Any], Depends(_action)],
+) -> dict[str, Any]:
     cfg = get_fortigate_config()
     if not cfg:
         raise HTTPException(503, "FortiGate no configurado")
     decoded = unquote(name)
     target_name = decoded
+    _assert_interface_may_change_status(cfg, target_name, body.status)
     path = f"/api/v2/cmdb/system/interface/{urlquote(target_name, safe='')}"
     ok, _, data, raw = fortigate_json(cfg, "PUT", path, {"status": body.status})
     if not ok:
@@ -370,7 +410,9 @@ def put_interface(name: str, body: InterfacePutBody) -> dict[str, Any]:
 
 
 @router.post("/config/session")
-def create_config_session() -> JSONResponse:
+def create_config_session(
+    _user: Annotated[dict[str, Any], Depends(_config)],
+) -> JSONResponse:
     token, expires_at = _issue_config_session()
     payload = {
         "sessionToken": token,
@@ -381,7 +423,10 @@ def create_config_session() -> JSONResponse:
 
 
 @router.get("/config")
-def get_config(session: str = Query(..., min_length=12)) -> JSONResponse:
+def get_config(
+    session: str = Query(..., min_length=12),
+    _user: Annotated[dict[str, Any], Depends(_config)] = ...,
+) -> JSONResponse:
     _require_valid_config_session(session)
     cfg = get_fortigate_config()
     if not cfg:
@@ -400,7 +445,7 @@ def get_config(session: str = Query(..., min_length=12)) -> JSONResponse:
 
 
 @router.post("/actions/reboot")
-def action_reboot() -> dict[str, Any]:
+def action_reboot(_user: Annotated[dict[str, Any], Depends(_admin_actions)]) -> dict[str, Any]:
     cfg = get_fortigate_config()
     if not cfg:
         raise HTTPException(503, "FortiGate no configurado")
@@ -411,7 +456,9 @@ def action_reboot() -> dict[str, Any]:
 
 
 @router.post("/actions/save-config")
-def action_save_config() -> dict[str, Any]:
+def action_save_config(
+    _user: Annotated[dict[str, Any], Depends(_admin_actions)],
+) -> dict[str, Any]:
     cfg = get_fortigate_config()
     if not cfg:
         raise HTTPException(503, "FortiGate no configurado")
@@ -439,7 +486,9 @@ def action_save_config() -> dict[str, Any]:
 
 
 @router.post("/actions/shutdown")
-def action_shutdown() -> dict[str, Any]:
+def action_shutdown(
+    _user: Annotated[dict[str, Any], Depends(_admin_actions)],
+) -> dict[str, Any]:
     cfg = get_fortigate_config()
     if not cfg:
         raise HTTPException(503, "FortiGate no configurado")
@@ -454,7 +503,9 @@ def action_shutdown() -> dict[str, Any]:
 
 
 @router.get("/actions/diagnostics")
-def action_diagnostics() -> dict[str, Any]:
+def action_diagnostics(
+    _user: Annotated[dict[str, Any], Depends(_admin_actions)],
+) -> dict[str, Any]:
     cfg = get_fortigate_config()
     if not cfg:
         raise HTTPException(503, "FortiGate no configurado")

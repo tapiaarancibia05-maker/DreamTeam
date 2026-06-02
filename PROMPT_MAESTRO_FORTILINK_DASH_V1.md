@@ -1,7 +1,7 @@
 # PROMPT MAESTRO — FORTILINK DASH v1
 # Proyecto: FortiLink Dash (Backend FastAPI + Frontend Next.js)
 # Carrera: Ingeniería en Conectividad y Redes — Duoc UC
-# Última actualización: 2026-05-19
+# Última actualización: 2026-06-02
 
 ═══════════════════════════════════════════════════════════════
 ## INSTRUCCIONES PARA EL LLM
@@ -16,6 +16,7 @@ Reglas obligatorias:
 - No commitear `.env.local`, llaves SSH ni secretos.
 - Antes de tocar despliegues productivos, validar salud backend y conectividad Forti.
 - Priorizar cambios pequeños, verificables y con rollback.
+- **Pendientes:** si el usuario pregunta qué falta por hacer (global o por área), leer `PENDIENTES.md` y responder por sección (§1–§7).
 
 ═══════════════════════════════════════════════════════════════
 ## DESCRIPCIÓN DEL PROYECTO
@@ -81,6 +82,7 @@ Archivos clave:
 - `README.md` (arquitectura general y despliegue)
 - `PRODUCTION_RELEASE_PLAYBOOK.md` (flujo de release y rollback)
 - `BITACORA.md` (historial técnico y registro de sesiones)
+- `PENDIENTES.md` (recordatorio de tareas abiertas por sección; consultar al preguntar por pendientes)
 - `FortiLink-Dash-Backend/.env.local` (solo local, no versionar)
 - `FortiLink-Dash-Frontend/.env.local` (solo local, no versionar)
 - `docker-compose.yml` (desarrollo local)
@@ -121,6 +123,30 @@ Entorno AWS (operación actual):
 Infra local previa (laboratorio interno):
 - Backend: `192.168.1.110`
 - Frontend: `192.168.1.109`
+- Syslog: `192.168.1.111`
+- MariaDB (RDS lab): `192.168.1.112`
+- FortiGate lab: `192.168.1.101`
+
+Lab v2 — autenticación panel (2026-06-02, desplegado):
+- Tabla `dashboard_users` en `logs_seguridad` (MariaDB `.112`).
+- JWT 12 h; seed admin vía `scripts/seed_dashboard_admin.py`.
+- Permisos granulares: `permissions_json` + roles `administrador|supervisor|usuario`.
+- Endpoints: `/api/auth/login`, `/api/auth/me`, `/api/dashboard-users` (CRUD admin).
+- Frontend: `/login`, middleware, `AuthProvider`, RBAC en menú y rutas.
+- UI usuarios dashboard: clic en nombre → atribuciones marcadas; editar con lápiz.
+- WAN protegida: no permitir bajar interfaz que coincide con `FORTIGATE_HOST`.
+
+═══════════════════════════════════════════════════════════════
+## PENDIENTES LAB V2 (ver PENDIENTES.md §1–§4)
+═══════════════════════════════════════════════════════════════
+
+Prioridad inmediata (registrado 2026-06-02):
+1. Activo / inactivo por usuario (dashboard + usuarios de red).
+2. Ordenar pantalla de inicio post-login.
+3. Reglas de navegación (matriz ruta ↔ permiso, URL directa bloqueada).
+4. Bloqueo de equipos en red por mal uso (FortiGate + BD + UI).
+
+Detalle y estado por sección: **`PENDIENTES.md`**.
 
 ═══════════════════════════════════════════════════════════════
 ## CONFIGURACIÓN EFECTIVA DEL BACKEND (PROBADA)
@@ -402,5 +428,6 @@ Entradas:
 - `2026-05-18 23:05 | Codex | Analytics en producción: tablas RDS, ingest syslog timer, API /api/analytics/*, página /dashboard/analytics | Dashboard con gráficos de tráfico FortiGate`
 - `2026-05-19 03:37 | Codex | Remediación auditoría: EnvironmentFile backend, NGINX HTTPS frontend, syslog UDP 514, guías IPsec (fuera de alcance) y tráfico forward | Producción alineada a auditoría excepto VPN`
 - `2026-05-19 | Codex | Ranking sitios por usuario: parser dstname, backfill domain, sites-ranking API, UI tarjetas; exclusión DNS en ranking | Nombres de sitio legibles en analytics`
-- `2026-05-19 | Codex | Respaldo GitHub módulo analytics completo + documentación BITACORA/MANUAL/PROMPT | Trazabilidad y restauración desde repo`
+- `2026-05-22 | Codex | Lab v2 stack local (.109-.112) | Réplica operativa del entorno AWS`
+- `2026-06-02 | Cursor | Auth JWT + RBAC dashboard + permisos granulares + UI atribuciones | Lab desplegado; ver PENDIENTES.md §1–§4`
 

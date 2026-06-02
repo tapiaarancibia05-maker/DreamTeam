@@ -40,9 +40,9 @@ export default function Home() {
       </main>
 
       <div className="relative">
-        <Link href="/dashboard">
+        <Link href="/login">
           <Button size="lg" className="h-14 px-10 text-lg rounded-full font-semibold shadow-lg shadow-primary/20 transition-all hover:scale-105 active:scale-95">
-            Acceder al Panel
+            Iniciar sesion
             <ArrowRight className="ml-2 w-5 h-5" />
           </Button>
         </Link>

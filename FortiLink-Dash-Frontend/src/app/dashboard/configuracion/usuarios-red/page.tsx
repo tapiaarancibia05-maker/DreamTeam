@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { RefreshCw, Search, Upload, UserPlus, Pencil, Trash2, Download } from "lucide-react";
+import { RouteGuard } from "@/components/auth/route-guard";
+import { apiFetch } from "@/lib/auth/api";
 import { toast } from "@/hooks/use-toast";
 
 type NetworkUser = {
@@ -30,7 +32,7 @@ const EMPTY_FORM: UserPayload = {
   cargo: "",
 };
 
-export default function UsuariosRedPage() {
+function UsuariosRedContent() {
   const [users, setUsers] = useState<NetworkUser[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
@@ -44,7 +46,7 @@ export default function UsuariosRedPage() {
     setLoading(true);
     try {
       const qs = query ? `?username=${encodeURIComponent(query)}` : "";
-      const res = await fetch(`/api/users${qs}`, { cache: "no-store" });
+      const res = await apiFetch(`/api/users${qs}`, { cache: "no-store" });
       const body = (await res.json().catch(() => ({}))) as { users?: NetworkUser[]; error?: string };
       if (!res.ok) {
         throw new Error(body.error || `HTTP ${res.status}`);
@@ -68,7 +70,7 @@ export default function UsuariosRedPage() {
   const onCreate = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     try {
-      const res = await fetch("/api/users", {
+      const res = await apiFetch("/api/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(createForm),
@@ -102,7 +104,7 @@ export default function UsuariosRedPage() {
   const onSaveEdit = async () => {
     if (editId == null) return;
     try {
-      const res = await fetch(`/api/users/${editId}`, {
+      const res = await apiFetch(`/api/users/${editId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(editForm),
@@ -127,7 +129,7 @@ export default function UsuariosRedPage() {
     const ok = window.confirm(`¿Eliminar usuario ${username}?`);
     if (!ok) return;
     try {
-      const res = await fetch(`/api/users/${id}`, { method: "DELETE" });
+      const res = await apiFetch(`/api/users/${id}`, { method: "DELETE" });
       const body = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
         throw new Error(body.error || `HTTP ${res.status}`);
@@ -160,7 +162,7 @@ export default function UsuariosRedPage() {
     try {
       const form = new FormData();
       form.append("file", selectedCsv);
-      const res = await fetch("/api/users/import-csv", {
+      const res = await apiFetch("/api/users/import-csv", {
         method: "POST",
         body: form,
       });
@@ -396,5 +398,13 @@ export default function UsuariosRedPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function UsuariosRedPage() {
+  return (
+    <RouteGuard permission="network_users:manage">
+      <UsuariosRedContent />
+    </RouteGuard>
   );
 }
