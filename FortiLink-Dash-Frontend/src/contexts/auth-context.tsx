@@ -69,7 +69,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setToken(t);
       setUser(u);
       try {
-        await refreshMe();
+        await Promise.race([
+          refreshMe(),
+          new Promise<void>((_, reject) =>
+            setTimeout(() => reject(new Error('timeout')), 20_000),
+          ),
+        ]);
+      } catch {
+        clearAuth();
+        setUser(null);
+        setToken(null);
       } finally {
         setLoading(false);
       }
@@ -79,9 +88,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (username: string, password: string) => {
-      const res = await fetch('/api/auth/login', {
+      const res = await apiFetch('/api/auth/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password }),
       });
       const body = (await res.json().catch(() => ({}))) as {

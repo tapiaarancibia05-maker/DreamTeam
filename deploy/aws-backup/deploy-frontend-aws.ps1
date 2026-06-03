@@ -22,10 +22,9 @@ Write-Host "=== Build local Next.js ==="
 Push-Location $frontDir
 $env:NEXT_PUBLIC_API_URL = $apiUrl
 $env:NODE_ENV = "production"
-if (-not (Test-Path ".next")) {
-    npx next build
-    if ($LASTEXITCODE -ne 0) { throw "next build fallo" }
-}
+Remove-Item -Recurse -Force .next -ErrorAction SilentlyContinue
+npx next build
+if ($LASTEXITCODE -ne 0) { throw "next build fallo" }
 Pop-Location
 
 $staging = Join-Path $env:TEMP "fortilink-frontend-staging"

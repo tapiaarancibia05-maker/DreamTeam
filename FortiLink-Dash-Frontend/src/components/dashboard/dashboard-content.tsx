@@ -44,6 +44,7 @@ import {
 } from "@/components/ui/tooltip";
 import type { FortiDeviceInfo, FortiInterface } from '@/lib/fortigate/types';
 import { apiFetch } from '@/lib/auth/api';
+import { resolveApiUrl } from '@/lib/auth/api-base';
 import { useAuth } from '@/contexts/auth-context';
 import { toast } from '@/hooks/use-toast';
 
@@ -173,7 +174,7 @@ export default function DashboardContent() {
     let cancelled = false;
     (async () => {
       try {
-        const h = await fetch('/api/fortigate/health');
+        const h = await fetch(resolveApiUrl('/api/fortigate/health'));
         const hj = (await readJsonSafe<{ configured?: boolean; reachable?: boolean }>(h)) ?? {};
         if (cancelled) return;
         if (!hj.configured) {
@@ -387,7 +388,7 @@ export default function DashboardContent() {
   const handleRefresh = async () => {
     setIsRefreshing(true);
     try {
-      const h = await fetch('/api/fortigate/health');
+      const h = await fetch(resolveApiUrl('/api/fortigate/health'));
       const hj = (await readJsonSafe<{ configured?: boolean; reachable?: boolean }>(h)) ?? {};
       if (hj.configured && hj.reachable) {
         setFortiOnline(true);
