@@ -31,6 +31,58 @@ Formato mínimo por entrada:
 
 ---
 
+## Sesión 2026-06-03 — Manuales programador v1.1 y usuario v1.0
+
+| Cambio | Evidencia | Impacto | Estado |
+|--------|-----------|---------|--------|
+| Manual programador v1.1 | `MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md` | AWS v3, `dashboard_users`, SOC, RBAC, §14 entornos | aplicado |
+| Manual usuario v1.0 | `MANUAL_USUARIO_FORTILINK_DASH.md` | Guía operador: login, menú, FortiGate, Analytics, SOC, usuarios | aplicado |
+| Referencias cruzadas | `PROMPT_MAESTRO`, `AWS_V3_OPERACION.md` | Documentación alineada | aplicado |
+
+---
+
+## Sesión 2026-06-03 — RDS AWS detenido (recuperación sin recrear)
+
+| Cambio | Evidencia | Impacto | Estado |
+|--------|-----------|---------|--------|
+| Diagnóstico RDS | `describe-db-instances`: `bd-seguridad-proyecto` existía, estado **stopped** (no eliminado) | Explica por qué no se veía operativo en consola/búsqueda activa | validado |
+| Arranque RDS | `start-db-instance` + `wait db-instance-available` → **available** | BD `logs_seguridad` accesible de nuevo | validado |
+| Arranque EC2 v3 | `start-instances` backend/frontend/syslog → **running** | Stack AWS v3 completo | validado |
+| Conectividad BD | Desde backend: `SELECT 1`, `users=2`, `dashboard_users=5` | Datos de última sesión intactos | validado |
+| Smoke end-to-end | `run_aws_smoke.py` 6/6 PASS (`34.231.132.86`, Forti reachable) | Login JWT + SOC OK | validado |
+| Doc operación | `AWS_V3_OPERACION.md` sección RDS detenido + comandos arranque | Evita recrear RDS innecesariamente | aplicado |
+
+**No se recreó RDS** (misma config: MySQL 8.4.5, `db.t3.micro`, 20 GB, `logs_seguridad`, SG `sg-013cd63523c44eea8`).
+
+---
+
+## Sesión 2026-06-01 — Inventario Cisco lan5, Evaluación 3 y respaldo descanso
+
+| Cambio | Evidencia | Impacto | Estado |
+|--------|-----------|---------|--------|
+| Confirmación hardware **lan5** | Foto `Catalyst 2960 Series` cableado a puerto Forti **lan5**; subnet `192.168.50.99/24` | Topología física documentada para informe académico | validado |
+| Detección previa en dash | Tabla «Detalle Clientes LAN»: hostname `Switch`, IOS `12.2(35)SE5`, MAC `00:22:91:d8:83:89`, fuente `device-monitor` | FortiLink ya identifica el switch como cliente Cisco (vista FortiGate, no NETCONF) | validado |
+| Análisis rúbrica Eval 3 | Sin Ansible/pyATS/NETCONF formal en repo; 2960 + IOS 12.2 sin NETCONF nativo | Plan: `automation/` SSH/Ansible; NETCONF vía recurso alterno o acuerdo docente | pendiente |
+| Respaldo local timestampado | `_respaldos/20260601_rest_session/` (`repo_git_tracked.zip`, `codigo_sin_build.zip`, docs, foto) | Punto de restauración antes de módulo automatización Cisco | validado |
+| Docs espejo | `PROMPT_MAESTRO`, `PENDIENTES` §8, esta bitácora | Trazabilidad para retomar tras descanso | aplicado |
+
+**Topología lan5 (laboratorio físico):**
+
+```text
+FortiGate 50E — interfaz lan5 (192.168.50.99/24, 1 Gbps, cautivo FL_RADIUS_CP)
+        └── Catalyst 2960 Series (IOS 12.2.x) — gestión/clientes en 192.168.50.0/24
+                └── PCs / endpoints detrás del switch
+```
+
+**Notas técnicas Cisco:**
+- Administración desde el dash hoy = solo **monitoreo** vía API Forti (`/api/fortigate/interfaces`).
+- Configuración del switch (VLANs, puertos) requiere **SSH desde LAN**; backend AWS no alcanza `192.168.50.x` sin VPN/agente local.
+- Histórico: el mismo equipo apareció en **lan3** antes de mover cable a **lan5** (etapa 19 bitácora).
+
+**Pendiente próxima sesión:** IP gestión SSH del 2960, carpeta `automation/ansible` + inventario host `cisco-lan5`.
+
+---
+
 ## Sesión 2026-06-01 — Operación solo AWS (VMs apagadas)
 
 | Cambio | Evidencia | Impacto | Estado |
@@ -724,4 +776,6 @@ Respaldo GitHub:
 - `2026-05-22` — **Lab v2 cerrado en VMs:** réplica syslog AWS en `.111`; dump RDS restaurado en MariaDB `.112`; integración backend/frontend; FreeRADIUS en `.110` con filtro realm `@duocuc`; FortiGate lab apunta syslog/RADIUS a IPs locales. Documentación: `LAB_V2.md`, scripts `deploy/local/*`. **Pendiente subida a producción** (trabajo separado de AWS).
 - `2026-06-02` — **Auth dashboard lab:** JWT, `dashboard_users`, RBAC, permisos granulares (`permissions_json`), UI atribuciones por clic en usuario, WAN protegida, deploy `.109`/`.110`. Creado `PENDIENTES.md` con tareas abiertas (activo/inactivo, inicio, navegación, bloqueo equipos).
 - `2026-06-03` — **AWS v3:** recreación mínima cuenta estudiante; backend `34.231.132.86` + RDS + syslog + frontend; Forti RADIUS/cautivo depurado (`auth-http-basic` off, `FL_RADIUS_CP`, fix `lan` hard-switch); documentos `CAPTIVE_RADIUS_MAP.md` y prompt maestro actualizados; **v3.0** propuesto para GitHub.
+- `2026-06-01` — **Cisco Catalyst 2960 en lan5** documentado (foto + dash IOS 12.2); análisis Evaluación 3 (Ansible/pyATS/NETCONF pendientes); respaldo `_respaldos/20260601_rest_session/`; prompt maestro y `PENDIENTES` §8 actualizados.
+- `2026-06-03` — RDS `bd-seguridad-proyecto` y EC2 v3 estaban **stopped**; arranque sin recrear; smoke AWS PASS; `AWS_V3_OPERACION.md` actualizado.
 

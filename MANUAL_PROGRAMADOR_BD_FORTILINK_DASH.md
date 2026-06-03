@@ -1,10 +1,12 @@
-# Manual del programador — Base de datos FortiLink Dash
+# Manual del programador — FortiLink Dash
 
-**Versión:** 1.0  
-**Fecha:** 2026-05-18  
-**Motor:** MySQL 8.x (Amazon RDS)  
+**Versión:** 1.1  
+**Fecha:** 2026-06-03  
+**Motor:** MySQL 8.4 (Amazon RDS)  
 **Base de datos:** `logs_seguridad`  
-**Proyecto:** FortiLink Dash (backend FastAPI + frontend Next.js + syslog FortiGate)
+**Proyecto:** FortiLink Dash (backend FastAPI + frontend Next.js + syslog FortiGate + módulo SOC)  
+**Entorno operativo:** AWS v3 — ver `AWS_V3_OPERACION.md`  
+**Manual de usuario (operadores):** `MANUAL_USUARIO_FORTILINK_DASH.md`
 
 ---
 
@@ -15,29 +17,42 @@
 3. [Conexión desde el backend](#3-conexión-desde-el-backend)
 4. [Inventario de tablas y vistas](#4-inventario-de-tablas-y-vistas)
 5. [Módulo de usuarios de red y RADIUS](#5-módulo-de-usuarios-de-red-y-radius)
+5A. [Autenticación del panel y permisos](#5a-autenticación-del-panel-y-permisos)
 6. [Módulo de analytics (tráfico FortiGate)](#6-módulo-de-analytics-tráfico-fortigate)
 7. [Pipeline de ingesta syslog](#7-pipeline-de-ingesta-syslog)
+7A. [Módulo SOC (FortiGate API)](#7a-módulo-soc-fortigate-api)
 8. [API REST y consultas SQL equivalentes](#8-api-rest-y-consultas-sql-equivalentes)
 9. [Frontend y rutas que consumen la BD](#9-frontend-y-rutas-que-consumen-la-bd)
 10. [Operaciones y mantenimiento](#10-operaciones-y-mantenimiento)
 11. [Seguridad y buenas prácticas](#11-seguridad-y-buenas-prácticas)
 12. [Archivos de referencia en el repositorio](#12-archivos-de-referencia-en-el-repositorio)
 13. [Historial de cambios en la BD](#13-historial-de-cambios-en-la-bd)
+14. [Entornos AWS (v3 activo vs histórico)](#14-entornos-aws-v3-activo-vs-histórico)
 
 ---
 
 ## 1. Resumen ejecutivo
 
-La base de datos `logs_seguridad` en RDS cumple **dos roles principales** en FortiLink Dash:
+La base de datos `logs_seguridad` en RDS cumple **tres roles** en FortiLink Dash:
 
 | Rol | Tablas principales | Consumidor |
 |-----|-------------------|------------|
+| **Login del panel web** | `dashboard_users` | API `/api/auth/*`, JWT, RBAC en Next.js |
 | **Autenticación portal cautivo** | `users`, vista `radcheck`, tablas auxiliares RADIUS | FreeRADIUS en EC2 backend → FortiGate |
-| **Analytics de tráfico** | `traffic_sessions`, catálogos, `ingest_cursor` | API `/api/analytics/*` → dashboard `/dashboard/analytics` |
+| **Analytics de tráfico** | `traffic_sessions`, catálogos, `ingest_cursor` | API `/api/analytics/*` → `/dashboard/analytics` |
 
-Existe además la tabla legada **`security_events`**, usada originalmente para logs y pruebas de validación; **no debe modificarse** para nuevas funciones de usuarios (eso vive en `users`) ni para analytics (eso vive en `traffic_sessions`).
+El **módulo SOC** (compliance, bloqueos IP/URL) opera sobre la **API del FortiGate**, no sobre tablas nuevas en RDS.
 
-**Principio de diseño:** no hay claves foráneas físicas entre módulos. La relación entre `traffic_sessions.user_name` y `users.Username` es **lógica** (mismo string de usuario FortiGate / correo institucional).
+Existe además la tabla legada **`security_events`**; **no** usarla para usuarios nuevos ni analytics.
+
+**Dos tipos de credenciales (no mezclar):**
+
+| Tipo | Almacenamiento | Uso |
+|------|----------------|-----|
+| Panel FortiLink | `dashboard_users.password_hash` (bcrypt) | Login en `http://<frontend>:3000/login` |
+| Red / cautivo | `users.Password` (texto plano RADIUS) | Portal cautivo Forti + `radcheck` |
+
+**Principio de diseño:** sin FK entre módulos. `traffic_sessions.user_name` se relaciona con `users.Username` solo por convención de string.
 
 ---
 
@@ -49,25 +64,27 @@ flowchart TB
     FG[FortiGate Forti_Dream]
   end
 
-  subgraph SyslogEC2["EC2 Syslog 52.4.87.6"]
+  subgraph SyslogEC2["EC2 Syslog 32.192.27.94"]
     LOG["/var/log/fortigate/fortigate.log"]
     ING[ingest_fortigate_syslog.py]
     TIMER[fortilink-ingest.timer]
   end
 
-  subgraph BackendEC2["EC2 Backend 34.192.212.126"]
-    API[FastAPI]
+  subgraph BackendEC2["EC2 Backend 34.231.132.86"]
+    API[FastAPI + JWT]
     RADIUS[FreeRADIUS]
+    SOC[SOC baseline / blocks]
   end
 
-  subgraph RDS["RDS MySQL logs_seguridad"]
+  subgraph RDS["RDS bd-seguridad-proyecto"]
+    DASH[(dashboard_users)]
     USERS[(users)]
     RAD[(radcheck VIEW)]
     TS[(traffic_sessions)]
     CUR[(ingest_cursor)]
   end
 
-  subgraph FrontendEC2["EC2 Frontend 54.243.81.170"]
+  subgraph FrontendEC2["EC2 Frontend 32.192.129.186"]
     UI[Next.js Dashboard]
   end
 
@@ -77,18 +94,27 @@ flowchart TB
   ING -->|INSERT batch| TS
   ING --> CUR
 
+  API -->|CRUD| DASH
   API -->|CRUD| USERS
   API -->|SELECT agregados| TS
   RADIUS -->|SELECT| RAD
   RAD --> USERS
+  SOC -->|REST API| FG
 
-  UI -->|/api/users, /api/analytics| API
+  UI -->|JWT + /api/*| API
   FG -->|RADIUS auth| RADIUS
 ```
 
+**Flujo de autenticación (panel web):**
+
+1. Usuario envía credenciales a `POST /api/auth/login`.
+2. Backend valida `dashboard_users` (bcrypt, `is_active=1`).
+3. Emite JWT (12 h); frontend guarda token y consulta `GET /api/auth/me`.
+4. Cada ruta protegida valida permisos (`permissions.py`).
+
 **Flujo de autenticación (portal cautivo):**
 
-1. El cliente Wi‑Fi se asocia en `lan` / `lan2` / `lan3`.
+1. El cliente se asocia en `lan`, `lan2`, `lan3`, `lan4` o **`lan5`** (ej. switch Cisco Catalyst 2960).
 2. FortiGate redirige al portal cautivo y envía credenciales a **FreeRADIUS** (backend EC2).
 3. FreeRADIUS consulta la vista **`radcheck`**, que lee **`users.Username`** y **`users.Password`**.
 4. Si hay coincidencia → `Access-Accept`; el usuario navega con su identidad en logs (`user="..."` en tráfico forward).
@@ -107,15 +133,18 @@ flowchart TB
 
 ### 3.1 Variables de entorno
 
-Definidas en `.env.local` del backend (producción: `/home/ubuntu/FortiLink-Dash/FortiLink-Dash-Backend/.env.local`):
+Definidas en `.env.local` del backend (AWS v3: ruta típica en EC2 según despliegue, p. ej. `/home/ubuntu/FortiLink-Dash-Backend/.env.local`):
 
-| Variable | Descripción | Ejemplo |
-|----------|-------------|---------|
-| `DB_HOST` | Endpoint RDS | `bd-seguridad-proyecto.xxxxx.us-east-1.rds.amazonaws.com` |
+| Variable | Descripción | Ejemplo (AWS v3) |
+|----------|-------------|------------------|
+| `DB_HOST` | Endpoint RDS | `bd-seguridad-proyecto.cw1ou600cpu7.us-east-1.rds.amazonaws.com` |
 | `DB_PORT` | Puerto MySQL | `3306` |
 | `DB_USER` | Usuario con permisos DML/DDL según rol | *(usuario de aplicación)* |
 | `DB_PASSWORD` | Contraseña | *(secreto)* |
 | `DB_NAME` | Nombre de BD | `logs_seguridad` |
+| `JWT_SECRET` | Firma JWT panel (opcional; fallback interno si falta) | *(secreto)* |
+
+Credenciales RDS locales (no commitear): `deploy/aws-backup/created/secrets.local.json`.
 
 En el servidor syslog (`/opt/fortilink-ingest/.env`) se usan las **mismas variables `DB_*`** más:
 
@@ -324,6 +353,33 @@ Catálogo opcional de dominios categorizados (vacía al crear; población manual
 
 ---
 
+### 4.9 Tabla `dashboard_users` (usuarios del panel web)
+
+**Propósito:** autenticación JWT del dashboard FortiLink (separada de `users` del portal cautivo).
+
+DDL: `FortiLink-Dash-Backend/scripts/create_dashboard_users_table.sql`  
+Migración permisos: `scripts/migrate_permissions_column.py` (columna `permissions_json`).
+
+| Columna | Tipo | Descripción |
+|---------|------|-------------|
+| `id` | INT PK AI | Identificador |
+| `username` | VARCHAR(120) UK | Login del panel |
+| `password_hash` | VARCHAR(255) | bcrypt (`app/auth.py`) |
+| `full_name` | VARCHAR(200) | Nombre visible |
+| `email` | VARCHAR(200) | Contacto |
+| `role` | ENUM | `administrador`, `supervisor`, `usuario` |
+| `permissions_json` | JSON NULL | Lista de permisos; `NULL` = permisos del rol |
+| `is_active` | TINYINT(1) | `0` impide login |
+| `created_at` / `updated_at` | TIMESTAMP | Auditoría |
+| `last_login_at` | TIMESTAMP NULL | Último acceso |
+
+**Quién escribe:** `POST/PUT/DELETE /api/dashboard-users` (requiere `dashboard_users:manage`).  
+**Seed inicial:** `scripts/seed_dashboard_admin.py` (usuario `admin` por defecto en lab/AWS).
+
+**Permisos efectivos:** `app/permissions.py` — catálogo `ALL_PERMISSIONS`, matrices por rol y override JSON.
+
+---
+
 ## 5. Módulo de usuarios de red y RADIUS
 
 ### 5.1 Qué se implementó
@@ -357,6 +413,44 @@ GROUP BY u.Username;
 ```
 
 No hay FK: usuarios en `traffic_sessions` pueden no existir en `users` (`sin_usuario` en gráficos) y viceversa.
+
+---
+
+## 5A. Autenticación del panel y permisos
+
+### 5A.1 Endpoints
+
+| Método | Ruta | Auth | Operación |
+|--------|------|------|-----------|
+| POST | `/api/auth/login` | No | Valida `dashboard_users`, devuelve JWT |
+| GET | `/api/auth/me` | Bearer JWT | Perfil + lista `permissions` |
+| GET | `/api/auth/permissions/catalog` | JWT | Catálogo para UI de atribuciones |
+| GET/POST/PUT/DELETE | `/api/dashboard-users` | JWT + `dashboard_users:manage` | CRUD cuentas del panel |
+
+Código: `app/auth.py`, `app/routers/dashboard_users.py`.
+
+### 5A.2 Permisos (RBAC)
+
+| ID | Rol por defecto | Descripción |
+|----|-----------------|-------------|
+| `dashboard:view` | todos | Ver FortiGate (interfaces, clientes LAN) |
+| `dashboard:action` | admin, supervisor | Subir/bajar interfaces |
+| `analytics:view` | admin, supervisor | Ver `/dashboard/analytics` |
+| `soc:view` | admin, supervisor | Compliance y listas de bloqueo |
+| `soc:action` | admin, supervisor | Bloquear/desbloquear IP/URL |
+| `network_users:manage` | admin, supervisor | CRUD `users` (cautivo) |
+| `dashboard_users:manage` | solo admin | CRUD `dashboard_users` |
+| `fortigate:config` | admin | Configuración activa Forti |
+| `fortigate:admin_actions` | admin | Acciones avanzadas dispositivo |
+
+Legacy aceptado en API SOC: `dashboard:view` / `dashboard:action` como alias de permisos antiguos.
+
+### 5A.3 Frontend
+
+- Login: `/login` — `AuthProvider`, token en cliente.
+- API: `src/lib/auth/api-base.ts` → `resolveApiUrl()` + `NEXT_PUBLIC_API_URL` (evita rewrites Next que colgaban en AWS).
+- Guardias: `RouteGuard` por permiso en cada página.
+- Home post-login: `homeRouteForUser()` — prioriza Analytics, luego SOC, luego FortiGate.
 
 ---
 
@@ -423,9 +517,9 @@ Archivo: `FortiLink-Dash-Backend/app/fortigate_syslog_parser.py` — función `p
 
 ### 7.1 Componentes
 
-| Componente | Ubicación producción |
-|------------|---------------------|
-| Log | `/var/log/fortigate/fortigate.log` en `52.4.87.6` |
+| Componente | Ubicación AWS v3 |
+|------------|------------------|
+| Log | `/var/log/fortigate/fortigate.log` en **`32.192.27.94`** |
 | Código | `/opt/fortilink-ingest/` |
 | Venv Python | `/opt/fortilink-ingest/venv/` |
 | Env | `/opt/fortilink-ingest/.env` |
@@ -477,7 +571,35 @@ Ejecuta `scripts/create_analytics_tables.sql` statement por statement (ignora `U
 
 ---
 
+## 7A. Módulo SOC (FortiGate API)
+
+No añade tablas obligatorias en RDS. Lee/escribe configuración Forti vía API v2.
+
+| Área | Rutas API | Permiso |
+|------|-----------|---------|
+| Compliance baseline | `GET /api/soc/baseline/compliance` | `soc:view` |
+| Bloqueos IP | `GET/POST/DELETE /api/soc/blocks/ips` | `soc:view` / `soc:action` |
+| Bloqueos URL | `GET/POST/DELETE /api/soc/blocks/urls` | `soc:view` / `soc:action` |
+| Bloqueo puerto | `POST /api/soc/blocks/ports` | `soc:action` |
+
+Código: `app/soc/`, `app/routers/soc.py`. Documentación operativa: `FortiLink-Dash-Backend/docs/SOC_BASELINE.md`.
+
+Variables backend: `SOC_SYSLOG_HOST=32.192.27.94`, `SOC_BASELINE_ENABLE_WEB_FILTER=false` (evita conflicto con cautivo).
+
+UI: `/dashboard/soc/compliance`, `/dashboard/soc/blocks`.
+
+---
+
 ## 8. API REST y consultas SQL equivalentes
+
+### 8.0 Autenticación y usuarios del panel
+
+Ver §5A. No usa SQL directo desde el frontend; el login ejecuta:
+
+```sql
+SELECT id, username, password_hash, role, is_active, permissions_json
+FROM dashboard_users WHERE username = %s LIMIT 1;
+```
 
 Todas las rutas analytics usan filtro temporal:
 
@@ -616,12 +738,19 @@ Procesa líneas con `dstname=` / `dsthostname=` en `raw_log` y actualiza `domain
 
 ## 9. Frontend y rutas que consumen la BD
 
-| Ruta UI | API | Tablas |
-|---------|-----|--------|
-| `/dashboard/configuracion/usuarios-red` | `/api/users` | `users` |
+| Ruta UI | API principal | BD / origen |
+|---------|---------------|-------------|
+| `/login` | `POST /api/auth/login` | `dashboard_users` |
+| `/dashboard` (FortiGate) | `/api/fortigate/*` | Forti API (no RDS) |
 | `/dashboard/analytics` | `/api/analytics/*` | `traffic_sessions` |
+| `/dashboard/soc/compliance` | `/api/soc/baseline/compliance` | Forti API |
+| `/dashboard/soc/blocks` | `/api/soc/blocks/*` | Forti API |
+| `/dashboard/configuracion/usuarios-red` | `/api/users` | `users` |
+| `/dashboard/configuracion/usuarios-dashboard` | `/api/dashboard-users` | `dashboard_users` |
 
-Rewrites en `FortiLink-Dash-Frontend/next.config.ts` proxy `/api/users` y `/api/analytics` al backend (`NEXT_PUBLIC_API_URL`).
+**Cliente HTTP:** en producción AWS, el bundle usa `NEXT_PUBLIC_API_URL=http://34.231.132.86:8000` (build `deploy-frontend-aws.ps1`). Rewrites Next en `/api/auth/*` y `/api/soc/*` existen como respaldo; la sesión depende de llamada directa al backend.
+
+Menú lateral (`dashboard/layout.tsx`): entradas visibles según `hasPermission(...)`.
 
 La pantalla analytics:
 
@@ -633,6 +762,17 @@ La pantalla analytics:
 ---
 
 ## 10. Operaciones y mantenimiento
+
+### 10.0 RDS o EC2 en estado **Stopped**
+
+La instancia `bd-seguridad-proyecto` puede existir pero estar detenida (consola AWS → RDS → **us-east-1**). Arranque:
+
+```powershell
+aws rds start-db-instance --db-instance-identifier bd-seguridad-proyecto --profile cristian --region us-east-1
+aws ec2 start-instances --instance-ids i-0e72e50da02c0a2da i-0b088ee58c12e8a44 i-0373246caeb59ae08 --profile cristian --region us-east-1
+```
+
+Detalle: `AWS_V3_OPERACION.md`.
 
 ### 10.1 Crear / actualizar esquema analytics
 
@@ -732,8 +872,19 @@ Considerar particionamiento por fecha si el volumen crece mucho.
 |---------|---------|
 | `FortiLink-Dash-Backend/app/db.py` | Conexión MySQL |
 | `FortiLink-Dash-Backend/app/config.py` | Carga `.env.local` |
-| `FortiLink-Dash-Backend/app/routers/users.py` | CRUD usuarios |
+| `FortiLink-Dash-Backend/app/auth.py` | JWT, bcrypt, dependencias auth |
+| `FortiLink-Dash-Backend/app/permissions.py` | RBAC y catálogo permisos |
+| `FortiLink-Dash-Backend/app/routers/dashboard_users.py` | CRUD panel |
+| `FortiLink-Dash-Backend/app/routers/users.py` | CRUD usuarios red |
 | `FortiLink-Dash-Backend/app/routers/analytics.py` | Consultas agregadas |
+| `FortiLink-Dash-Backend/app/routers/soc.py` | API SOC |
+| `FortiLink-Dash-Backend/app/soc/fortigate_baseline_core.py` | Motor baseline |
+| `FortiLink-Dash-Backend/scripts/create_dashboard_users_table.sql` | DDL panel |
+| `FortiLink-Dash-Backend/scripts/seed_dashboard_admin.py` | Admin inicial |
+| `FortiLink-Dash-Frontend/src/contexts/auth-context.tsx` | Sesión cliente |
+| `FortiLink-Dash-Frontend/src/lib/auth/api-base.ts` | URL API + timeout |
+| `AWS_V3_OPERACION.md` | Runbook AWS v3 |
+| `MANUAL_USUARIO_FORTILINK_DASH.md` | Manual operador |
 | `FortiLink-Dash-Backend/app/fortigate_syslog_parser.py` | Parser línea syslog |
 | `FortiLink-Dash-Backend/scripts/create_analytics_tables.sql` | DDL analytics |
 | `FortiLink-Dash-Backend/scripts/run_analytics_migration.py` | Aplicar DDL |
@@ -756,6 +907,26 @@ Considerar particionamiento por fecha si el volumen crece mucho.
 | 2026-05-18 | Tablas analytics + ingesta syslog + API `/api/analytics` + dashboard analytics |
 | 2026-05-19 | Parser `dstname`, backfill dominios, `/api/analytics/sites-ranking`, UI ranking por usuario |
 | 2026-05-18 | Carga inicial ~74k filas en `traffic_sessions` desde `fortigate.log` |
+| 2026-06-02 | Tabla `dashboard_users`, JWT, `permissions_json`, RBAC |
+| 2026-06-03 | AWS v3 (cuenta `217722172106`), RDS `bd-seguridad-proyecto`, IPs nuevas |
+| 2026-06-03 | Módulo SOC (API Forti); UI `/dashboard/soc/*` |
+| 2026-06-03 | Fix frontend sesión (`resolveApiUrl`, `NEXT_PUBLIC_API_URL`) |
+
+---
+
+## 14. Entornos AWS (v3 activo vs histórico)
+
+| | **AWS v3 (activo)** | **Producción histórica (congelada)** |
+|--|---------------------|--------------------------------------|
+| Cuenta | `217722172106` | Cuenta anterior |
+| Backend | `34.231.132.86:8000` | `34.192.212.126` |
+| Frontend | `32.192.129.186:3000` | `54.243.81.170` |
+| Syslog | `32.192.27.94` | `52.4.87.6` |
+| RDS id | `bd-seguridad-proyecto` | Instancia distinta en cuenta vieja |
+| Forti API | `fortidream.fortiddns.com:8443` | Histórico `:443` desde EC2 vieja |
+| Documentación | `AWS_V3_OPERACION.md` | `BITACORA.md` etapas 1–20 |
+
+**Lab local** (VMs `.109`–`.112`): referencia `LAB_V2.md`; apagado — no usar como entorno de ejecución salvo pruebas locales.
 
 ---
 
@@ -763,6 +934,15 @@ Considerar particionamiento por fecha si el volumen crece mucho.
 
 ```mermaid
 erDiagram
+  dashboard_users {
+    int id PK
+    string username UK
+    string password_hash
+    string role
+    json permissions_json
+    tinyint is_active
+  }
+
   users ||--o{ radcheck : "expone via VIEW"
   users {
     int ID PK
@@ -813,4 +993,4 @@ erDiagram
 
 ---
 
-*Documento generado para el equipo de desarrollo FortiLink Dash. Para cambios de esquema, actualizar este manual y `BITACORA.md` en el mismo commit.*
+*Manual v1.1 — equipo de desarrollo FortiLink Dash. Cambios de esquema o API: actualizar este archivo, `MANUAL_USUARIO_FORTILINK_DASH.md` (si afecta UI), `BITACORA.md` y `PROMPT_MAESTRO_FORTILINK_DASH_V1.md`.*

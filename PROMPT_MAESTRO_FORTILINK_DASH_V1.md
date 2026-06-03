@@ -1,7 +1,7 @@
 # PROMPT MAESTRO — FORTILINK DASH v1
 # Proyecto: FortiLink Dash (Backend FastAPI + Frontend Next.js)
 # Carrera: Ingeniería en Conectividad y Redes — Duoc UC
-# Última actualización: 2026-06-03 (SOC UI + fix sesión frontend AWS)
+# Última actualización: 2026-06-03 (RDS AWS detenido — recuperado sin recrear)
 
 ═══════════════════════════════════════════════════════════════
 ## INSTRUCCIONES PARA EL LLM
@@ -78,6 +78,28 @@ Evolución real del proyecto:
 22. **Frontend SOC (2026-06-03):** `/dashboard/soc/compliance`, `/dashboard/soc/blocks`; permisos `soc:view` / `soc:action`; menú lateral SOC.
 23. **Git `lab-v2`:** commits SOC + frontend pusheados (`5e315fb`, `d6ef054`, `2f4cb0d`, etc.).
 24. **Fix sesión frontend AWS:** llamadas directas a `NEXT_PUBLIC_API_URL` (rewrites Next colgaban); `deploy-frontend-aws.ps1` con build local + `.next`.
+25. **Switch Cisco en lan5 (2026-06-01):** Catalyst 2960 Series cableado al puerto físico **lan5** del FortiGate (`192.168.50.99/24`); visible en dashboard FortiGate como cliente `Switch` (IOS `12.2(35)SE5`, MAC `00:22:91:d8:83:89`) vía `device-monitor`. Automatización directa al switch (SSH/NETCONF) **no** integrada en backend AWS; pendiente carpeta `automation/`.
+26. **RDS AWS v3 (2026-06-03):** instancia `bd-seguridad-proyecto` (MySQL 8.4.5, `logs_seguridad`) puede quedar **stopped**; no borrada. Arranque: `aws rds start-db-instance` + EC2 `fortilink-*`. Endpoint: `bd-seguridad-proyecto.cw1ou600cpu7.us-east-1.rds.amazonaws.com`. Ver `AWS_V3_OPERACION.md`.
+
+═══════════════════════════════════════════════════════════════
+## LAB FÍSICO — CISCO CATALYST 2960 (LAN5)
+═══════════════════════════════════════════════════════════════
+
+| Campo | Valor |
+|-------|--------|
+| Modelo | **Cisco Catalyst 2960 Series** |
+| Conexión Forti | Puerto físico **`lan5`** (1 Gbps cuando enlace activo) |
+| Subred Forti lan5 | `192.168.50.99/24` |
+| Política salida | `LAN5-TO-ISP` (portal cautivo, grupo `FL_RADIUS_CP`) |
+| Detección en dash | `/dashboard` (FortiGate) → «Detalle Clientes LAN» → hostname `Switch`, S.O. IOS 12.2 |
+| Administración hoy | Solo monitoreo vía Forti API; **no** NETCONF desde EC2 |
+
+Limitaciones para Evaluación 3 (Redes virtualizadas):
+- IOS 12.2 en 2960: **Ansible por SSH** viable; **NETCONF/RESTCONF** no nativos en este hardware.
+- Backend AWS (`34.231.132.86`) **no** enruta a `192.168.50.0/24` (VPN Forti↔AWS fuera de alcance).
+- Próximo trabajo: `automation/` con inventario `cisco-lan5`, playbooks desde PC/VM en LAN del laboratorio.
+
+Evidencia fotográfica (respaldo local, no en Git): `_respaldos/20260601_rest_session/cisco_catalyst_2960_lan5.png`
 
 ═══════════════════════════════════════════════════════════════
 ## ESTRUCTURA DEL WORKSPACE
@@ -96,6 +118,8 @@ Archivos clave:
 - `deploy/aws-backup/CAPTIVE_RADIUS_MAP.md` (mapeo portal cautivo + RADIUS AWS)
 - `deploy/aws-backup/FORTIGATE_TRUSTHOST_AWS.md` (trusthost API desde backend nuevo)
 - `AWS_V3_OPERACION.md` (runbook operación solo AWS; VMs lab apagadas)
+- `MANUAL_USUARIO_FORTILINK_DASH.md` (manual operador del panel web)
+- `_respaldos/20260601_rest_session/` (respaldo local 2026-06-01; ver `MANIFEST.md`; carpeta en `.gitignore`)
 - `FortiLink-Dash-Backend/docs/SOC_BASELINE.md` (motor SOC + permisos API)
 - `deploy/aws-backup/deploy-soc-aws.ps1` (parche SOC backend en EC2)
 - `deploy/aws-backup/deploy-frontend-aws.ps1` (frontend EC2 con build local)
@@ -402,7 +426,7 @@ python scripts/backfill_domain_from_raw.py
 
 Normalización usuario en SQL: `@duocuc.cl` → `@duocuc` para unificar RADIUS vs FortiGate.
 
-Documentación detallada: `MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md`, `docs/GUIA_TRAFICO_FORWARD_CON_USUARIO.md`.
+Documentación detallada: `MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md` (v1.1), `MANUAL_USUARIO_FORTILINK_DASH.md`, `docs/GUIA_TRAFICO_FORWARD_CON_USUARIO.md`.
 
 Infra producción analytics:
 - Syslog: `52.4.87.6`, log `/var/log/fortigate/fortigate.log`, `fortilink-ingest.timer`.
@@ -563,4 +587,6 @@ Entradas:
 - `2026-06-03 | Cursor | Módulo SOC backend + API compliance/bloqueos; L1 syslog 100%; deploy-soc-aws.ps1 | Baseline operativo en Forti AWS v3`
 - `2026-06-03 | Cursor | UI SOC frontend (compliance/bloqueos); permisos soc:view/action; deploy-frontend-aws.ps1 | Panel SOC en 32.192.129.186:3000`
 - `2026-06-03 | Cursor | Fix "Cargando sesion" infinito: apiFetch directo a NEXT_PUBLIC_API_URL + timeout; CORS OK | Sesión y analytics operativos en AWS`
+- `2026-06-01 | Cursor | Cisco Catalyst 2960 en lan5 inventariado; respaldo _respaldos/20260601_rest_session; PENDIENTES §8 | Retomar automation/ Ansible+SSH`
+- `2026-06-03 | Cursor | RDS bd-seguridad-proyecto + EC2 v3 estaban stopped; start sin recrear; smoke PASS | Ver AWS_V3_OPERACION sección RDS detenido`
 

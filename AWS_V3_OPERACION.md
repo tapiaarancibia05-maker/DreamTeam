@@ -130,6 +130,33 @@ python scripts/fortigate_baseline.py --status
 
 ---
 
+## RDS y EC2 detenidos (consola “no aparece” / sin login)
+
+La instancia **sí existe**; suele estar en estado **Stopped** (ahorro de créditos o parada manual).
+
+| Recurso | Identificador | Región | Endpoint / IP |
+|---------|---------------|--------|----------------|
+| RDS MySQL | `bd-seguridad-proyecto` | `us-east-1` | `bd-seguridad-proyecto.cw1ou600cpu7.us-east-1.rds.amazonaws.com` |
+| EC2 backend | `fortilink-backend` | `us-east-1` | `34.231.132.86` |
+| EC2 frontend | `fortilink-frontend` | `us-east-1` | `32.192.129.186` |
+| EC2 syslog | `fortilink-syslog` | `us-east-1` | `32.192.27.94` |
+
+En consola AWS: cuenta **`217722172106`**, región **N. Virginia (us-east-1)** → RDS → Databases.
+
+Arranque rápido (perfil CLI `cristian`):
+
+```powershell
+aws rds start-db-instance --db-instance-identifier bd-seguridad-proyecto --profile cristian --region us-east-1
+aws rds wait db-instance-available --db-instance-identifier bd-seguridad-proyecto --profile cristian --region us-east-1
+aws ec2 start-instances --instance-ids i-0e72e50da02c0a2da i-0b088ee58c12e8a44 i-0373246caeb59ae08 --profile cristian --region us-east-1
+```
+
+Credenciales RDS locales (no commitear): `deploy/aws-backup/created/secrets.local.json`.
+
+**2026-06-03:** RDS + 3 EC2 estaban `stopped`; se iniciaron; `mysql SELECT 1` OK; `run_aws_smoke.py` PASS.
+
+---
+
 ## Qué no usar mientras VMs estén off
 
 - `192.168.1.101` / `.109`–`.112` en `FORTIGATE_HOST` o `DB_HOST`
@@ -140,6 +167,8 @@ python scripts/fortigate_baseline.py --status
 
 ## Documentos relacionados
 
+- `MANUAL_USUARIO_FORTILINK_DASH.md` — manual operador del panel
+- `MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md` — manual técnico (BD, API, v1.1)
 - `deploy/aws-backup/PROMPT_RECREACION_MINIMO.md` — recrear stack
 - `deploy/aws-backup/CAPTIVE_RADIUS_MAP.md` — cautivo + RADIUS
 - `FortiLink-Dash-Backend/docs/SOC_BASELINE.md` — motor SOC

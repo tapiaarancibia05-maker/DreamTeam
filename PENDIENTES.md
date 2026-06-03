@@ -1,6 +1,6 @@
 # Pendientes — FortiLink Dash
 
-> **Última conexión documentada:** 2026-06-03  
+> **Última conexión documentada:** 2026-06-01 (inventario Cisco lan5 + respaldo)  
 > **Entorno activo:** **solo AWS v3** (`AWS_V3_OPERACION.md`) — VMs lab apagadas  
 > **Instrucción para el LLM:** Si el usuario pregunta por *pendientes* (global o por sección), leer este archivo y responder con lo que falta según la sección correspondiente. Actualizar este archivo al cerrar cada sesión.
 
@@ -17,6 +17,7 @@
 | 🟡 Media | Tag **v3.0.0** en GitHub (commits en `lab-v2`; tag opcional) | §7 |
 | 🟢 Baja | Validar portal cautivo en todas las LANs tras fix `lan` | §5 |
 | 🟡 Media | Estabilidad VM MariaDB `.112` al reiniciar | §6 |
+| 🟡 Media | Evaluación 3: Ansible + pyATS + plan NETCONF (Cisco lan5) | §8 |
 
 ---
 
@@ -140,10 +141,30 @@
 
 ---
 
+## §8 — Evaluación 3 (automatización / rúbrica académica)
+
+### Hecho (laboratorio físico)
+
+- Switch **Cisco Catalyst 2960** conectado al puerto Forti **`lan5`** (`192.168.50.99/24`).
+- FortiLink Dash detecta el equipo como `Switch` con **IOS 12.2(35)SE5** (tabla clientes LAN / `device-monitor`).
+- Prototipo Forti + AWS + Linux + red física documentado en bitácora y prompt maestro.
+
+### Pendiente
+
+- [ ] Registrar **IP de gestión SSH** del 2960 en `192.168.50.0/24`.
+- [ ] Crear `automation/ansible/` (inventario `cisco-lan5`, playbook `ios_facts` / `show vlan brief`).
+- [ ] Crear `automation/pyats/` (testbed + test conectividad SSH).
+- [ ] Plan **NETCONF** (recurso IOS-XE/CML o justificación docente; 2960 no soporta NETCONF nativo).
+- [ ] Informe académico: diagrama lan5 + capturas dash + evidencias playbooks.
+- [ ] (Opcional) UI «Red Cisco» o agente local que reporte al backend.
+
+---
+
 ## Historial de actualización
 
 | Fecha | Notas |
 |-------|--------|
+| 2026-06-01 | Cisco 2960 lan5 inventariado; respaldo `_respaldos/20260601_rest_session/`; §8 Eval 3 creado. |
 | 2026-06-03 | SOC API+UI; compliance 100%; deploy frontend; fix sesión; Git lab-v2; prompt/bitácora actualizados. |
 | 2026-06-02 | Creado archivo. Auth RBAC lab desplegado. Pendientes: activo/inactivo, inicio, reglas navegación, bloqueo equipos. |
 | 2026-05-22 | Lab v2 stack cerrado (referencia en BITACORA). |
