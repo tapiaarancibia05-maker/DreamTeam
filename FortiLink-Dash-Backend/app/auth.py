@@ -157,6 +157,17 @@ def require_permission(permission: str):
     return _dep
 
 
+def require_any_permission(*permissions: str):
+    """Al menos uno de los permisos (p. ej. soc:view o dashboard:view legacy)."""
+
+    async def _dep(user: Annotated[dict[str, Any], Depends(get_current_user)]) -> dict[str, Any]:
+        if not any(user_has_permission(user, p) for p in permissions):
+            raise HTTPException(403, "No tiene permisos para esta accion")
+        return user
+
+    return _dep
+
+
 def permissions_json_for_db(perms: list[str] | None) -> str | None:
     if perms is None:
         return None

@@ -35,6 +35,10 @@ const nextConfig: NextConfig = {
         source: '/api/dashboard-users',
         destination: `${apiBase}/api/dashboard-users`,
       },
+      {
+        source: '/api/soc/:path*',
+        destination: `${apiBase}/api/soc/:path*`,
+      },
     ];
   },
 };

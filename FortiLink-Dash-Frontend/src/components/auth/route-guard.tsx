@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
 
 type Props = {
-  permission: string;
+  permission: string | string[];
   children: React.ReactNode;
   fallbackHref?: string;
 };
@@ -13,10 +13,12 @@ type Props = {
 export function RouteGuard({ permission, children, fallbackHref = '/dashboard' }: Props) {
   const { loading, hasPermission } = useAuth();
   const router = useRouter();
+  const required = Array.isArray(permission) ? permission : [permission];
+  const allowed = () => required.some((p) => hasPermission(p));
 
   useEffect(() => {
     if (loading) return;
-    if (!hasPermission(permission)) {
+    if (!allowed()) {
       router.replace(fallbackHref);
     }
   }, [loading, hasPermission, permission, router, fallbackHref]);
@@ -29,7 +31,7 @@ export function RouteGuard({ permission, children, fallbackHref = '/dashboard' }
     );
   }
 
-  if (!hasPermission(permission)) {
+  if (!allowed()) {
     return null;
   }
 

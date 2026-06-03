@@ -22,14 +22,28 @@ python scripts/fortigate_baseline.py --status
 python scripts/fortigate_baseline.py
 ```
 
+## Permisos dashboard
+
+| Permiso | Uso |
+|---------|-----|
+| `soc:view` | Compliance y listas de bloqueo |
+| `soc:action` | POST/DELETE bloqueos IP, URL, puerto |
+
+Por defecto: **administrador** y **supervisor** tienen ambos; **usuario** no accede al módulo SOC.
+
 ## API REST (JWT)
 
 | Método | Ruta | Permiso |
 |--------|------|---------|
-| GET | `/api/soc/baseline/compliance` | `dashboard:view` |
-| GET/POST/DELETE | `/api/soc/blocks/ips` | view / `dashboard:action` |
-| GET/POST/DELETE | `/api/soc/blocks/urls` | view / action |
-| POST | `/api/soc/blocks/ports` | action |
+| GET | `/api/soc/baseline/compliance` | `soc:view` |
+| GET/POST/DELETE | `/api/soc/blocks/ips` | `soc:view` / `soc:action` |
+| GET/POST/DELETE | `/api/soc/blocks/urls` | `soc:view` / `soc:action` |
+| POST | `/api/soc/blocks/ports` | `soc:action` |
+
+## UI (Next.js)
+
+- `/dashboard/soc/compliance` — barras de cumplimiento y normativas
+- `/dashboard/soc/blocks` — tabs IP y URL con bloqueo/desbloqueo
 
 ## Estructura código
 

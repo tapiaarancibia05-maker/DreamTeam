@@ -13,6 +13,7 @@ import {
   PanelLeftOpen,
   Menu,
   LogOut,
+  Shield,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
@@ -33,9 +34,11 @@ function DashboardShell({ children }: Props) {
 
   const dashboardActive = pathname === "/dashboard";
   const analyticsActive = pathname.startsWith("/dashboard/analytics");
+  const socActive = pathname.startsWith("/dashboard/soc");
   const configActive = pathname.startsWith("/dashboard/configuracion");
 
   const showAnalytics = hasPermission("analytics:view");
+  const showSoc = hasPermission("soc:view");
   const showConfig = hasPermission("dashboard_users:manage") || hasPermission("network_users:manage");
   const showDashboardUsers = hasPermission("dashboard_users:manage");
   const showNetworkUsers = hasPermission("network_users:manage");
@@ -108,9 +111,15 @@ function DashboardShell({ children }: Props) {
                   Analytics de red
                 </Link>
               )}
+              {showSoc && (
+                <Link href="/dashboard/soc/compliance" className={`${navBase} ${socActive ? navActive : ""}`}>
+                  <Shield className="h-4 w-4" />
+                  SOC
+                </Link>
+              )}
               <Link href="/dashboard" className={`${navBase} ${dashboardActive ? navActive : ""}`}>
                 <LayoutDashboard className="h-4 w-4" />
-                Dashboard
+                FortiGate
               </Link>
 
               {showConfig && (
@@ -177,6 +186,22 @@ function DashboardShell({ children }: Props) {
                 </Tooltip>
               )}
 
+              {showSoc && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Link
+                      href="/dashboard/soc/compliance"
+                      className={`flex h-11 items-center justify-center rounded-xl border transition-all hover:bg-secondary/70 ${
+                        socActive ? "border-primary/40 bg-primary/10 text-primary" : "border-border/40"
+                      }`}
+                    >
+                      <Shield className="h-4 w-4" />
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">SOC</TooltipContent>
+                </Tooltip>
+              )}
+
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Link
@@ -188,7 +213,7 @@ function DashboardShell({ children }: Props) {
                     <LayoutDashboard className="h-4 w-4" />
                   </Link>
                 </TooltipTrigger>
-                <TooltipContent side="right">Dashboard</TooltipContent>
+                <TooltipContent side="right">FortiGate</TooltipContent>
               </Tooltip>
 
               {showNetworkUsers && (

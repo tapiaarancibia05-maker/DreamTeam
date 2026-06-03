@@ -7,5 +7,7 @@ export function homeRouteForRole(role: DashboardRole): string {
 
 export function homeRouteForUser(user: Pick<DashboardUser, 'role' | 'permissions' | 'useCustomPermissions'>): string {
   const perms = effectivePermissions(user);
-  return perms.includes('analytics:view') ? '/dashboard/analytics' : '/dashboard';
+  if (perms.includes('analytics:view')) return '/dashboard/analytics';
+  if (perms.includes('soc:view')) return '/dashboard/soc/compliance';
+  return '/dashboard';
 }

@@ -12,6 +12,8 @@ ALL_PERMISSIONS: frozenset[str] = frozenset(
         "dashboard:view",
         "dashboard:action",
         "analytics:view",
+        "soc:view",
+        "soc:action",
         "network_users:manage",
         "dashboard_users:manage",
         "fortigate:config",
@@ -23,6 +25,8 @@ PERMISSION_LABELS: dict[str, str] = {
     "dashboard:view": "Ver panel FortiGate (interfaces y clientes)",
     "dashboard:action": "Modificar interfaces (columna Acción)",
     "analytics:view": "Ver Analytics de red",
+    "soc:view": "Ver cumplimiento SOC y listas de bloqueo",
+    "soc:action": "Bloquear y desbloquear IP/URL/puerto en FortiGate",
     "network_users:manage": "Gestionar usuarios de red (portal cautivo)",
     "dashboard_users:manage": "Gestionar usuarios del dashboard y permisos",
     "fortigate:config": "Ver configuración activa del FortiGate",
@@ -36,6 +40,8 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "dashboard:view",
             "dashboard:action",
             "analytics:view",
+            "soc:view",
+            "soc:action",
             "network_users:manage",
         }
     ),
@@ -79,10 +85,17 @@ def validate_permission_list(perms: list[str]) -> list[str]:
     return seen
 
 
+_SOC_ADMIN = frozenset({"soc:view", "soc:action"})
+
+
 def effective_permissions(role: str, custom: list[str] | None) -> frozenset[str]:
     if custom is not None:
-        return frozenset(validate_permission_list(custom))
-    return permissions_for_role(role)
+        perms = frozenset(validate_permission_list(custom))
+    else:
+        perms = permissions_for_role(role)
+    if role == "administrador":
+        perms = perms | _SOC_ADMIN
+    return perms
 
 
 def has_permission(role: str, permission: str, custom: list[str] | None = None) -> bool:

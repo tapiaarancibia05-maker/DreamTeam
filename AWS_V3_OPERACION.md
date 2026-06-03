@@ -125,6 +125,7 @@ python scripts/fortigate_baseline.py --status
 |--------|------|
 | Solo lectura compliance | `python scripts/fortigate_baseline.py --status` en EC2 |
 | API | `GET http://34.231.132.86:8000/api/soc/baseline/compliance` + JWT |
+| UI (dashboard) | `http://32.192.129.186:3000/dashboard/soc/compliance` y `/blocks` (permisos `soc:view` / `soc:action`) |
 | Bloqueo IP | `POST /api/soc/blocks/ips` (requiere FP0–FP4 en Forti) |
 
 ---

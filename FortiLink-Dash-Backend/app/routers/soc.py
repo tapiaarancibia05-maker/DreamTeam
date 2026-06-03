@@ -9,15 +9,15 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from app.auth import require_permission
+from app.auth import require_any_permission
 from app.config import get_fortigate_config, load_env
 from app.soc.bootstrap import ensure_installed
 from app.soc.fortilink_baseline_env import normalize_fortigate_host
 from app.soc.service import get_soc_client, soc_response
 
 router = APIRouter(tags=["soc"])
-_view = require_permission("dashboard:view")
-_action = require_permission("dashboard:action")
+_view = require_any_permission("soc:view", "dashboard:view")
+_action = require_any_permission("soc:action", "dashboard:action")
 _IPV4_RE = re.compile(r"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$")
 
 
