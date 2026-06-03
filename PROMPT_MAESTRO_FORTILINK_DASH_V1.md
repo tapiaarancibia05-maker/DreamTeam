@@ -1,7 +1,7 @@
 # PROMPT MAESTRO — FORTILINK DASH v1
 # Proyecto: FortiLink Dash (Backend FastAPI + Frontend Next.js)
 # Carrera: Ingeniería en Conectividad y Redes — Duoc UC
-# Última actualización: 2026-06-03
+# Última actualización: 2026-06-03 (SOC UI + fix sesión frontend AWS)
 
 ═══════════════════════════════════════════════════════════════
 ## INSTRUCCIONES PARA EL LLM
@@ -74,6 +74,10 @@ Evolución real del proyecto:
 18. **AWS cuenta estudiante (v3 operativo):** recreación mínima VPC + EC2 + RDS (`217722172106`); mismo código que lab v2 desplegado en IPs nuevas.
 19. **Portal cautivo depurado (2026-06-03):** RADIUS hacia backend AWS validado (`diagnose test authserver` OK); corrección `auth-http-basic=disable`; fix interfaz `lan` (hard-switch).
 20. **Release propuesto v3.0:** lab v2 + scripts `deploy/aws-backup/*` + depuración cautivo; pendiente commit/tag en GitHub.
+21. **Módulo SOC backend (2026-06-01/03):** baseline FortiGate v3 en `app/soc/`, API `/api/soc/*`, compliance 100% (L1 syslog → `32.192.27.94`), bloqueos IP/URL.
+22. **Frontend SOC (2026-06-03):** `/dashboard/soc/compliance`, `/dashboard/soc/blocks`; permisos `soc:view` / `soc:action`; menú lateral SOC.
+23. **Git `lab-v2`:** commits SOC + frontend pusheados (`5e315fb`, `d6ef054`, `2f4cb0d`, etc.).
+24. **Fix sesión frontend AWS:** llamadas directas a `NEXT_PUBLIC_API_URL` (rewrites Next colgaban); `deploy-frontend-aws.ps1` con build local + `.next`.
 
 ═══════════════════════════════════════════════════════════════
 ## ESTRUCTURA DEL WORKSPACE
@@ -91,6 +95,11 @@ Archivos clave:
 - `deploy/aws-backup/PROMPT_RECREACION_MINIMO.md` (recrear AWS mínimo)
 - `deploy/aws-backup/CAPTIVE_RADIUS_MAP.md` (mapeo portal cautivo + RADIUS AWS)
 - `deploy/aws-backup/FORTIGATE_TRUSTHOST_AWS.md` (trusthost API desde backend nuevo)
+- `AWS_V3_OPERACION.md` (runbook operación solo AWS; VMs lab apagadas)
+- `FortiLink-Dash-Backend/docs/SOC_BASELINE.md` (motor SOC + permisos API)
+- `deploy/aws-backup/deploy-soc-aws.ps1` (parche SOC backend en EC2)
+- `deploy/aws-backup/deploy-frontend-aws.ps1` (frontend EC2 con build local)
+- `FortiLink-Dash-Backend/scripts/run_aws_smoke.py`, `run_aws_full_test.py`
 - `FortiLink-Dash-Backend/.env.local` (solo local, no versionar)
 - `FortiLink-Dash-Frontend/.env.local` (solo local, no versionar)
 - `docker-compose.yml` (desarrollo local)
@@ -100,13 +109,15 @@ Archivos clave:
 ═══════════════════════════════════════════════════════════════
 
 Estado a la fecha (2026-06-03):
-- **Tres entornos** coexisten: producción AWS histórica (congelada), **lab v2 local** (VMs), **AWS estudiante v3** (activo).
-- AWS v3 replica funcionalmente lab v2: backend + frontend + syslog + RDS; Forti on-prem por DDNS.
-- Panel: auth JWT/RBAC validado en lab; desplegable en AWS v3 con mismas rutas.
-- Forti API desde backend v3: `fortidream.fortiddns.com:8443` + `trusthost` IP `34.231.132.86/32`.
-- Portal cautivo: RADIUS en backend v3 (`34.231.132.86:1812`); `diagnose test authserver` OK; depuración HTTP Basic y LAN `lan` aplicada.
-- Analytics: ingest syslog en EC2 syslog v3; esquema `users`/`radcheck` en RDS.
-- Git: rama `lab-v2` con trabajo pendiente de commit masivo; **tag `v3.0.0` propuesto** al cerrar release.
+- **Entorno activo:** solo **AWS estudiante v3** (`AWS_V3_OPERACION.md`); VMs lab `.109`–`.112` **apagadas**.
+- AWS v3: backend `34.231.132.86:8000`, frontend `32.192.129.186:3000`, syslog `32.192.27.94:514`, RDS `logs_seguridad`.
+- Panel: auth JWT/RBAC; login dashboard `admin` (tabla `dashboard_users`, no token Forti **Dream**).
+- **SOC:** compliance baseline **100%** (logging L1 → syslog v3); API y UI bloqueos IP/URL operativos.
+- Forti API desde backend v3: `fortidream.fortiddns.com:8443` + `trusthost` `34.231.132.86/32`; health `reachable=true`.
+- Portal cautivo: RADIUS `34.231.132.86:1812`; `auth-http-basic=disable`; grupo `FL_RADIUS_CP`.
+- Analytics: ingest syslog v3 → RDS → `/dashboard/analytics`.
+- Frontend AWS: `NEXT_PUBLIC_API_URL=http://34.231.132.86:8000`; **no usar rewrites `/api` en producción** (colgaban sesión).
+- Git: rama `lab-v2` en GitHub con SOC + frontend; **tag `v3.0.0` opcional** pendiente.
 
 Decisión operativa vigente:
 - **Desarrollo/validación:** priorizar AWS estudiante v3 + lab local; no tocar EC2 `34.192.x` salvo emergencia.
@@ -155,6 +166,9 @@ Lab v2 — autenticación panel (2026-06-02, desplegado):
 - Frontend: `/login`, middleware, `AuthProvider`, RBAC en menú y rutas.
 - UI usuarios dashboard: clic en nombre → atribuciones marcadas; editar con lápiz.
 - WAN protegida: no permitir bajar interfaz que coincide con `FORTIGATE_HOST`.
+- **SOC UI (AWS v3):** `/dashboard/soc/compliance`, `/dashboard/soc/blocks`; nav **SOC** + **FortiGate** (antes “Dashboard”).
+- Permisos panel: `soc:view`, `soc:action` (admin/supervisor); API SOC acepta legacy `dashboard:view`/`dashboard:action`.
+- Cliente API: `src/lib/auth/api-base.ts` → `resolveApiUrl()` + timeout 25 s (`apiFetch`).
 
 Relación lab v2 ↔ AWS v3:
 - **Misma aplicación** (backend/frontend/scripts Forti); cambia solo infra (IPs, RDS vs MariaDB `.112`).
@@ -215,8 +229,17 @@ Parámetros efectivos en backend AWS v3 (EC2 `34.231.132.86`):
 - `FORTIGATE_HOST=fortidream.fortiddns.com:8443`
 - `FORTIGATE_TOKEN_IN_QUERY=true` (según despliegue)
 - `FORTIGATE_VERIFY_SSL=false`
+- `FORTIGATE_API_USER=Dream`
 - `FORTIGATE_PROTECTED_INTERFACES=wan1`
+- `SOC_SYSLOG_HOST=32.192.27.94`, `SOC_BASELINE_ENABLE_WEB_FILTER=false`
+- `FORTILINK_RADIUS_NAME=RDS_RADIUS`, `FORTILINK_RADIUS_GROUP=FL_RADIUS_CP`
+- `CORS_ALLOWED_ORIGINS` incluye `http://32.192.129.186:3000`
 - `DB_*` → RDS `logs_seguridad`
+
+Frontend AWS v3 (EC2 `32.192.129.186`):
+- Build con `NEXT_PUBLIC_API_URL=http://34.231.132.86:8000` embebido en bundle.
+- Despliegue: `deploy/aws-backup/deploy-frontend-aws.ps1` (build local + `setup-frontend-aws-prebuilt.sh`).
+- Swap 2G en EC2 si `npm ci` OOM.
 
 Parámetros históricos producción antigua (`34.192.212.126`):
 - `FORTIGATE_HOST=fortidream.fortiddns.com:443`
@@ -305,11 +328,51 @@ Health checks mínimos:
 - Frontend local: `http://127.0.0.1:9002`
 
 ═══════════════════════════════════════════════════════════════
+## MÓDULO SOC (BASELINE + BLOQUEOS, 2026-06)
+═══════════════════════════════════════════════════════════════
+
+Backend (`FortiLink-Dash-Backend/app/soc/`):
+- `fortigate_baseline_core.py` — políticas baseline v3 (FortiLink parches: Dream, syslog AWS, sin web filter 300).
+- `client.py` — `FortiLinkBaselineClient` (VDOM + token en query).
+- `routers/soc.py` — REST bajo `/api/soc`.
+
+API (JWT):
+| Método | Ruta | Permiso |
+|--------|------|---------|
+| GET | `/api/soc/baseline/compliance` | `soc:view` (o `dashboard:view` legacy) |
+| GET/POST/DELETE | `/api/soc/blocks/ips` | view / `soc:action` |
+| GET/POST/DELETE | `/api/soc/blocks/urls` | view / action |
+| POST | `/api/soc/blocks/ports` | action |
+
+CLI (en EC2 backend):
+```bash
+python scripts/fortigate_baseline.py --status
+python scripts/fortigate_baseline.py --apply-policy L1
+```
+
+Compliance AWS v3 (validado): **overall 100%**, logging **100%** (L1 syslogd2 → `32.192.27.94:514`).
+
+Frontend:
+- `/dashboard/soc/compliance` — barras por categoría + normativas.
+- `/dashboard/soc/blocks` — tabs IP/URL, bloqueo/desbloqueo si `soc:action`.
+
+Pruebas desde PC:
+```powershell
+$env:FORTILINK_API_BASE="http://34.231.132.86:8000"
+$env:SOC_SMOKE_USER="admin"; $env:SOC_SMOKE_PASSWORD="<dashboard_password>"
+python FortiLink-Dash-Backend/scripts/run_aws_smoke.py --try-block
+python FortiLink-Dash-Backend/scripts/run_aws_full_test.py
+```
+
+═══════════════════════════════════════════════════════════════
 ## MÓDULO ANALYTICS (TRÁFICO FORTIGATE → RDS)
 ═══════════════════════════════════════════════════════════════
 
-Arquitectura:
-`FortiGate syslog (UDP :514) -> EC2 syslog 52.4.87.6 -> fortigate.log -> ingest (timer 1 min) -> RDS traffic_sessions -> API /api/analytics/* -> /dashboard/analytics`
+Arquitectura (AWS v3):
+`FortiGate syslog (UDP :514) -> EC2 syslog 32.192.27.94 -> fortigate.log -> ingest (timer) -> RDS traffic_sessions -> API /api/analytics/* -> /dashboard/analytics`
+
+Arquitectura histórica producción antigua:
+`FortiGate syslog -> EC2 52.4.87.6 -> ...` (misma lógica, IP distinta)
 
 Tablas RDS (`logs_seguridad`):
 - `traffic_sessions` — sesiones parseadas (dominio en `domain` desde `dstname` del log).
@@ -497,4 +560,7 @@ Entradas:
 - `2026-05-22 | Codex | Lab v2 stack local (.109-.112) | Réplica operativa del entorno AWS`
 - `2026-06-02 | Cursor | Auth JWT + RBAC dashboard + permisos granulares + UI atribuciones | Lab desplegado; ver PENDIENTES.md §1–§4`
 - `2026-06-03 | Cursor | AWS estudiante v3 recreado (EC2+RDS); RADIUS/cautivo depurado; fix lan hard-switch; mapa CAPTIVE_RADIUS_MAP | Nube = lab v2 desplegado; release v3.0 pendiente Git`
+- `2026-06-03 | Cursor | Módulo SOC backend + API compliance/bloqueos; L1 syslog 100%; deploy-soc-aws.ps1 | Baseline operativo en Forti AWS v3`
+- `2026-06-03 | Cursor | UI SOC frontend (compliance/bloqueos); permisos soc:view/action; deploy-frontend-aws.ps1 | Panel SOC en 32.192.129.186:3000`
+- `2026-06-03 | Cursor | Fix "Cargando sesion" infinito: apiFetch directo a NEXT_PUBLIC_API_URL + timeout; CORS OK | Sesión y analytics operativos en AWS`
 

@@ -1,6 +1,6 @@
 # Pendientes — FortiLink Dash
 
-> **Última conexión documentada:** 2026-06-01  
+> **Última conexión documentada:** 2026-06-03  
 > **Entorno activo:** **solo AWS v3** (`AWS_V3_OPERACION.md`) — VMs lab apagadas  
 > **Instrucción para el LLM:** Si el usuario pregunta por *pendientes* (global o por sección), leer este archivo y responder con lo que falta según la sección correspondiente. Actualizar este archivo al cerrar cada sesión.
 
@@ -14,7 +14,7 @@
 | 🔴 Alta | Ordenar pantalla de inicio post-login | §3 |
 | 🔴 Alta | Reglas de navegación (rutas según permisos) | §3 |
 | 🔴 Alta | Bloqueo de equipos en red por mal uso | §4 |
-| 🟡 Media | Commit/tag **v3.0.0** en GitHub (lab-v2 + AWS scripts, sin secretos) | §7 |
+| 🟡 Media | Tag **v3.0.0** en GitHub (commits en `lab-v2`; tag opcional) | §7 |
 | 🟢 Baja | Validar portal cautivo en todas las LANs tras fix `lan` | §5 |
 | 🟡 Media | Estabilidad VM MariaDB `.112` al reiniciar | §6 |
 
@@ -60,8 +60,8 @@
 ### Hecho
 
 - Post-login redirige a Analytics si el usuario tiene `analytics:view`, si no a Dashboard.
-- Menú lateral filtrado por permisos (`hasPermission`).
-- `RouteGuard` en páginas sensibles.
+- Menú lateral filtrado por permisos (`hasPermission`); entradas **Analytics**, **SOC**, **FortiGate**, Configuración.
+- `RouteGuard` en páginas sensibles (incl. módulo `/dashboard/soc/*`).
 
 ### Pendiente
 
@@ -73,13 +73,19 @@
 
 ## §4 — Bloqueo de equipos en la red (mal uso)
 
-### Pendiente (sin implementar)
+### Hecho (2026-06-03 — vía módulo SOC)
 
-- [ ] **Diseño:** criterios de mal uso (consumo, sitios, intentos fallidos, horario, etc.).
-- [ ] **Backend:** API para bloquear/desbloquear por MAC/IP/usuario (FortiGate API: ban, quarantine, address group, policy deny).
-- [ ] **Frontend:** acción en dashboard o analytics para administrador/supervisor.
-- [ ] **Persistencia:** registro en BD (`blocked_devices` o similar) + auditoría.
-- [ ] **Integración FortiGate lab** (`192.168.1.101`): probar bloqueo en interfaz LAN del lab.
+- API bloqueo IP/URL: `POST/DELETE /api/soc/blocks/ips|urls` (grupo `SOC_BLOCKLIST`, política 99).
+- UI: `/dashboard/soc/blocks` (tabs IP y URL) en AWS `32.192.129.186:3000`.
+- Smoke: bloqueo/desbloqueo IP de prueba RFC5737 OK desde PC.
+
+### Pendiente
+
+- [ ] **Diseño:** criterios de mal uso automatizados (consumo, sitios, intentos fallidos, horario).
+- [ ] Bloqueo por **MAC/usuario** de portal cautivo (no solo IP en Forti).
+- [ ] **Persistencia:** registro en BD (`blocked_devices` o similar) + auditoría en panel.
+- [ ] Acceso desde **analytics** (bloquear desde ranking dominio/usuario).
+- [ ] Integración FortiGate **lab** (`192.168.1.101`) si se reencenden VMs.
 
 ---
 
@@ -122,10 +128,12 @@
 
 - AWS **cuenta estudiante** recreada (no es la cuenta `34.192.x`).
 - Mismo producto que lab v2 desplegado en IPs nuevas (ver `PROMPT_RECREACION_MINIMO.md`).
+- Commits en `lab-v2` pusheados (SOC backend, UI SOC, scripts deploy/smoke, fix sesión frontend).
+- Frontend/backend SOC desplegados en EC2 v3; pruebas smoke/full OK.
 
 ### Pendiente
 
-- [ ] **Release v3.0.0:** commit en `lab-v2` o `release/v3.0` + tag; excluir PEM, `secrets.local.json`, `snapshot/` masivo.
+- [ ] **Tag `v3.0.0`** (opcional) sobre `lab-v2` actual.
 - [ ] Actualizar `LAB_V2.md` → nota “superseded by v3 AWS” o fusionar en README.
 - [ ] Producción histórica `34.192.x`: sin cambios salvo emergencia.
 - [ ] P1 históricos (cuenta vieja): puerto `8443` desde EC2 antiguo, syslog TLS, rotación tokens.
@@ -136,6 +144,6 @@
 
 | Fecha | Notas |
 |-------|--------|
-| 2026-06-03 | AWS v3 operativo; cautivo/RADIUS depurado; fix `lan`; release v3.0 pendiente Git. |
+| 2026-06-03 | SOC API+UI; compliance 100%; deploy frontend; fix sesión; Git lab-v2; prompt/bitácora actualizados. |
 | 2026-06-02 | Creado archivo. Auth RBAC lab desplegado. Pendientes: activo/inactivo, inicio, reglas navegación, bloqueo equipos. |
 | 2026-05-22 | Lab v2 stack cerrado (referencia en BITACORA). |

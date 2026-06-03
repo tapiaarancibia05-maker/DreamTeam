@@ -40,6 +40,30 @@ Formato mínimo por entrada:
 | Rutas `/api/soc/*` en EC2 | `deploy-soc-aws.ps1`; smoke AWS 7/7 PASS | SOC en produccion AWS v3 | validado |
 | Fix compliance WB1 KeyError | `_pct()` con web_blocking vacio | GET `/api/soc/baseline/compliance` HTTP 200 | validado |
 | Logging L1 syslogd2 → `32.192.27.94` | `--apply-policy L1` en EC2 | Compliance logging/overall **100%** | validado |
+| Módulo SOC backend en repo | `app/soc/*`, `routers/soc.py`, `fortigate_baseline.py` | Baseline + bloqueos vía API | aplicado |
+| Git push `lab-v2` | Commits `5e315fb`, `d1e993a`, tests | Código SOC versionado | validado |
+
+---
+
+## Sesión 2026-06-03 — UI SOC, despliegue frontend AWS y fix sesión
+
+| Cambio | Evidencia | Impacto | Estado |
+|--------|-----------|---------|--------|
+| Permisos `soc:view` / `soc:action` | `permissions.py` + editor frontend | RBAC SOC separado de panel Forti | validado |
+| Páginas `/dashboard/soc/compliance` y `/blocks` | Build Next OK; HTTP 200 en EC2 | Operador ve compliance y bloqueos | validado |
+| Nav lateral SOC + renombre FortiGate | `layout.tsx` | Navegación alineada a diseño SOC | validado |
+| `deploy-frontend-aws.ps1` | Build local `.next` + swap EC2; service active | Evita OOM de `npm ci` en t3.micro | validado |
+| Fix "Cargando sesion…" | Rewrite `/api/auth/me` timeout; `resolveApiUrl()` + CORS | Frontend usable tras login | validado |
+| Pruebas integrales | `run_aws_full_test.py` TODAS OK; usuario confirma | Stack v3 end-to-end | validado |
+| Git `lab-v2` | `d6ef054`, `b39dcbd`, `2f4cb0d` push DreamTeam | Frontend SOC en remoto | validado |
+| Docs SOC | `SOC_BASELINE.md`, prompt maestro, bitácora | Trazabilidad para LLM | aplicado |
+
+**URLs operativas:**
+- Dashboard: http://32.192.129.186:3000
+- SOC: `/dashboard/soc/compliance`, `/dashboard/soc/blocks`
+- API: http://34.231.132.86:8000
+
+**Pendiente diseño fase 2:** pantalla Inicio con KPIs (ver conversación diseño UX).
 
 ---
 
@@ -56,7 +80,7 @@ Formato mínimo por entrada:
 | RADIUS Forti → AWS | `diagnose test authserver` succeeded; grupo `*` | Autenticación red contra RDS vía RADIUS | validado |
 | Fix solo interfaz `lan` | `fix_lan_captive_hard_switch_lab.py`; `allowaccess` ping ssh | Cautivo en `192.168.10.x` alineado a lan3/lan4 | validado |
 | Documentación | `CAPTIVE_RADIUS_MAP.md`, prompt maestro, bitácora | Trazabilidad v3 y mapeo cautivo | aplicado |
-| Release Git **v3.0** | Rama `lab-v2` con muchos archivos sin commit | Pendiente tag `v3.0.0` y push | pendiente |
+| Release Git **v3.0** | Rama `lab-v2` pusheada (SOC + frontend); tag `v3.0.0` opcional | Código en GitHub | validado |
 
 **Definición v3.0:** lab v2 (código + auth) + despliegue AWS estudiante documentado + depuración cautivo/RADIUS. **No** es réplica 1:1 de la cuenta AWS `34.192.x`.
 
