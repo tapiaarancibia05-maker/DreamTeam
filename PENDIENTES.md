@@ -14,7 +14,7 @@
 | ~~🔴 Alta~~ | ~~Ordenar pantalla de inicio post-login~~ | §3 ✅ 2026-06-03 |
 | ~~🔴 Alta~~ | ~~Reglas de navegación (rutas según permisos)~~ | §3 ✅ 2026-06-03 |
 | ~~🔴 Alta~~ | ~~Bloqueo equipos mal uso (núcleo Sprint 3)~~ | §4 ✅ 2026-06-03 |
-| 🟡 Media | Tag **v3.0.0** en GitHub (`RELEASE_v3.0.0.md`; ejecutar `git tag` cuando aprueben) | §7 |
+| ~~🟡 Media~~ | ~~Tag **v3.0.0** en GitHub~~ → `f0da289` (2026-06-03) | §7 ✅ |
 | 🟡 Media | Validar portal cautivo en todas las LANs (prueba física PC; API OK) | §5 |
 | ~~🟡 Media~~ | ~~MariaDB `.112` autostart + LAB_STACK auth~~ | §6 ✅ doc/script |
 | ~~🟡 Media~~ | ~~Eval 3: Ansible + pyATS + plan NETCONF~~ | §8 ✅ repo |
@@ -138,7 +138,7 @@
 
 ### Pendiente
 
-- [ ] **Tag `v3.0.0`** en remoto (instrucciones en `RELEASE_v3.0.0.md`).
+- [x] **Tag `v3.0.0`** en remoto → commit `f0da289` (actualizado desde tag 2-jun; force-push tag).
 - [x] `LAB_V2.md` + `RELEASE_v3.0.0.md` — nota superseded AWS v3.
 - [ ] Producción histórica `34.192.x`: sin cambios salvo emergencia.
 - [ ] P1 históricos (cuenta vieja): puerto `8443` desde EC2 antiguo, syslog TLS, rotación tokens.
@@ -170,6 +170,7 @@
 
 | Fecha | Notas |
 |-------|--------|
+| 2026-06-03 | Tag `v3.0.0` → `f0da289` en `origin/lab-v2` (release Sprints 1-3 + Eval 3). |
 | 2026-06-03 | §6–§8: LAB_STACK/auth, RELEASE_v3, automation Ansible/pyATS, EVALUACION3 doc. |
 | 2026-06-03 | Sprint 3 §4: blocked_devices, MAC, enforce usuario/URL, analytics bloqueo; §5 checklist cautivo. |
 | 2026-06-03 | Sprint 2 §3 navegación RBAC; deploy frontend AWS. |
