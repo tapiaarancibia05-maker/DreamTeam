@@ -1,0 +1,48 @@
+---
+- name: Cisco 2960 lan5 — facts y VLANs (Evaluación 3)
+  hosts: cisco_lan5
+  gather_facts: false
+  vars:
+    ansible_command_timeout: 60
+
+  tasks:
+    - name: Comprobar conectividad SSH
+      ansible.builtin.wait_for:
+        host: "{{ ansible_host }}"
+        port: 22
+        timeout: 15
+      delegate_to: localhost
+
+    - name: Recopilar facts IOS
+      cisco.ios.ios_facts:
+      register: ios_facts
+
+    - name: Resumen del equipo
+      ansible.builtin.debug:
+        msg:
+          - "hostname={{ ansible_net_hostname | default('n/a') }}"
+          - "version={{ ansible_net_version | default('n/a') }}"
+          - "model={{ ansible_net_model | default('n/a') }}"
+          - "serial={{ ansible_net_serialnum | default('n/a') }}"
+
+    - name: show vlan brief
+      cisco.ios.ios_command:
+        commands:
+          - show vlan brief
+      register: vlan_brief
+
+    - name: Salida VLAN
+      ansible.builtin.debug:
+        var: vlan_brief.stdout[0]
+
+    - name: show interfaces status (resumen)
+      cisco.ios.ios_command:
+        commands:
+          - show interfaces status | include connected|notconnect|disabled
+      register: if_status
+      failed_when: false
+
+    - name: Interfaces conectadas
+      ansible.builtin.debug:
+        var: if_status.stdout[0]
+      when: if_status.stdout is defined

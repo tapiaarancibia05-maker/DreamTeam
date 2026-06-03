@@ -1,8 +1,10 @@
 # FortiLink Dash — Laboratorio v2 (local)
 
+> **Superseded (operación 2026-06):** el producto en uso es **AWS v3** (`AWS_V3_OPERACION.md`, IPs `34.231.x` / `32.192.x`). Este documento conserva el lab físico `.109`–`.112` para campus y respaldo histórico.
+
 **Versión:** `lab-v2` (2026-05-22)  
-**Estado:** Operativo en VMs; **no desplegado a producción AWS**  
-**Producción de referencia:** tag `backup-prod-20260521` / EC2 AWS (rama `main` en GitHub)
+**Estado:** VMs apagadas por política; código y despliegue en **nube v3**  
+**Release actual:** ver [`RELEASE_v3.0.0.md`](RELEASE_v3.0.0.md)
 
 ---
 

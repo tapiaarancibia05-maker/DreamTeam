@@ -36,6 +36,8 @@ $paths = @(
     "app\db.py",
     "app\fortigate_client.py",
     "app\routers\soc.py",
+    "app\blocked_devices_store.py",
+    "app\soc\block_registry.py",
     "app\soc\__init__.py",
     "app\soc\bootstrap.py",
     "app\soc\client.py",
@@ -47,6 +49,8 @@ $paths = @(
     "scripts\fortigate_baseline.py",
     "scripts\run_aws_smoke.py",
     "scripts\run_aws_full_test.py",
+    "scripts\migrate_blocked_devices.py",
+    "scripts\verify_captive_all_lans.py",
     ".env.aws.example"
 )
 foreach ($rel in $paths) {

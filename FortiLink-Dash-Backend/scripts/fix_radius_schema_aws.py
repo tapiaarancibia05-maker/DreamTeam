@@ -22,7 +22,8 @@ SELECT
   'Cleartext-Password' AS attribute,
   Password AS value,
   ':=' AS op
-FROM users;
+FROM users
+WHERE COALESCE(is_active, 1) = 1;
 
 CREATE TABLE IF NOT EXISTS radreply (
   id INT NOT NULL AUTO_INCREMENT,

@@ -2,7 +2,18 @@
 
 Plataforma de monitoreo y gestión de FortiGate compuesta por dos proyectos independientes, pensados para desplegarse en **dos servidores distintos**.
 
-> **Operación actual (VMs lab apagadas):** todo el trabajo y las pruebas van contra **AWS v3**. Guía: [`AWS_V3_OPERACION.md`](AWS_V3_OPERACION.md).
+> **Operación actual:** solo **AWS v3** (nube). Cambios de producto → despliegue en EC2/RDS AWS; no usar lab VMs ni runtime local. Guía: [`AWS_V3_OPERACION.md`](AWS_V3_OPERACION.md).
+
+## Documentación técnica (informe del proyecto)
+
+Carpeta académica en GitHub (tres partes, como “plano” del software):
+
+- [`docs/documentacion-tecnica/README.md`](docs/documentacion-tecnica/README.md) — índice
+- Parte I: descripción, ciclo de vida y control de cambios
+- Parte II: entorno, herramientas, servicios e infraestructura
+- Parte III: arquitectura e integración (FortiGate, AWS, RDS, Cisco lan5)
+
+Manuales operativos: [`MANUAL_USUARIO_FORTILINK_DASH.md`](MANUAL_USUARIO_FORTILINK_DASH.md) · [`MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md`](MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md)
 
 ## Estructura
 
@@ -10,7 +21,11 @@ Plataforma de monitoreo y gestión de FortiGate compuesta por dos proyectos inde
 FortiLink Dash/
 ├── FortiLink-Dash-Backend/      # API FastAPI (Python) que integra con FortiGate
 ├── FortiLink-Dash-Frontend/     # Panel web Next.js (TypeScript)
-├── docker-compose.yml           # Orquestación para levantar ambos en local
+├── automation/                  # Ansible + pyATS (Cisco 2960 lan5, Eval 3)
+├── docs/                        # Informe técnico, navegación RBAC, Eval 3
+├── deploy/                      # Scripts lab y AWS v3
+├── AWS_V3_OPERACION.md          # Entorno activo (solo nube)
+├── RELEASE_v3.0.0.md            # Notas de release
 └── README.md                    # Este archivo
 ```
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { Ban, UserX } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { formatBytes } from "./chart-primitives";
 import { colorAt } from "./chart-theme";
 
@@ -23,7 +25,14 @@ function shortUserLabel(label: string): string {
   return label.slice(0, at);
 }
 
-export function SitesRankingPanel({ users }: { users: SiteRankingUser[] }) {
+type Props = {
+  users: SiteRankingUser[];
+  canBlock?: boolean;
+  onBlockSite?: (userLabel: string, site: string) => void;
+  onBlockUser?: (userLabel: string) => void;
+};
+
+export function SitesRankingPanel({ users, canBlock, onBlockSite, onBlockUser }: Props) {
   return (
     <div className="grid gap-5 md:grid-cols-2">
       {users.map((user, ui) => (
@@ -38,12 +47,24 @@ export function SitesRankingPanel({ users }: { users: SiteRankingUser[] }) {
             >
               {userInitials(user.user_label)}
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{shortUserLabel(user.user_label)}</p>
               <p className="text-xs text-muted-foreground">
                 {user.total_visits.toLocaleString()} visitas · {user.sites.length} sitios
               </p>
             </div>
+            {canBlock && onBlockUser ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="shrink-0 gap-1 text-destructive hover:text-destructive"
+                onClick={() => onBlockUser(user.user_label)}
+                title="Desactivar usuario cautivo y bloquear IP si existe"
+              >
+                <UserX className="h-3.5 w-3.5" />
+                Usuario
+              </Button>
+            ) : null}
           </div>
           <div className="space-y-3">
             {user.sites.length === 0 ? (
@@ -57,8 +78,19 @@ export function SitesRankingPanel({ users }: { users: SiteRankingUser[] }) {
                   <span className="truncate font-medium" title={site.site}>
                     {site.site}
                   </span>
-                  <span className="shrink-0 tabular-nums text-xs text-muted-foreground">
+                  <span className="flex shrink-0 items-center gap-2 tabular-nums text-xs text-muted-foreground">
                     {site.visits.toLocaleString()} · {site.pct}%
+                    {canBlock && onBlockSite ? (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-destructive hover:text-destructive"
+                        onClick={() => onBlockSite(user.user_label, site.site)}
+                        title="Bloquear dominio en FortiGate"
+                      >
+                        <Ban className="h-3.5 w-3.5" />
+                      </Button>
+                    ) : null}
                   </span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-muted/80">

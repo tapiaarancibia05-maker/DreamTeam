@@ -31,6 +31,60 @@ Formato mínimo por entrada:
 
 ---
 
+## Sesión 2026-06-03 — §6 lab, §7 release v3, §8 Eval 3
+
+| Cambio | Evidencia | Impacto | Estado |
+|--------|-----------|---------|--------|
+| `automation/ansible` + `pyats` | `ios_facts.yml`, `test_connectivity.py` | Rúbrica SSH/Ansible | aplicado |
+| Plan NETCONF + doc Eval 3 | `docs/EVALUACION3_AUTOMATION.md` | Justificación 2960 | aplicado |
+| LAB_STACK auth + MariaDB autostart | `setup-mariadb-autostart.sh`, FREERADIUS notes | §6 documentado | aplicado |
+| Release v3 + LAB_V2 superseded | `RELEASE_v3.0.0.md`, banner LAB_V2 | §7 documentado | aplicado |
+| Tag `v3.0.0` remoto | Comandos en RELEASE — pendiente aprobación equipo | GitHub | pendiente |
+| Ejecución Ansible en campus | Requiere IP SSH 2960 + PC en lan5 | Evidencia informe | pendiente |
+
+---
+
+## Sesión 2026-06-03 — Sprint 3 (§4) y §5 portal cautivo
+
+| Cambio | Evidencia | Impacto | Estado |
+|--------|-----------|---------|--------|
+| Tabla `blocked_devices` + API audit/MAC/enforce | `migrate_blocked_devices.py`, `block_registry.py`, `soc.py` | Auditoría y bloqueo usuario cautivo | aplicado |
+| Bloqueo MAC en Forti | `block_mac` en baseline_core | Política 99 aplica a MAC | aplicado |
+| Analytics → bloquear sitio/usuario | `sites-ranking-panel`, `enforceBlock` | Mal uso desde ranking | aplicado |
+| Doc criterios mal uso | `docs/MISUSE_BLOCKING.md` | Diseño §4 | aplicado |
+| Checklist cautivo todas LANs | `CAPTIVE_LAN_CHECKLIST.md`, `verify_captive_all_lans.py` | §5 verificación API | aplicado |
+| Deploy AWS + migración RDS | deploy-soc, migrate_blocked_devices, verify LANs OK | Nube v3 | validado |
+| Prueba física cautivo 5 LANs | Checklist §5 — requiere PC en cada VLAN | §5 cierre | pendiente |
+
+---
+
+## Sesión 2026-06-03 — Sprint 2: navegación RBAC unificada
+
+| Cambio | Evidencia | Impacto | Estado |
+|--------|-----------|---------|--------|
+| `route-permissions.ts` como fuente única | `ROUTE_ACCESS_RULES`, `NAV_MENU_ITEMS`, cookies middleware | Matriz ruta↔permiso y menú ordenado | aplicado |
+| Layout dashboard + `DashboardAccessGuard` | `layout.tsx`, `dashboard-access-guard.tsx` | URL directa redirige a home permitido | aplicado |
+| Login `?next=` + `refreshMe` cookies | `auth-context.tsx`, `login/page.tsx` | Permisos en cookie tras `/me` | aplicado |
+| `RouteGuard` en `/dashboard` | `dashboard/page.tsx` | FortiGate exige `dashboard:view` | aplicado |
+| Doc matriz | `docs/NAVIGATION_PERMISSIONS.md` | Referencia §3 PENDIENTES | aplicado |
+| Deploy frontend AWS | `deploy-frontend-aws.ps1` → `32.192.129.186`, build OK | Sprint 2 en nube | validado |
+
+---
+
+## Sesión 2026-06-03 — Sprint 1: activo/inactivo panel y red
+
+| Cambio | Evidencia | Impacto | Estado |
+|--------|-----------|---------|--------|
+| Toggle estado en listado dashboard | `usuarios-dashboard/page.tsx` → `PUT { is_active }` | Un clic activa/desactiva sin editar | aplicado |
+| Protección último admin con `dashboard_users:manage` | `dashboard_users.py` `_guard_last_dashboard_manager` | No quedar sin administrador del panel | validado |
+| `users.is_active` + `radcheck` solo activos | `migrate_users_is_active.py` en RDS AWS | Inactivos no autentican en cautivo | validado |
+| Toggle estado usuarios de red | `usuarios-red/page.tsx` + `users.py` | Misma UX que panel dashboard | aplicado |
+| Deploy backend AWS | EC2 `34.231.132.86`; `systemctl` active | API `/api/users` devuelve `isActive` | validado |
+| Frontend AWS | `deploy-frontend-aws.ps1` OK; servicio active | Toggles Sprint 1 en `32.192.129.186:3000` | validado |
+| Política solo nube | `AWS_V3_OPERACION.md` flujo despliegue | Sin lab local como destino | aplicado |
+
+---
+
 ## Sesión 2026-06-03 — Manuales programador v1.1 y usuario v1.0
 
 | Cambio | Evidencia | Impacto | Estado |

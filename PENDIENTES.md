@@ -1,7 +1,7 @@
 # Pendientes — FortiLink Dash
 
-> **Última conexión documentada:** 2026-06-01 (inventario Cisco lan5 + respaldo)  
-> **Entorno activo:** **solo AWS v3** (`AWS_V3_OPERACION.md`) — VMs lab apagadas  
+> **Última conexión documentada:** 2026-06-03 (revisión pendientes + informe técnico en repo)  
+> **Entorno activo:** **solo AWS v3** — despliegue y pruebas en nube (ver `AWS_V3_OPERACION.md` § flujo)  
 > **Instrucción para el LLM:** Si el usuario pregunta por *pendientes* (global o por sección), leer este archivo y responder con lo que falta según la sección correspondiente. Actualizar este archivo al cerrar cada sesión.
 
 ---
@@ -10,14 +10,17 @@
 
 | Prioridad | Tarea | Sección |
 |-----------|-------|---------|
-| 🔴 Alta | Activo / inactivo por usuario (red y/o dashboard unificado) | §1, §2 |
-| 🔴 Alta | Ordenar pantalla de inicio post-login | §3 |
-| 🔴 Alta | Reglas de navegación (rutas según permisos) | §3 |
-| 🔴 Alta | Bloqueo de equipos en red por mal uso | §4 |
-| 🟡 Media | Tag **v3.0.0** en GitHub (commits en `lab-v2`; tag opcional) | §7 |
-| 🟢 Baja | Validar portal cautivo en todas las LANs tras fix `lan` | §5 |
-| 🟡 Media | Estabilidad VM MariaDB `.112` al reiniciar | §6 |
-| 🟡 Media | Evaluación 3: Ansible + pyATS + plan NETCONF (Cisco lan5) | §8 |
+| ~~Alta~~ | ~~Activo / inactivo Sprint 1 (desplegado en AWS)~~ | §1, §2 |
+| ~~🔴 Alta~~ | ~~Ordenar pantalla de inicio post-login~~ | §3 ✅ 2026-06-03 |
+| ~~🔴 Alta~~ | ~~Reglas de navegación (rutas según permisos)~~ | §3 ✅ 2026-06-03 |
+| ~~🔴 Alta~~ | ~~Bloqueo equipos mal uso (núcleo Sprint 3)~~ | §4 ✅ 2026-06-03 |
+| 🟡 Media | Tag **v3.0.0** en GitHub (`RELEASE_v3.0.0.md`; ejecutar `git tag` cuando aprueben) | §7 |
+| 🟡 Media | Validar portal cautivo en todas las LANs (prueba física PC; API OK) | §5 |
+| ~~🟡 Media~~ | ~~MariaDB `.112` autostart + LAB_STACK auth~~ | §6 ✅ doc/script |
+| ~~🟡 Media~~ | ~~Eval 3: Ansible + pyATS + plan NETCONF~~ | §8 ✅ repo |
+| 🟢 Baja | Informe técnico PDF entrega final (borrador en `docs/documentacion-tecnica/`) | §8 |
+
+**Hecho recientemente (no en tabla alta):** manuales v1.1/v1.0, RDS/EC2 arranque, docs técnicas Partes I–III, push `755f632`.
 
 ---
 
@@ -34,8 +37,9 @@
 
 ### Pendiente
 
-- [ ] **Activo / inactivo por usuario:** el dashboard ya tiene `is_active` en cuentas del panel; falta UX clara (toggle rápido en listado) y definir si aplica también a **usuarios de red** (§2).
-- [ ] Impedir que el último administrador activo se desactive o pierda `dashboard_users:manage`.
+- [x] **Activo / inactivo por usuario (panel):** toggle en tabla + `PUT { is_active }` (2026-06-03 Sprint 1).
+- [x] Impedir que el **último administrador activo** pierda gestión (`_guard_last_dashboard_manager` en backend).
+- [x] Desplegar frontend AWS con toggles Sprint 1 (`deploy-frontend-aws.ps1`, 2026-06-03).
 - [ ] Sincronizar permisos en sesión sin re-login forzado (opcional: refresh token o aviso “permisos actualizados”).
 
 ---
@@ -50,43 +54,42 @@
 
 ### Pendiente
 
-- [ ] **Activo / inactivo por usuario de red:** agregar campo (p. ej. `is_active` o `estado`) en `users`, excluir inactivos de `radcheck`/RADIUS y mostrar toggle en la UI.
+- [x] **Activo / inactivo por usuario de red:** columna `users.is_active`, vista `radcheck` filtrada, toggle UI, migración RDS AWS ejecutada (Sprint 1).
 - [ ] Confirmar login captive portal con tráfico RADIUS real desde FortiGate (políticas `auth-path=enable`).
 - [ ] Segundo usuario de prueba si hay varios PCs con credenciales distintas.
 
 ---
 
-## §3 — Navegación e inicio del programa
+## §3 — Navegación e inicio del programa ✅ (Sprint 2, 2026-06-03)
 
 ### Hecho
 
-- Post-login redirige a Analytics si el usuario tiene `analytics:view`, si no a Dashboard.
-- Menú lateral filtrado por permisos (`hasPermission`); entradas **Analytics**, **SOC**, **FortiGate**, Configuración.
-- `RouteGuard` en páginas sensibles (incl. módulo `/dashboard/soc/*`).
+- Fuente única `route-permissions.ts`: `ROUTE_ACCESS_RULES`, `NAV_MENU_ITEMS`, `homeRouteForUser`, `canAccessPath`.
+- Landing: Analytics → SOC → FortiGate según permisos; login respeta `?next=` solo si `canAccessPath`.
+- Menú lateral con orden fijo (`visibleNavItems`); `home-route.ts` reexporta la misma lógica.
+- Middleware (`fortilink_perms` / `fortilink_home` en cookies) + `DashboardAccessGuard` + `RouteGuard` en `/dashboard` y SOC.
+- Matriz documentada en `docs/NAVIGATION_PERMISSIONS.md`.
 
 ### Pendiente
 
-- [ ] **Ordenar el inicio del programa:** definir orden fijo del menú y landing por rol (p. ej. Administrador → Analytics; Supervisor → Analytics; Usuario → Dashboard solo lectura).
-- [ ] **Reglas de navegación:** documentar y codificar matriz ruta ↔ permiso; bloquear acceso directo por URL (middleware + backend); redirigir a home permitido si falta permiso.
-- [ ] Unificar `home-route.ts` y middleware con la misma fuente de permisos efectivos.
+- (ninguno en §3)
 
 ---
 
-## §4 — Bloqueo de equipos en la red (mal uso)
+## §4 — Bloqueo de equipos en la red (mal uso) ✅ núcleo Sprint 3 (2026-06-03)
 
-### Hecho (2026-06-03 — vía módulo SOC)
+### Hecho
 
-- API bloqueo IP/URL: `POST/DELETE /api/soc/blocks/ips|urls` (grupo `SOC_BLOCKLIST`, política 99).
-- UI: `/dashboard/soc/blocks` (tabs IP y URL) en AWS `32.192.129.186:3000`.
-- Smoke: bloqueo/desbloqueo IP de prueba RFC5737 OK desde PC.
+- API IP/URL/MAC + `POST /api/soc/blocks/enforce` (usuario cautivo → `users.is_active=0` + IP si hay en analytics).
+- Tabla `blocked_devices` + `GET /api/soc/blocks/audit` + migración `migrate_blocked_devices.py`.
+- UI SOC: tabs MAC y Auditoría; Analytics: botones bloquear sitio/usuario (`soc:action`).
+- Diseño criterios: `docs/MISUSE_BLOCKING.md` (reglas automáticas = futuro).
 
 ### Pendiente
 
-- [ ] **Diseño:** criterios de mal uso automatizados (consumo, sitios, intentos fallidos, horario).
-- [ ] Bloqueo por **MAC/usuario** de portal cautivo (no solo IP en Forti).
-- [ ] **Persistencia:** registro en BD (`blocked_devices` o similar) + auditoría en panel.
-- [ ] Acceso desde **analytics** (bloquear desde ranking dominio/usuario).
+- [ ] Reglas **automáticas** (umbrales bandwidth, RADIUS fallidos, horario).
 - [ ] Integración FortiGate **lab** (`192.168.1.101`) si se reencenden VMs.
+- [ ] Desbloqueo usuario cautivo desde auditoría (UI liberar + `reactivate`).
 
 ---
 
@@ -102,7 +105,8 @@
 
 ### Pendiente
 
-- [ ] Confirmar login cautivo en **todas** las LANs (`lan`, lan2–lan5) desde PC real.
+- [ ] Confirmar login cautivo en **todas** las LANs (`lan`, lan2–lan5) desde PC real (checklist `deploy/aws-backup/CAPTIVE_LAN_CHECKLIST.md`).
+- [x] Script verificación API: `verify_captive_all_lans.py` + doc checklist §5.
 - [ ] Mantener FreeRADIUS SQL module completo tras `integrate-lab.sh` (no sobrescribir queries en lab local).
 
 ---
@@ -117,9 +121,9 @@
 
 ### Pendiente
 
-- [ ] MariaDB `.112`: arranque automático fiable (`systemctl enable mariadb`).
-- [ ] Commit/push rama `lab-v2` con módulo auth completo.
-- [ ] Actualizar `LAB_STACK.md` con auth y permisos granulares.
+- [x] Script `deploy/local/setup-mariadb-autostart.sh` (ejecutar en VM `.112` al encender lab).
+- [x] Commit/push rama `lab-v2` con módulo auth completo (en remoto; seguir pusheando hitos).
+- [x] `LAB_STACK.md` actualizado (auth RBAC, MariaDB, FreeRADIUS notes).
 
 ---
 
@@ -134,8 +138,8 @@
 
 ### Pendiente
 
-- [ ] **Tag `v3.0.0`** (opcional) sobre `lab-v2` actual.
-- [ ] Actualizar `LAB_V2.md` → nota “superseded by v3 AWS” o fusionar en README.
+- [ ] **Tag `v3.0.0`** en remoto (instrucciones en `RELEASE_v3.0.0.md`).
+- [x] `LAB_V2.md` + `RELEASE_v3.0.0.md` — nota superseded AWS v3.
 - [ ] Producción histórica `34.192.x`: sin cambios salvo emergencia.
 - [ ] P1 históricos (cuenta vieja): puerto `8443` desde EC2 antiguo, syslog TLS, rotación tokens.
 
@@ -151,11 +155,13 @@
 
 ### Pendiente
 
-- [ ] Registrar **IP de gestión SSH** del 2960 en `192.168.50.0/24`.
-- [ ] Crear `automation/ansible/` (inventario `cisco-lan5`, playbook `ios_facts` / `show vlan brief`).
-- [ ] Crear `automation/pyats/` (testbed + test conectividad SSH).
-- [ ] Plan **NETCONF** (recurso IOS-XE/CML o justificación docente; 2960 no soporta NETCONF nativo).
-- [ ] Informe académico: diagrama lan5 + capturas dash + evidencias playbooks.
+- [ ] Registrar **IP de gestión SSH** del 2960 (editar `automation/ansible/inventory/hosts.yml` y `pyats/testbed.yaml`).
+- [x] `automation/ansible/` — inventario `cisco_lan5`, playbook `ios_facts.yml`.
+- [x] `automation/pyats/` — `testbed.yaml`, `test_connectivity.py`.
+- [x] Plan **NETCONF** — `docs/EVALUACION3_AUTOMATION.md` (justificación 2960 + alternativas).
+- [ ] Ejecutar playbook/pyATS **desde PC en lan5** y guardar capturas para informe.
+- [ ] Informe académico entrega final: exportar PDF desde `docs/documentacion-tecnica/` + capturas y evidencias Ansible.
+- [x] Borrador informe técnico en GitHub (`docs/documentacion-tecnica/` Partes I–III).
 - [ ] (Opcional) UI «Red Cisco» o agente local que reporte al backend.
 
 ---
@@ -164,6 +170,11 @@
 
 | Fecha | Notas |
 |-------|--------|
+| 2026-06-03 | §6–§8: LAB_STACK/auth, RELEASE_v3, automation Ansible/pyATS, EVALUACION3 doc. |
+| 2026-06-03 | Sprint 3 §4: blocked_devices, MAC, enforce usuario/URL, analytics bloqueo; §5 checklist cautivo. |
+| 2026-06-03 | Sprint 2 §3 navegación RBAC; deploy frontend AWS. |
+| 2026-06-03 | Sprint 1: activo/inactivo panel+red, último admin, migración `users.is_active` en RDS AWS. |
+| 2026-06-03 | Informe técnico `docs/documentacion-tecnica/`; revisión pendientes; manuales en GitHub `755f632`. |
 | 2026-06-01 | Cisco 2960 lan5 inventariado; respaldo `_respaldos/20260601_rest_session/`; §8 Eval 3 creado. |
 | 2026-06-03 | SOC API+UI; compliance 100%; deploy frontend; fix sesión; Git lab-v2; prompt/bitácora actualizados. |
 | 2026-06-02 | Creado archivo. Auth RBAC lab desplegado. Pendientes: activo/inactivo, inicio, reglas navegación, bloqueo equipos. |

@@ -6,7 +6,7 @@ import { SocSubnav } from '@/components/soc/soc-subnav';
 
 export default function SocLayout({ children }: { children: React.ReactNode }) {
   return (
-    <RouteGuard permission="soc:view" fallbackHref="/dashboard">
+    <RouteGuard permission="soc:view">
       <div className="flex flex-col gap-6 p-6 md:p-8">
         <header className="flex gap-4">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/15 text-primary">

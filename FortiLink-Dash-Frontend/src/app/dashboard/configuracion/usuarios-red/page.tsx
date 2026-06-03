@@ -16,6 +16,7 @@ type NetworkUser = {
   Password: string;
   Departamento: string | null;
   Cargo: string | null;
+  isActive: boolean;
 };
 
 type UserPayload = {
@@ -23,6 +24,7 @@ type UserPayload = {
   password: string;
   departamento: string;
   cargo: string;
+  is_active: boolean;
 };
 
 const EMPTY_FORM: UserPayload = {
@@ -30,6 +32,7 @@ const EMPTY_FORM: UserPayload = {
   password: "",
   departamento: "",
   cargo: "",
+  is_active: true,
 };
 
 function UsuariosRedContent() {
@@ -98,7 +101,33 @@ function UsuariosRedContent() {
       password: u.Password ?? "",
       departamento: u.Departamento ?? "",
       cargo: u.Cargo ?? "",
+      is_active: u.isActive !== false,
     });
+  };
+
+  const onToggleActive = async (u: NetworkUser) => {
+    try {
+      const res = await apiFetch(`/api/users/${u.ID}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: !u.isActive }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { error?: string; detail?: string };
+      if (!res.ok) {
+        throw new Error(body.error || body.detail || `HTTP ${res.status}`);
+      }
+      toast({
+        title: u.isActive ? "Usuario desactivado en RADIUS" : "Usuario activado en RADIUS",
+        description: `${u.Username} — el portal cautivo ${u.isActive ? "ya no" : "vuelve a"} autenticar esta cuenta.`,
+      });
+      await fetchUsers(search);
+    } catch (err) {
+      toast({
+        title: "No se pudo cambiar el estado",
+        description: String(err),
+        variant: "destructive",
+      });
+    }
   };
 
   const onSaveEdit = async () => {
@@ -205,7 +234,8 @@ function UsuariosRedContent() {
   };
 
   const helperCsv = useMemo(
-    () => "Puedes usar tu plantilla oficial .xlt (Descargar formato) o CSV con cabecera: username,password,departamento,cargo.",
+    () =>
+      "Plantilla .xlt o CSV: username,password,departamento,cargo. Opcional: is_active (1/0) para activar o desactivar en RADIUS.",
     []
   );
 
@@ -258,6 +288,14 @@ function UsuariosRedContent() {
                 value={createForm.cargo}
                 onChange={(e) => setCreateForm((p) => ({ ...p, cargo: e.target.value }))}
               />
+              <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={createForm.is_active}
+                  onChange={(e) => setCreateForm((p) => ({ ...p, is_active: e.target.checked }))}
+                />
+                Activo (puede autenticar en portal cautivo)
+              </label>
               <Button type="submit" className="w-full">
                 Crear usuario
               </Button>
@@ -322,6 +360,7 @@ function UsuariosRedContent() {
                     <th className="px-3 py-2 text-left">Password</th>
                     <th className="px-3 py-2 text-left">Departamento</th>
                     <th className="px-3 py-2 text-left">Cargo</th>
+                    <th className="px-3 py-2 text-left">Estado</th>
                     <th className="px-3 py-2 text-right">Acciones</th>
                   </tr>
                 </thead>
@@ -366,6 +405,42 @@ function UsuariosRedContent() {
                           <Input value={editForm.cargo} onChange={(e) => setEditForm((p) => ({ ...p, cargo: e.target.value }))} />
                         ) : (
                           u.Cargo || "—"
+                        )}
+                      </td>
+                      <td className="px-3 py-2">
+                        {editId === u.ID ? (
+                          <label className="flex items-center gap-2 text-xs">
+                            <input
+                              type="checkbox"
+                              checked={editForm.is_active}
+                              onChange={(e) =>
+                                setEditForm((p) => ({ ...p, is_active: e.target.checked }))
+                              }
+                            />
+                            Activo
+                          </label>
+                        ) : (
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={u.isActive}
+                            title={
+                              u.isActive
+                                ? "Desactivar: no autentica en cautivo"
+                                : "Activar en portal cautivo"
+                            }
+                            onClick={() => void onToggleActive(u)}
+                            className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                              u.isActive
+                                ? "border-primary/40 bg-primary/15 text-primary hover:bg-primary/25"
+                                : "border-border bg-muted text-muted-foreground hover:bg-muted/80"
+                            }`}
+                          >
+                            <span
+                              className={`h-2 w-2 rounded-full ${u.isActive ? "bg-primary" : "bg-muted-foreground/50"}`}
+                            />
+                            {u.isActive ? "Activo" : "Inactivo"}
+                          </button>
                         )}
                       </td>
                       <td className="px-3 py-2 text-right">

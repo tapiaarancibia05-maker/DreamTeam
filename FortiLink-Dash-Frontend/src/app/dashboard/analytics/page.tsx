@@ -5,8 +5,11 @@ import { BarChart3, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from "@/hooks/use-toast";
 import { apiFetch } from "@/lib/auth/api";
 import { RouteGuard } from "@/components/auth/route-guard";
+import { useAuth } from "@/contexts/auth-context";
+import { enforceBlock } from "@/lib/soc/api";
 import { AnalyticsStats } from "@/components/analytics/analytics-stats";
 import {
   BandwidthAreaChart,
@@ -44,6 +47,10 @@ async function fetchJson<T>(path: string): Promise<T> {
 }
 
 function AnalyticsPageContent() {
+  const { hasPermission } = useAuth();
+  const { toast } = useToast();
+  const canBlock =
+    hasPermission("soc:action") || hasPermission("dashboard:action");
   const [days, setDays] = useState(7);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +64,53 @@ function AnalyticsPageContent() {
     { name: string; size: number; sites: number; visits: number }[]
   >([]);
   const [sitesRanking, setSitesRanking] = useState<SiteRankingUser[]>([]);
+
+  const handleBlockSite = useCallback(
+    async (_userLabel: string, site: string) => {
+      if (!confirm(`¿Bloquear el dominio ${site} en FortiGate?`)) return;
+      try {
+        const res = await enforceBlock({
+          block_type: "url",
+          target: site,
+          comment: `Analytics: sitio ${site}`,
+        });
+        toast({ title: "Dominio bloqueado", description: res.message });
+      } catch (e) {
+        toast({
+          title: "Error al bloquear",
+          description: e instanceof Error ? e.message : "",
+          variant: "destructive",
+        });
+      }
+    },
+    [toast],
+  );
+
+  const handleBlockUser = useCallback(
+    async (userLabel: string) => {
+      if (
+        !confirm(
+          `¿Bloquear usuario ${userLabel}? Se desactiva en portal cautivo y se bloquea su IP si está en analytics.`,
+        )
+      )
+        return;
+      try {
+        const res = await enforceBlock({
+          block_type: "user",
+          target: userLabel,
+          comment: `Analytics: usuario ${userLabel}`,
+        });
+        toast({ title: "Usuario bloqueado", description: res.message });
+      } catch (e) {
+        toast({
+          title: "Error al bloquear",
+          description: e instanceof Error ? e.message : "",
+          variant: "destructive",
+        });
+      }
+    },
+    [toast],
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -188,7 +242,12 @@ function AnalyticsPageContent() {
           ) : sitesRanking.length === 0 ? (
             <ChartEmpty message="Sin dominios con usuario en este período. Autentícate en lan3/lan4 y navega unos minutos." />
           ) : (
-            <SitesRankingPanel users={sitesRanking} />
+            <SitesRankingPanel
+              users={sitesRanking}
+              canBlock={canBlock}
+              onBlockSite={(u, s) => void handleBlockSite(u, s)}
+              onBlockUser={(u) => void handleBlockUser(u)}
+            />
           )}
         </ChartCard>
 

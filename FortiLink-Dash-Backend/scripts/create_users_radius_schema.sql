@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS users (
   Password VARCHAR(255) NOT NULL,
   Departamento VARCHAR(120) NULL,
   Cargo VARCHAR(120) NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 1 COMMENT '0 = no autentica en RADIUS',
   PRIMARY KEY (ID),
   UNIQUE KEY uq_users_username (Username)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -19,4 +20,5 @@ SELECT
   'Cleartext-Password' AS attribute,
   Password AS value,
   ':=' AS op
-FROM users;
+FROM users
+WHERE COALESCE(is_active, 1) = 1;

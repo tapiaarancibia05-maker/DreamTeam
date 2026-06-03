@@ -20,15 +20,19 @@ import { useAuth } from '@/contexts/auth-context';
 import { toast } from '@/hooks/use-toast';
 import {
   blockIp,
+  blockMac,
   blockUrl,
+  fetchBlockAudit,
   fetchBlockedIps,
   fetchBlockedUrls,
   unblockIp,
   unblockUrl,
+  type BlockAuditEntry,
 } from '@/lib/soc/api';
 import type { BlockedUrlEntry } from '@/lib/soc/types';
 
 const IPV4_RE = /^\d{1,3}(\.\d{1,3}){3}$/;
+const MAC_RE = /^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$/;
 
 export function BlocksPanel() {
   const { hasPermission } = useAuth();
@@ -45,16 +49,25 @@ export function BlocksPanel() {
   const [newIp, setNewIp] = useState('');
   const [ipComment, setIpComment] = useState('');
   const [newUrl, setNewUrl] = useState('');
+  const [macDialog, setMacDialog] = useState(false);
+  const [newMac, setNewMac] = useState('');
+  const [macComment, setMacComment] = useState('');
+  const [audit, setAudit] = useState<BlockAuditEntry[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [ipData, urlData] = await Promise.all([fetchBlockedIps(), fetchBlockedUrls()]);
+      const [ipData, urlData, auditData] = await Promise.all([
+        fetchBlockedIps(),
+        fetchBlockedUrls(),
+        fetchBlockAudit('active').catch(() => ({ items: [], count: 0 })),
+      ]);
       setIps(ipData.ips);
       setBaselineRequired(Boolean(ipData.baseline_required));
       setUrls(urlData.urls);
+      setAudit(auditData.items);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al cargar bloqueos');
     } finally {
@@ -130,6 +143,31 @@ export function BlocksPanel() {
     }
   };
 
+  const handleBlockMac = async () => {
+    const mac = newMac.trim();
+    if (!MAC_RE.test(mac)) {
+      toast({ title: 'MAC inválida', variant: 'destructive' });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await blockMac(mac, macComment.trim());
+      toast({ title: 'MAC bloqueada', description: res.message });
+      setMacDialog(false);
+      setNewMac('');
+      setMacComment('');
+      await load();
+    } catch (e) {
+      toast({
+        title: 'No se pudo bloquear MAC',
+        description: e instanceof Error ? e.message : '',
+        variant: 'destructive',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleUnblockUrl = async (url: string) => {
     if (!confirm(`¿Quitar ${url} del blocklist?`)) return;
     try {
@@ -189,6 +227,8 @@ export function BlocksPanel() {
         <TabsList>
           <TabsTrigger value="ips">IPs ({ips.length})</TabsTrigger>
           <TabsTrigger value="urls">URLs ({urls.length})</TabsTrigger>
+          <TabsTrigger value="mac">MAC</TabsTrigger>
+          <TabsTrigger value="audit">Auditoría ({audit.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="ips" className="mt-4 space-y-4">
@@ -290,6 +330,73 @@ export function BlocksPanel() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        <TabsContent value="mac" className="mt-4 space-y-4">
+          {canAct && (
+            <Button size="sm" className="gap-2" onClick={() => setMacDialog(true)}>
+              <Plus className="h-4 w-4" />
+              Bloquear MAC
+            </Button>
+          )}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">MAC en SOC_BLOCKLIST</CardTitle>
+              <CardDescription>
+                Address objects tipo MAC; misma política 99 que las IPs.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                Use el formato aa:bb:cc:dd:ee:ff. Las MAC activas también aparecen en Auditoría.
+              </p>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="audit" className="mt-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Registro en base de datos</CardTitle>
+              <CardDescription>Bloqueos activos (IP, MAC, URL, usuario cautivo)</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <Skeleton className="h-24 w-full" />
+              ) : audit.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Sin registros activos. Ejecute migrate_blocked_devices.py en RDS si la tabla no existe.
+                </p>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-border/60">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-border/60 bg-muted/30 text-left text-xs text-muted-foreground">
+                        <th className="px-3 py-2">Tipo</th>
+                        <th className="px-3 py-2">Objetivo</th>
+                        <th className="px-3 py-2">Origen</th>
+                        <th className="px-3 py-2">Por</th>
+                        <th className="px-3 py-2">Fecha</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {audit.map((row) => (
+                        <tr key={row.id} className="border-b border-border/40 last:border-0">
+                          <td className="px-3 py-2">{row.blockType}</td>
+                          <td className="px-3 py-2 font-mono text-xs max-w-xs truncate">{row.target}</td>
+                          <td className="px-3 py-2">{row.source}</td>
+                          <td className="px-3 py-2">{row.blockedBy ?? '—'}</td>
+                          <td className="px-3 py-2 text-xs text-muted-foreground">
+                            {row.createdAt?.slice(0, 16).replace('T', ' ') ?? '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
       </Tabs>
 
       <Dialog open={ipDialog} onOpenChange={setIpDialog}>
@@ -338,6 +445,35 @@ export function BlocksPanel() {
               Cancelar
             </Button>
             <Button disabled={submitting} onClick={() => void handleBlockUrl()}>
+              Bloquear
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={macDialog} onOpenChange={setMacDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Bloquear MAC</DialogTitle>
+            <DialogDescription>Se agregará al grupo SOC_BLOCKLIST (política 99).</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <Input
+              placeholder="aa:bb:cc:dd:ee:ff"
+              value={newMac}
+              onChange={(e) => setNewMac(e.target.value)}
+            />
+            <Input
+              placeholder="Comentario (opcional)"
+              value={macComment}
+              onChange={(e) => setMacComment(e.target.value)}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setMacDialog(false)}>
+              Cancelar
+            </Button>
+            <Button disabled={submitting} onClick={() => void handleBlockMac()}>
               Bloquear
             </Button>
           </DialogFooter>

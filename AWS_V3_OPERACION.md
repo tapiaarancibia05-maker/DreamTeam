@@ -1,8 +1,19 @@
 # Operación AWS v3 — entorno activo (VMs apagadas)
 
 > **Cuenta:** `217722172106` (estudiante)  
-> **Lab local:** VMs `.109`–`.112` **apagadas** — no usar para pruebas salvo que las enciendas de nuevo.  
-> **Fuente de verdad operativa:** este documento + `deploy/aws-backup/CAPTIVE_RADIUS_MAP.md`
+> **Política desde 2026-06-03:** todo cambio de producto se **despliega y prueba en AWS v3** (nube). No usar VMs lab `.109`–`.112` ni entorno local como destino de ejecución.  
+> **Fuente de verdad operativa:** este documento + `deploy/aws-backup/CAPTIVE_RADIUS_MAP.md`  
+> **Release:** [`RELEASE_v3.0.0.md`](RELEASE_v3.0.0.md) · **Eval 3 (Cisco):** [`automation/README.md`](automation/README.md)
+
+### Flujo de cambios (solo nube)
+
+| Paso | Dónde |
+|------|--------|
+| 1. Editar código | Repo en PC → commit/push `lab-v2` (opcional) |
+| 2. Backend | `deploy/aws-backup/deploy-soc-aws.ps1` o SCP a EC2 `34.231.132.86` + `systemctl restart fortilink-backend` |
+| 3. Frontend | `deploy/aws-backup/deploy-frontend-aws.ps1` (build en PC, artefacto a EC2 `32.192.129.186`) |
+| 4. BD / RADIUS | Scripts en EC2 backend: `migrate_*.py`, etc. |
+| 5. Validar | `run_aws_smoke.py` desde PC o curl a URLs AWS |
 
 ---
 

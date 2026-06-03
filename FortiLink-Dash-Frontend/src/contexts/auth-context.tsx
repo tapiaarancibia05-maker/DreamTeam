@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiFetch } from '@/lib/auth/api';
-import { homeRouteForUser } from '@/lib/auth/home-route';
+import { canAccessPath, homeRouteForUser } from '@/lib/auth/route-permissions';
 import { can, permissionsForRole } from '@/lib/auth/permissions';
 import {
   clearAuth,
@@ -25,7 +25,7 @@ type AuthContextValue = {
   user: DashboardUser | null;
   token: string | null;
   loading: boolean;
-  login: (username: string, password: string) => Promise<void>;
+  login: (username: string, password: string, redirectTo?: string | null) => Promise<void>;
   logout: () => void;
   refreshMe: () => Promise<void>;
   hasPermission: (permission: string) => boolean;
@@ -56,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const body = (await res.json()) as { user: DashboardUser };
     setUser(body.user);
     setToken(t);
+    persistAuth(t, body.user);
   }, []);
 
   useEffect(() => {
@@ -87,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshMe]);
 
   const login = useCallback(
-    async (username: string, password: string) => {
+    async (username: string, password: string, redirectTo?: string | null) => {
       const res = await apiFetch('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify({ username, password }),
@@ -103,7 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           body.error ||
           (typeof body.detail === 'string' ? body.detail : '') ||
           (res.status === 503
-            ? 'Base de datos no disponible. Encienda la VM MariaDB (.112).'
+            ? 'Servicio no disponible. Verifique backend AWS y RDS.'
             : res.status === 401
               ? 'Usuario o contraseña incorrectos.'
               : `Error HTTP ${res.status}`);
@@ -112,7 +113,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       persistAuth(body.accessToken, body.user);
       setToken(body.accessToken);
       setUser(body.user);
-      router.push(homeRouteForUser(body.user));
+      const home = homeRouteForUser(body.user);
+      const target =
+        redirectTo && canAccessPath(body.user, redirectTo) ? redirectTo : home;
+      router.push(target);
     },
     [router],
   );

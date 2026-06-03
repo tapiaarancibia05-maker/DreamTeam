@@ -208,6 +208,38 @@ function UsuariosDashboardContent() {
     }
   };
 
+  const onToggleActive = async (u: DashboardUserRow) => {
+    try {
+      const res = await apiFetch(`/api/dashboard-users/${u.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: !u.isActive }),
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        user?: DashboardUserRow;
+        error?: string;
+        detail?: string;
+      };
+      if (!res.ok) {
+        throw new Error(body.error || body.detail || `HTTP ${res.status}`);
+      }
+      toast({
+        title: u.isActive ? "Usuario desactivado" : "Usuario activado",
+        description: u.username,
+      });
+      await fetchUsers(search);
+      if (body.user && selectedId === u.id) {
+        setEditForm(userToForm(body.user));
+      }
+    } catch (err) {
+      toast({
+        title: "No se pudo cambiar el estado",
+        description: String(err),
+        variant: "destructive",
+      });
+    }
+  };
+
   const onDelete = async (id: number) => {
     if (!confirm("¿Eliminar este usuario del dashboard?")) return;
     try {
@@ -354,9 +386,23 @@ function UsuariosDashboardContent() {
                       <Badge variant="outline">{ROLE_LABELS[u.role]}</Badge>
                     </td>
                     <td className="py-2 px-2">
-                      <Badge variant={u.isActive ? "default" : "secondary"}>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={u.isActive}
+                        title={u.isActive ? "Clic para desactivar" : "Clic para activar"}
+                        onClick={() => void onToggleActive(u)}
+                        className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                          u.isActive
+                            ? "border-primary/40 bg-primary/15 text-primary hover:bg-primary/25"
+                            : "border-border bg-muted text-muted-foreground hover:bg-muted/80"
+                        }`}
+                      >
+                        <span
+                          className={`h-2 w-2 rounded-full ${u.isActive ? "bg-primary" : "bg-muted-foreground/50"}`}
+                        />
                         {u.isActive ? "Activo" : "Inactivo"}
-                      </Badge>
+                      </button>
                     </td>
                     <td className="py-2 px-2 text-right space-x-1">
                       <Button variant="ghost" size="icon" onClick={() => onStartEdit(u)}>

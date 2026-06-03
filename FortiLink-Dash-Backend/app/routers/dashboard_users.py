@@ -103,6 +103,87 @@ def _serialize(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _user_has_dashboard_manage(role: str, permissions_json: Any) -> bool:
+    custom = parse_permissions_json(permissions_json)
+    return "dashboard_users:manage" in effective_permissions(role, custom)
+
+
+def _count_other_active_managers(cur: Any, exclude_id: int) -> int:
+    cur.execute(
+        "SELECT id, role, permissions_json FROM dashboard_users WHERE is_active = 1 AND id != %s",
+        (exclude_id,),
+    )
+    return sum(
+        1
+        for row in cur.fetchall()
+        if _user_has_dashboard_manage(str(row["role"]), row.get("permissions_json"))
+    )
+
+
+def _effective_manage_after_update(
+    row: dict[str, Any],
+    *,
+    role: str | None,
+    is_active: bool | None,
+    permissions: list[str] | None,
+    use_role_defaults: bool | None,
+) -> bool:
+    final_role = role if role is not None else str(row["role"])
+    final_active = is_active if is_active is not None else bool(row.get("is_active", 1))
+    if not final_active:
+        return False
+    if use_role_defaults is True:
+        custom = None
+    elif permissions is not None:
+        custom = permissions
+    else:
+        custom = parse_permissions_json(row.get("permissions_json"))
+    return _user_has_dashboard_manage(final_role, custom)
+
+
+def _guard_last_dashboard_manager(
+    cur: Any,
+    target_id: int,
+    *,
+    deactivate: bool = False,
+    delete_user: bool = False,
+    role: str | None = None,
+    is_active: bool | None = None,
+    permissions: list[str] | None = None,
+    use_role_defaults: bool | None = None,
+) -> None:
+    cur.execute(
+        "SELECT id, role, is_active, permissions_json FROM dashboard_users WHERE id = %s",
+        (target_id,),
+    )
+    row = cur.fetchone()
+    if not row:
+        return
+    currently_manages = _user_has_dashboard_manage(str(row["role"]), row.get("permissions_json"))
+    if not currently_manages and not delete_user:
+        return
+
+    will_manage = False
+    if delete_user or deactivate or is_active is False:
+        will_manage = False
+    else:
+        will_manage = _effective_manage_after_update(
+            row,
+            role=role,
+            is_active=is_active,
+            permissions=permissions,
+            use_role_defaults=use_role_defaults,
+        )
+
+    if currently_manages and not will_manage:
+        others = _count_other_active_managers(cur, target_id)
+        if others == 0:
+            raise HTTPException(
+                400,
+                "No puede quitar el ultimo administrador activo con gestion de usuarios del dashboard",
+            )
+
+
 def _guard_self_permission_change(
     target_id: int,
     current: dict[str, Any],
@@ -257,6 +338,15 @@ def update_dashboard_user(
     with db_connection(cfg) as conn:
         try:
             with conn.cursor() as cur:
+                _guard_last_dashboard_manager(
+                    cur,
+                    user_id,
+                    deactivate=body.is_active is False,
+                    role=body.role,
+                    is_active=body.is_active,
+                    permissions=body.permissions,
+                    use_role_defaults=body.use_role_defaults,
+                )
                 cur.execute(
                     f"UPDATE dashboard_users SET {', '.join(fields)} WHERE id = %s",
                     values,
@@ -294,6 +384,7 @@ def delete_dashboard_user(
     cfg = _db_required()
     with db_connection(cfg) as conn:
         with conn.cursor() as cur:
+            _guard_last_dashboard_manager(cur, user_id, delete_user=True)
             cur.execute("DELETE FROM dashboard_users WHERE id = %s", (user_id,))
             if cur.rowcount == 0:
                 raise HTTPException(404, "Usuario no encontrado")

@@ -1,5 +1,7 @@
 # FortiLink Dash — laboratorio local
 
+> **Nota (2026-06):** el entorno **activo de producto** es **AWS v3** — ver [`AWS_V3_OPERACION.md`](../../AWS_V3_OPERACION.md). Este stack aplica cuando las VMs `.109`–`.112` estén encendidas en campus.
+
 ## VMs
 
 | Rol | IP | Servicio |
@@ -45,12 +47,29 @@ DB_PASSWORD=FortiLink_Lab_2025!
 DB_NAME=logs_seguridad
 ```
 
+## Auth dashboard (RBAC)
+
+- JWT: `/api/auth/login`, `/api/auth/me`
+- Tabla `dashboard_users` en MariaDB `.112` (misma BD que analytics/RADIUS)
+- UI: `/dashboard/configuracion/usuarios-dashboard` (permiso `dashboard_users:manage`)
+- Permisos granulares: `permissions_json` + roles administrador / supervisor / usuario
+- Scripts: `finish-dashboard-auth-lab.ps1`, `migrate_permissions_column.py`, `seed_dashboard_admin.py`
+
+## MariaDB al reiniciar (.112)
+
+```bash
+# En la VM .112
+sudo bash deploy/local/setup-mariadb-autostart.sh
+```
+
 ## Reintegrar tras cambios
 
 ```powershell
 $env:FORTILINK_VM_PASSWORD = 'Duoc.2025'
 .\deploy\local\integrate-lab.ps1
 ```
+
+FreeRADIUS: ver [`FREERADIUS_LAB_NOTES.md`](FREERADIUS_LAB_NOTES.md) (no sobrescribir SQL sin parches).
 
 FortiGate syslog (UDP → VM syslog):
 

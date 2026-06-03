@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ComponentType } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -19,34 +19,80 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AuthProvider, useAuth } from "@/contexts/auth-context";
+import { DashboardAccessGuard } from "@/components/auth/dashboard-access-guard";
 import { homeRouteForUser } from "@/lib/auth/home-route";
+import {
+  NAV_CONFIG_ITEMS,
+  NAV_MENU_ITEMS,
+  visibleNavItems,
+  type NavItemDef,
+} from "@/lib/auth/route-permissions";
 import { ROLE_LABELS } from "@/lib/auth/permissions";
 
 type Props = {
   children: React.ReactNode;
 };
 
+const NAV_ICONS: Record<string, ComponentType<{ className?: string }>> = {
+  analytics: BarChart3,
+  soc: Shield,
+  fortigate: LayoutDashboard,
+  "dash-users": Users,
+  "net-users": Network,
+};
+
+function navIcon(id: string) {
+  const Icon = NAV_ICONS[id] ?? LayoutDashboard;
+  return <Icon className="h-4 w-4" />;
+}
+
+function isNavActive(pathname: string, href: string): boolean {
+  if (href === "/dashboard") return pathname === "/dashboard";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 function DashboardShell({ children }: Props) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, loading, logout, hasPermission } = useAuth();
+  const { user, loading, logout } = useAuth();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-
-  const dashboardActive = pathname === "/dashboard";
-  const analyticsActive = pathname.startsWith("/dashboard/analytics");
-  const socActive = pathname.startsWith("/dashboard/soc");
-  const configActive = pathname.startsWith("/dashboard/configuracion");
-
-  const showAnalytics = hasPermission("analytics:view");
-  const showSoc = hasPermission("soc:view");
-  const showConfig = hasPermission("dashboard_users:manage") || hasPermission("network_users:manage");
-  const showDashboardUsers = hasPermission("dashboard_users:manage");
-  const showNetworkUsers = hasPermission("network_users:manage");
-  const homeHref = user ? homeRouteForUser(user) : "/dashboard/analytics";
 
   const navBase =
     "flex items-center gap-2 rounded-xl border border-transparent px-3 py-2.5 text-sm transition-all hover:border-border/50 hover:bg-secondary/70";
   const navActive = "border-primary/40 bg-primary/10 text-primary";
+
+  const mainNav = user ? visibleNavItems(user, NAV_MENU_ITEMS) : [];
+  const configNav = user ? visibleNavItems(user, NAV_CONFIG_ITEMS) : [];
+  const showConfig = configNav.length > 0;
+  const configActive = configNav.some((item) => isNavActive(pathname, item.href));
+  const homeHref = user ? homeRouteForUser(user) : "/dashboard/analytics";
+
+  const renderNavLink = (item: NavItemDef, compact = false) => {
+    const active = isNavActive(pathname, item.href);
+    if (compact) {
+      return (
+        <Tooltip key={item.id}>
+          <TooltipTrigger asChild>
+            <Link
+              href={item.href}
+              className={`flex h-11 items-center justify-center rounded-xl border transition-all hover:bg-secondary/70 ${
+                active ? "border-primary/40 bg-primary/10 text-primary" : "border-border/40"
+              }`}
+            >
+              {navIcon(item.id)}
+            </Link>
+          </TooltipTrigger>
+          <TooltipContent side="right">{item.label}</TooltipContent>
+        </Tooltip>
+      );
+    }
+    return (
+      <Link key={item.id} href={item.href} className={`${navBase} ${active ? navActive : ""}`}>
+        {navIcon(item.id)}
+        {item.label}
+      </Link>
+    );
+  };
 
   if (loading) {
     return (
@@ -105,22 +151,7 @@ function DashboardShell({ children }: Props) {
               </div>
             </div>
             <nav className="space-y-2">
-              {showAnalytics && (
-                <Link href="/dashboard/analytics" className={`${navBase} ${analyticsActive ? navActive : ""}`}>
-                  <BarChart3 className="h-4 w-4" />
-                  Analytics de red
-                </Link>
-              )}
-              {showSoc && (
-                <Link href="/dashboard/soc/compliance" className={`${navBase} ${socActive ? navActive : ""}`}>
-                  <Shield className="h-4 w-4" />
-                  SOC
-                </Link>
-              )}
-              <Link href="/dashboard" className={`${navBase} ${dashboardActive ? navActive : ""}`}>
-                <LayoutDashboard className="h-4 w-4" />
-                FortiGate
-              </Link>
+              {mainNav.map((item) => renderNavLink(item))}
 
               {showConfig && (
                 <details className="rounded-xl border border-border/60 bg-background/40 p-2" open={configActive}>
@@ -132,32 +163,20 @@ function DashboardShell({ children }: Props) {
                     <span className="text-xs text-muted-foreground">▼</span>
                   </summary>
                   <div>
-                    {showDashboardUsers && (
+                    {configNav.map((item) => (
                       <Link
-                        href="/dashboard/configuracion/usuarios-dashboard"
-                        className={`flex items-center gap-2 rounded-lg px-2 py-2 text-sm transition-all hover:bg-secondary/70 ${
-                          pathname === "/dashboard/configuracion/usuarios-dashboard"
-                            ? "bg-primary/10 text-primary"
-                            : "text-muted-foreground"
-                        }`}
-                      >
-                        <Users className="h-4 w-4" />
-                        Usuarios Dashboard
-                      </Link>
-                    )}
-                    {showNetworkUsers && (
-                      <Link
-                        href="/dashboard/configuracion/usuarios-red"
+                        key={item.id}
+                        href={item.href}
                         className={`mt-1 flex items-center gap-2 rounded-lg px-2 py-2 text-sm transition-all hover:bg-secondary/70 ${
-                          pathname === "/dashboard/configuracion/usuarios-red"
+                          isNavActive(pathname, item.href)
                             ? "bg-primary/10 text-primary"
                             : "text-muted-foreground"
                         }`}
                       >
-                        <Network className="h-4 w-4" />
-                        Usuarios de red
+                        {navIcon(item.id)}
+                        {item.label}
                       </Link>
-                    )}
+                    ))}
                   </div>
                 </details>
               )}
@@ -170,85 +189,8 @@ function DashboardShell({ children }: Props) {
         ) : (
           <TooltipProvider>
             <nav className="space-y-2">
-              {showAnalytics && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Link
-                      href="/dashboard/analytics"
-                      className={`flex h-11 items-center justify-center rounded-xl border transition-all hover:bg-secondary/70 ${
-                        analyticsActive ? "border-primary/40 bg-primary/10 text-primary" : "border-border/40"
-                      }`}
-                    >
-                      <BarChart3 className="h-4 w-4" />
-                    </Link>
-                  </TooltipTrigger>
-                  <TooltipContent side="right">Analytics de red</TooltipContent>
-                </Tooltip>
-              )}
-
-              {showSoc && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Link
-                      href="/dashboard/soc/compliance"
-                      className={`flex h-11 items-center justify-center rounded-xl border transition-all hover:bg-secondary/70 ${
-                        socActive ? "border-primary/40 bg-primary/10 text-primary" : "border-border/40"
-                      }`}
-                    >
-                      <Shield className="h-4 w-4" />
-                    </Link>
-                  </TooltipTrigger>
-                  <TooltipContent side="right">SOC</TooltipContent>
-                </Tooltip>
-              )}
-
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Link
-                    href="/dashboard"
-                    className={`flex h-11 items-center justify-center rounded-xl border transition-all hover:bg-secondary/70 ${
-                      dashboardActive ? "border-primary/40 bg-primary/10 text-primary" : "border-border/40"
-                    }`}
-                  >
-                    <LayoutDashboard className="h-4 w-4" />
-                  </Link>
-                </TooltipTrigger>
-                <TooltipContent side="right">FortiGate</TooltipContent>
-              </Tooltip>
-
-              {showNetworkUsers && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Link
-                      href="/dashboard/configuracion/usuarios-red"
-                      className={`flex h-11 items-center justify-center rounded-xl border transition-all hover:bg-secondary/70 ${
-                        configActive ? "border-primary/40 bg-primary/10 text-primary" : "border-border/40"
-                      }`}
-                    >
-                      <Network className="h-4 w-4" />
-                    </Link>
-                  </TooltipTrigger>
-                  <TooltipContent side="right">Usuarios de red</TooltipContent>
-                </Tooltip>
-              )}
-
-              {showDashboardUsers && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Link
-                      href="/dashboard/configuracion/usuarios-dashboard"
-                      className={`flex h-11 items-center justify-center rounded-xl border transition-all hover:bg-secondary/70 ${
-                        pathname === "/dashboard/configuracion/usuarios-dashboard"
-                          ? "border-primary/40 bg-primary/10 text-primary"
-                          : "border-border/40"
-                      }`}
-                    >
-                      <Users className="h-4 w-4" />
-                    </Link>
-                  </TooltipTrigger>
-                  <TooltipContent side="right">Usuarios Dashboard</TooltipContent>
-                </Tooltip>
-              )}
+              {mainNav.map((item) => renderNavLink(item, true))}
+              {configNav.map((item) => renderNavLink(item, true))}
             </nav>
           </TooltipProvider>
         )}
@@ -261,7 +203,9 @@ function DashboardShell({ children }: Props) {
 export default function DashboardLayout({ children }: Props) {
   return (
     <AuthProvider>
-      <DashboardShell>{children}</DashboardShell>
+      <DashboardShell>
+        <DashboardAccessGuard>{children}</DashboardAccessGuard>
+      </DashboardShell>
     </AuthProvider>
   );
 }

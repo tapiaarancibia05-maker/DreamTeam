@@ -6,11 +6,12 @@ import ipaddress
 import re
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from app.auth import require_any_permission
 from app.config import get_fortigate_config, load_env
+from app.soc.block_registry import apply_block, apply_release, audit_list, normalize_mac
 from app.soc.bootstrap import ensure_installed
 from app.soc.fortilink_baseline_env import normalize_fortigate_host
 from app.soc.service import get_soc_client, soc_response
@@ -24,12 +25,32 @@ _IPV4_RE = re.compile(r"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$")
 class BlockIpBody(BaseModel):
     ip: str
     comment: str = Field("", max_length=255)
+    reason: str = Field("manual", max_length=64)
+    source: str = Field("soc_panel", max_length=64)
 
 
 class BlockUrlBody(BaseModel):
     url: str = Field(..., min_length=1, max_length=512)
     url_type: Literal["simple", "wildcard", "regex"] = "simple"
     action: Literal["block", "allow", "exempt"] = "block"
+    reason: str = Field("manual", max_length=64)
+    source: str = Field("soc_panel", max_length=64)
+
+
+class BlockMacBody(BaseModel):
+    mac: str
+    comment: str = Field("", max_length=255)
+    reason: str = Field("manual", max_length=64)
+    source: str = Field("soc_panel", max_length=64)
+
+
+class EnforceBlockBody(BaseModel):
+    block_type: Literal["ip", "mac", "url", "user"]
+    target: str = Field(..., min_length=1, max_length=512)
+    comment: str = Field("", max_length=512)
+    reason: str = Field("manual", max_length=64)
+    source: str = Field("soc_panel", max_length=64)
+    also_block_ip: bool = True
 
 
 class BlockPortBody(BaseModel):
@@ -50,6 +71,10 @@ def _validate_ipv4(ip: str) -> str:
     return raw
 
 
+def _actor(user: dict[str, Any]) -> str:
+    return str(user.get("username") or "")
+
+
 @router.get("/baseline/compliance")
 def soc_compliance(_user: Annotated[dict, Depends(_view)]) -> dict[str, Any]:
     core = ensure_installed()
@@ -58,6 +83,15 @@ def soc_compliance(_user: Annotated[dict, Depends(_view)]) -> dict[str, Any]:
     client = get_soc_client()
     host = normalize_fortigate_host(cfg.host if cfg else "")
     return core.generate_status_report(client, host)
+
+
+@router.get("/blocks/audit")
+def blocks_audit(
+    status: Literal["active", "released"] | None = None,
+    limit: int = Query(default=100, ge=1, le=500),
+    _user: Annotated[dict, Depends(_view)] = ...,
+) -> dict[str, Any]:
+    return audit_list(status=status, limit=limit)
 
 
 @router.get("/blocks/ips")
@@ -78,16 +112,73 @@ def list_blocked_ips(_user: Annotated[dict, Depends(_view)]) -> dict[str, Any]:
 
 
 @router.post("/blocks/ips")
-def block_ip(body: BlockIpBody, _user: Annotated[dict, Depends(_action)]) -> dict[str, Any]:
+def block_ip(
+    body: BlockIpBody,
+    user: Annotated[dict, Depends(_action)],
+) -> dict[str, Any]:
     ip = _validate_ipv4(body.ip)
-    client = get_soc_client()
-    return soc_response(client.block_ip(ip, comment=body.comment.strip()))
+    return apply_block(
+        block_type="ip",
+        target=ip,
+        comment=body.comment.strip(),
+        reason=body.reason.strip() or "manual",
+        source=body.source.strip() or "soc_panel",
+        blocked_by=_actor(user),
+    )
 
 
 @router.delete("/blocks/ips/{ip}")
-def unblock_ip(ip: str, _user: Annotated[dict, Depends(_action)]) -> dict[str, Any]:
-    client = get_soc_client()
-    return soc_response(client.unblock_ip(_validate_ipv4(ip)))
+def unblock_ip(
+    ip: str,
+    user: Annotated[dict, Depends(_action)],
+) -> dict[str, Any]:
+    return apply_release(block_type="ip", target=_validate_ipv4(ip))
+
+
+@router.post("/blocks/mac")
+def block_mac(
+    body: BlockMacBody,
+    user: Annotated[dict, Depends(_action)],
+) -> dict[str, Any]:
+    mac = normalize_mac(body.mac)
+    return apply_block(
+        block_type="mac",
+        target=mac,
+        comment=body.comment.strip(),
+        reason=body.reason.strip() or "manual",
+        source=body.source.strip() or "soc_panel",
+        blocked_by=_actor(user),
+    )
+
+
+@router.delete("/blocks/mac/{mac}")
+def unblock_mac(
+    mac: str,
+    user: Annotated[dict, Depends(_action)],
+) -> dict[str, Any]:
+    return apply_release(block_type="mac", target=normalize_mac(mac))
+
+
+@router.post("/blocks/enforce")
+def enforce_block(
+    body: EnforceBlockBody,
+    user: Annotated[dict, Depends(_action)],
+) -> dict[str, Any]:
+    """Bloqueo unificado (panel SOC, analytics, automatización)."""
+    target = body.target.strip()
+    if body.block_type == "ip":
+        target = _validate_ipv4(target)
+    elif body.block_type == "mac":
+        target = normalize_mac(target)
+    return apply_block(
+        block_type=body.block_type,
+        target=target,
+        comment=body.comment.strip(),
+        reason=body.reason.strip() or "manual",
+        source=body.source.strip() or "soc_panel",
+        blocked_by=_actor(user),
+        also_block_ip=body.also_block_ip,
+    )
 
 
 @router.get("/blocks/urls")
@@ -100,19 +191,35 @@ def list_blocked_urls(_user: Annotated[dict, Depends(_view)]) -> dict[str, Any]:
 
 
 @router.post("/blocks/urls")
-def block_url(body: BlockUrlBody, _user: Annotated[dict, Depends(_action)]) -> dict[str, Any]:
-    client = get_soc_client()
-    return soc_response(
-        client.add_url_to_blocklist(body.url.strip(), url_type=body.url_type, action=body.action)
+def block_url(
+    body: BlockUrlBody,
+    user: Annotated[dict, Depends(_action)],
+) -> dict[str, Any]:
+    if body.action != "block":
+        client = get_soc_client()
+        return soc_response(
+            client.add_url_to_blocklist(
+                body.url.strip(), url_type=body.url_type, action=body.action
+            )
+        )
+    return apply_block(
+        block_type="url",
+        target=body.url.strip(),
+        comment="",
+        reason=body.reason.strip() or "manual",
+        source=body.source.strip() or "soc_panel",
+        blocked_by=_actor(user),
     )
 
 
 @router.delete("/blocks/urls")
-def unblock_url(url: str, _user: Annotated[dict, Depends(_action)]) -> dict[str, Any]:
+def unblock_url(
+    url: str,
+    user: Annotated[dict, Depends(_action)],
+) -> dict[str, Any]:
     if not url.strip():
         raise HTTPException(status_code=422, detail="Parámetro url requerido")
-    client = get_soc_client()
-    return soc_response(client.remove_url_from_blocklist(url.strip()))
+    return apply_release(block_type="url", target=url.strip())
 
 
 @router.post("/blocks/ports")

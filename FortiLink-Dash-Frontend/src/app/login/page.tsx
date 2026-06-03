@@ -1,6 +1,7 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useState, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Shield, LogIn } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,8 @@ import { toast } from '@/hooks/use-toast';
 
 function LoginForm() {
   const { login } = useAuth();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get('next');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -19,7 +22,7 @@ function LoginForm() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      await login(username.trim(), password);
+      await login(username.trim(), password, nextPath);
       toast({ title: 'Sesion iniciada', description: 'Bienvenido al panel FortiLink Dash.' });
     } catch (err) {
       toast({
@@ -84,7 +87,9 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <AuthProvider>
-      <LoginForm />
+      <Suspense fallback={<div className="min-h-screen flex items-center justify-center">Cargando…</div>}>
+        <LoginForm />
+      </Suspense>
     </AuthProvider>
   );
 }

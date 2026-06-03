@@ -16,6 +16,7 @@ Reglas obligatorias:
 - No commitear `.env.local`, llaves SSH ni secretos.
 - Antes de tocar despliegues productivos, validar salud backend y conectividad Forti.
 - Priorizar cambios pequeños, verificables y con rollback.
+- **Desde 2026-06-03:** desplegar y validar siempre en **AWS v3** (no lab VMs ni runtime local como destino). Ver flujo en `AWS_V3_OPERACION.md`.
 - **Pendientes:** si el usuario pregunta qué falta por hacer (global o por área), leer `PENDIENTES.md` y responder por sección (§1–§7).
 
 ═══════════════════════════════════════════════════════════════

@@ -113,3 +113,70 @@ export async function unblockUrl(url: string): Promise<BlockIpResult> {
   if (!res.ok) throw new Error(body.message || `Error HTTP ${res.status}`);
   return body;
 }
+
+export type BlockAuditEntry = {
+  id: number;
+  blockType: string;
+  target: string;
+  status: string;
+  reason: string;
+  comment: string;
+  source: string;
+  blockedBy: string | null;
+  fortigateApplied: boolean;
+  createdAt: string | null;
+  releasedAt: string | null;
+};
+
+export async function fetchBlockAudit(status?: 'active' | 'released'): Promise<{
+  items: BlockAuditEntry[];
+  count: number;
+}> {
+  const q = status ? `?status=${status}` : '';
+  const res = await apiFetch(`/api/soc/blocks/audit${q}`, { cache: 'no-store' });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  return res.json() as Promise<{ items: BlockAuditEntry[]; count: number }>;
+}
+
+export async function enforceBlock(params: {
+  block_type: 'ip' | 'mac' | 'url' | 'user';
+  target: string;
+  comment?: string;
+  reason?: string;
+  source?: string;
+  also_block_ip?: boolean;
+}): Promise<BlockIpResult & { auditRecorded?: boolean }> {
+  const res = await apiFetch('/api/soc/blocks/enforce', {
+    method: 'POST',
+    body: JSON.stringify({
+      block_type: params.block_type,
+      target: params.target,
+      comment: params.comment ?? '',
+      reason: params.reason ?? 'misuse_analytics',
+      source: params.source ?? 'analytics',
+      also_block_ip: params.also_block_ip ?? true,
+    }),
+  });
+  const body = await readJsonResult<BlockIpResult & { message?: string; auditRecorded?: boolean }>(res);
+  if (!res.ok) throw new Error(body.message || `Error HTTP ${res.status}`);
+  return body;
+}
+
+export async function blockMac(mac: string, comment: string): Promise<BlockIpResult> {
+  const res = await apiFetch('/api/soc/blocks/mac', {
+    method: 'POST',
+    body: JSON.stringify({ mac, comment, source: 'soc_panel', reason: 'manual' }),
+  });
+  const body = await readJsonResult<BlockIpResult & { message?: string }>(res);
+  if (!res.ok) throw new Error(body.message || `Error HTTP ${res.status}`);
+  return body;
+}
+
+export async function unblockMac(mac: string): Promise<BlockIpResult> {
+  const res = await apiFetch(`/api/soc/blocks/mac/${encodeURIComponent(mac)}`, {
+    method: 'DELETE',
+  });
+  const body = await readJsonResult<BlockIpResult & { message?: string }>(res);
+  if (!res.ok) throw new Error(body.message || `Error HTTP ${res.status}`);
+  return body;
+}

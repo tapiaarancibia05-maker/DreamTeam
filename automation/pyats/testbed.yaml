@@ -1,0 +1,17 @@
+# Edite ip/username antes de ejecutar test_connectivity.py
+# La contraseña se toma de CISCO_SSH_PASSWORD en el script.
+---
+devices:
+  sw-lan5:
+    type: switch
+    os: ios
+    platform: ios
+    credentials:
+      default:
+        username: admin
+        password: ""
+    connections:
+      cli:
+        protocol: ssh
+        ip: 192.168.50.1
+        port: 22

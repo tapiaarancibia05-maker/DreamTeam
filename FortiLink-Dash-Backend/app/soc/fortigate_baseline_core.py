@@ -1769,6 +1769,118 @@ class FortiGateClient:
         except Exception as e:
             return {"success": False, "status": "error", "message": str(e)[:100]}
 
+    def block_mac(self, mac: str, comment: str = "") -> dict:
+        """Bloquea una MAC en SOC_BLOCKLIST (address type mac)."""
+        mac_norm = mac.strip().lower().replace("-", ":")
+        obj_name = "BLOCK-MAC-" + mac_norm.replace(":", "").upper()
+        try:
+            if not self.check_exists("/api/v2/cmdb/firewall/address", obj_name):
+                ra = self.session.post(
+                    self._url("/api/v2/cmdb/firewall/address"),
+                    json={
+                        "name": obj_name,
+                        "type": "mac",
+                        "macaddr": mac_norm,
+                        "comment": comment or f"SOC Bloqueo MAC — {mac_norm}",
+                    },
+                    timeout=15,
+                )
+                if ra.status_code not in (200, 201):
+                    return {
+                        "success": False,
+                        "status": "error",
+                        "message": f"Error creando address MAC: HTTP {ra.status_code}",
+                    }
+
+            rg = self.session.get(
+                self._url("/api/v2/cmdb/firewall/addrgrp/SOC_BLOCKLIST"), timeout=10
+            )
+            if rg.status_code != 200:
+                return {
+                    "success": False,
+                    "status": "error",
+                    "message": f"No se pudo leer SOC_BLOCKLIST: HTTP {rg.status_code}",
+                }
+
+            members = rg.json().get("results", [{}])[0].get("member", [])
+            members = [m for m in members if m.get("name") != "none"]
+            if any(m.get("name") == obj_name for m in members):
+                return {
+                    "success": False,
+                    "status": "already_exists",
+                    "message": f"MAC {mac_norm} ya está bloqueada",
+                }
+            members.append({"name": obj_name})
+
+            rp = self.session.put(
+                self._url("/api/v2/cmdb/firewall/addrgrp/SOC_BLOCKLIST"),
+                json={"member": members},
+                timeout=15,
+            )
+            if rp.status_code in (200, 201, 204):
+                self._log("OK", f"MAC bloqueada: {mac_norm} → SOC_BLOCKLIST")
+                return {
+                    "success": True,
+                    "status": "blocked",
+                    "message": f"MAC {mac_norm} bloqueada (política 99).",
+                }
+            return {
+                "success": False,
+                "status": "error",
+                "message": f"HTTP {rp.status_code}: {rp.text[:100]}",
+            }
+        except Exception as e:
+            return {"success": False, "status": "error", "message": str(e)[:100]}
+
+    def unblock_mac(self, mac: str) -> dict:
+        mac_norm = mac.strip().lower().replace("-", ":")
+        obj_name = "BLOCK-MAC-" + mac_norm.replace(":", "").upper()
+        try:
+            rg = self.session.get(
+                self._url("/api/v2/cmdb/firewall/addrgrp/SOC_BLOCKLIST"), timeout=10
+            )
+            if rg.status_code != 200:
+                return {
+                    "success": False,
+                    "status": "error",
+                    "message": f"No se pudo leer SOC_BLOCKLIST: HTTP {rg.status_code}",
+                }
+
+            members = rg.json().get("results", [{}])[0].get("member", [])
+            filtered = [m for m in members if m.get("name") != obj_name]
+            if len(filtered) == len(members):
+                return {
+                    "success": False,
+                    "status": "not_found",
+                    "message": f"MAC {mac_norm} no está en SOC_BLOCKLIST",
+                }
+            if not filtered:
+                filtered = [{"name": "none"}]
+
+            rp = self.session.put(
+                self._url("/api/v2/cmdb/firewall/addrgrp/SOC_BLOCKLIST"),
+                json={"member": filtered},
+                timeout=15,
+            )
+            if rp.status_code not in (200, 201, 204):
+                return {
+                    "success": False,
+                    "status": "error",
+                    "message": f"Error actualizando grupo: HTTP {rp.status_code}",
+                }
+
+            self.session.delete(
+                self._url(f"/api/v2/cmdb/firewall/address/{obj_name}"), timeout=10
+            )
+            self._log("OK", f"MAC desbloqueada: {mac_norm}")
+            return {
+                "success": True,
+                "status": "unblocked",
+                "message": f"MAC {mac_norm} desbloqueada.",
+            }
+        except Exception as e:
+            return {"success": False, "status": "error", "message": str(e)[:100]}
+
     def list_blocked_ips(self) -> dict:
         """Lista las IPs actuales en el SOC_BLOCKLIST."""
         try:
