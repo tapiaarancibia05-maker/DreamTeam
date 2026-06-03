@@ -328,12 +328,16 @@ def analytics_sites_ranking(
                 (since, *_AUTH_DOMAINS, limit),
             )
             rows = cur.fetchall()
-            cur.execute("SELECT Username FROM users ORDER BY ID")
-            registered = [
-                lbl
-                for row in cur.fetchall()
-                if (lbl := _normalize_user_label(row.get("Username")))
-            ]
+            registered: list[str] = []
+            try:
+                cur.execute("SELECT Username FROM users ORDER BY ID")
+                registered = [
+                    lbl
+                    for row in cur.fetchall()
+                    if (lbl := _normalize_user_label(row.get("Username")))
+                ]
+            except Exception:
+                registered = []
     users = _merge_registered_users(_group_sites_by_user(rows, per_user), registered)
     return {"days": days, "per_user": per_user, "users": users}
 

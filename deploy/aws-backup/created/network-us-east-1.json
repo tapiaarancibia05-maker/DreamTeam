@@ -1,0 +1,23 @@
+{
+  "created_at": "2026-06-02",
+  "profile": "cristian",
+  "region": "us-east-1",
+  "account": "217722172106",
+  "vpc_id": "vpc-04b3ac1a6e7efe39f",
+  "igw_id": "igw-0b0d63897755dc5f8",
+  "subnet_publica1": "subnet-0b6ce5aacbf71fd92",
+  "subnet_rds_1": "subnet-02da28e540763fd4c",
+  "subnet_rds_2": "subnet-0dfbaa7f083f6b69a",
+  "rt_public": "rtb-0e785202df63bb3d2",
+  "rt_rds": "rtb-0b9c45e287c512c94",
+  "sg_bastion": "sg-0958073e35f901bbb",
+  "sg_rds": "sg-013cd63523c44eea8",
+  "db_subnet_group": "rds-ec2-db-subnet-group-1",
+  "cidr_blocks": {
+    "vpc": "10.0.0.0/16",
+    "publica1": "10.0.100.0/24",
+    "rds_pvt_1": "10.0.0.128/25",
+    "rds_pvt_2": "10.0.2.0/25"
+  },
+  "omitted": ["NAT NATtest", "privada1 10.0.1.0/24", "VGW VPN", "RDS-Pvt-subnet-3/4/5"]
+}

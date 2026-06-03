@@ -23,11 +23,18 @@ def main() -> None:
         print("FortiGate no configurado")
         sys.exit(1)
 
-    # FortiOS: user group tipo firewall + radius-server
+    # FortiOS 6.2: member + match RADIUS (solo member no envía tráfico RADIUS).
     body = {
         "name": GROUP_NAME,
         "group-type": "firewall",
         "member": [{"name": RADIUS_NAME}],
+        "match": [
+            {
+                "id": 1,
+                "server-name": RADIUS_NAME,
+                "group-name": "*",
+            }
+        ],
     }
     ok, status, res, raw = fortigate_json(
         cfg, "PUT", f"/api/v2/cmdb/user/group/{GROUP_NAME}", body

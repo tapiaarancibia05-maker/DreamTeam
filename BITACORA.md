@@ -31,6 +31,27 @@ Formato mínimo por entrada:
 
 ---
 
+## Sesión 2026-06-03 — AWS v3 (cuenta estudiante), portal cautivo y release 3.0
+
+| Cambio | Evidencia | Impacto | Estado |
+|--------|-----------|---------|--------|
+| Recreación AWS mínima | `deploy/aws-backup/create-network-minimal.ps1`, `deploy-aws.ps1`; cuenta `217722172106` | Stack operativo sin clonar VPC antigua | validado |
+| Backend v3 + FreeRADIUS + RDS | EC2 `34.231.132.86`, RDS `logs_seguridad`, `radtest` Access-Accept | Misma lógica que lab `.110` en nube | validado |
+| Forti API desde backend v3 | `trusthost` `34.231.132.86`; `FORTIGATE_HOST=fortidream.fortiddns.com:8443` | Dashboard consulta Forti desde AWS nueva | validado |
+| Analytics / syslog v3 | Syslog `32.192.27.94`; ingest → `traffic_sessions` | Gráficos con datos reales | validado |
+| Auth dashboard en RDS | `dashboard_users`; login `test` / admin seed | Panel protegido en AWS | validado |
+| Depuración portal cautivo | `auth-http-basic=disable`; scripts `depurate_captive_portal_radius.py` | Deja de usar popup HTTP del navegador | validado |
+| RADIUS Forti → AWS | `diagnose test authserver` succeeded; grupo `*` | Autenticación red contra RDS vía RADIUS | validado |
+| Fix solo interfaz `lan` | `fix_lan_captive_hard_switch_lab.py`; `allowaccess` ping ssh | Cautivo en `192.168.10.x` alineado a lan3/lan4 | validado |
+| Documentación | `CAPTIVE_RADIUS_MAP.md`, prompt maestro, bitácora | Trazabilidad v3 y mapeo cautivo | aplicado |
+| Release Git **v3.0** | Rama `lab-v2` con muchos archivos sin commit | Pendiente tag `v3.0.0` y push | pendiente |
+
+**Definición v3.0:** lab v2 (código + auth) + despliegue AWS estudiante documentado + depuración cautivo/RADIUS. **No** es réplica 1:1 de la cuenta AWS `34.192.x`.
+
+**Credenciales:** no registrar en bitácora; usar `secrets.local.json` / `.env.local` (gitignore).
+
+---
+
 ## Sesión 2026-06-02 — Auth dashboard, RBAC y permisos granulares (lab v2)
 
 | Cambio | Evidencia | Impacto | Estado |
@@ -51,12 +72,25 @@ Formato mínimo por entrada:
 
 ---
 
-## Estado actual — dos entornos (2026-06-02)
+## Estado actual — tres entornos (2026-06-03)
 
 | Entorno | Documento | Nota |
 |---|---|---|
-| **Lab v2 (local)** | `LAB_V2.md`, `deploy/local/LAB_STACK.md` | VMs `.109`–`.112`; trabajo activo; **no en producción** |
-| **Producción AWS** | `PROMPT_MAESTRO`, tag `backup-prod-20260521` | EC2 + RDS; congelado hasta subida explícita desde lab |
+| **Lab v2 (local)** | `LAB_V2.md`, `deploy/local/LAB_STACK.md` | VMs `.109`–`.112`; referencia y pruebas LAN |
+| **AWS v3 (estudiante, activo)** | `PROMPT_RECREACION_MINIMO.md`, `CAPTIVE_RADIUS_MAP.md` | `34.231.132.86` backend, RDS, syslog, frontend `:3000` |
+| **Producción AWS histórica** | tag `backup-prod-20260521` | `34.192.x` / `54.243.x`; **congelado** |
+
+### AWS v3 — resumen
+
+| Componente | Estado | Nota |
+|---|---|---|
+| Backend | ✅ | `34.231.132.86:8000` + FreeRADIUS `:1812` |
+| Frontend | ✅ | `32.192.129.186:3000` |
+| RDS | ✅ | `logs_seguridad` — `users`, `traffic_sessions`, `dashboard_users` |
+| Syslog + ingesta | ✅ | `32.192.27.94` |
+| Forti API | ✅ | DDNS `:8443`, trusthost backend v3 |
+| Portal cautivo + RADIUS | ✅ | `diagnose test authserver` OK; depuración HTTP Basic; fix `lan` |
+| Git release 3.0 | ⏳ | Commit/tag pendiente en `lab-v2` |
 
 ### Lab v2 — resumen
 
@@ -653,4 +687,5 @@ Respaldo GitHub:
 - `2026-05-19` — Ranking sitios por usuario: parser `dstname`, backfill dominios, API `/api/analytics/sites-ranking`, UI tarjetas en `/dashboard/analytics`; manual y prompt actualizados; respaldo GitHub en `main`.
 - `2026-05-22` — **Lab v2 cerrado en VMs:** réplica syslog AWS en `.111`; dump RDS restaurado en MariaDB `.112`; integración backend/frontend; FreeRADIUS en `.110` con filtro realm `@duocuc`; FortiGate lab apunta syslog/RADIUS a IPs locales. Documentación: `LAB_V2.md`, scripts `deploy/local/*`. **Pendiente subida a producción** (trabajo separado de AWS).
 - `2026-06-02` — **Auth dashboard lab:** JWT, `dashboard_users`, RBAC, permisos granulares (`permissions_json`), UI atribuciones por clic en usuario, WAN protegida, deploy `.109`/`.110`. Creado `PENDIENTES.md` con tareas abiertas (activo/inactivo, inicio, navegación, bloqueo equipos).
+- `2026-06-03` — **AWS v3:** recreación mínima cuenta estudiante; backend `34.231.132.86` + RDS + syslog + frontend; Forti RADIUS/cautivo depurado (`auth-http-basic` off, `FL_RADIUS_CP`, fix `lan` hard-switch); documentos `CAPTIVE_RADIUS_MAP.md` y prompt maestro actualizados; **v3.0** propuesto para GitHub.
 

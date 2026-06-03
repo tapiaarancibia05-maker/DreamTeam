@@ -6,6 +6,12 @@ FortiLink-Dash-Frontend-upload.tar.gz
 _tmp_*.py
 _respaldos/
 
+# AWS lab secrets (cuenta estudiante)
+deploy/aws-backup/created/*.pem
+deploy/aws-backup/created/secrets.local.json
+deploy/aws-backup/snapshot/
+deploy/aws-backup/snapshot-imds/
+
 # OS / editor
 .DS_Store
 Thumbs.db

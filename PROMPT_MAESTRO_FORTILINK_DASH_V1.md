@@ -1,7 +1,7 @@
 # PROMPT MAESTRO — FORTILINK DASH v1
 # Proyecto: FortiLink Dash (Backend FastAPI + Frontend Next.js)
 # Carrera: Ingeniería en Conectividad y Redes — Duoc UC
-# Última actualización: 2026-06-02
+# Última actualización: 2026-06-03
 
 ═══════════════════════════════════════════════════════════════
 ## INSTRUCCIONES PARA EL LLM
@@ -70,6 +70,10 @@ Evolución real del proyecto:
     - Inserción manual en `logs_seguridad.security_events` para `User=cri.tapiaa@duocuc.cl`.
     - `Password` asociado cargado según requerimiento operativo.
     - Inserción validada por consulta directa (`id=10894`).
+17. **Lab v2 local** (2026-05-22 / 2026-06-02): stack en VMs `.109`–`.112`, auth JWT/RBAC en panel, syslog, RADIUS, analytics.
+18. **AWS cuenta estudiante (v3 operativo):** recreación mínima VPC + EC2 + RDS (`217722172106`); mismo código que lab v2 desplegado en IPs nuevas.
+19. **Portal cautivo depurado (2026-06-03):** RADIUS hacia backend AWS validado (`diagnose test authserver` OK); corrección `auth-http-basic=disable`; fix interfaz `lan` (hard-switch).
+20. **Release propuesto v3.0:** lab v2 + scripts `deploy/aws-backup/*` + depuración cautivo; pendiente commit/tag en GitHub.
 
 ═══════════════════════════════════════════════════════════════
 ## ESTRUCTURA DEL WORKSPACE
@@ -83,6 +87,10 @@ Archivos clave:
 - `PRODUCTION_RELEASE_PLAYBOOK.md` (flujo de release y rollback)
 - `BITACORA.md` (historial técnico y registro de sesiones)
 - `PENDIENTES.md` (recordatorio de tareas abiertas por sección; consultar al preguntar por pendientes)
+- `LAB_V2.md` (lab local VMs; referencia v2)
+- `deploy/aws-backup/PROMPT_RECREACION_MINIMO.md` (recrear AWS mínimo)
+- `deploy/aws-backup/CAPTIVE_RADIUS_MAP.md` (mapeo portal cautivo + RADIUS AWS)
+- `deploy/aws-backup/FORTIGATE_TRUSTHOST_AWS.md` (trusthost API desde backend nuevo)
 - `FortiLink-Dash-Backend/.env.local` (solo local, no versionar)
 - `FortiLink-Dash-Frontend/.env.local` (solo local, no versionar)
 - `docker-compose.yml` (desarrollo local)
@@ -91,19 +99,20 @@ Archivos clave:
 ## ESTADO ACTUAL (RESUMEN EJECUTIVO)
 ═══════════════════════════════════════════════════════════════
 
-Estado a la fecha:
-- Backend y frontend desplegados por separado y con servicios `systemd`.
-- Repositorio monorepo preparado para centralizar evolución del proyecto.
-- Diagnóstico de conectividad Forti desde AWS completado.
-- FortiGate ajustado para permitir origen del backend AWS en API user/política local.
-- Confirmado: tráfico AWS al Forti por `443` funciona; por `8443` no llega al Forti.
-- Acceso backend AWS -> RDS validado tras ajuste de reglas SG (ingress + egress en `3306`).
-- Esquema de logs actualizado con campos `User` y `Password` para validación de usuarios.
-- Registro de usuario de validación creado en RDS y verificado por lectura SQL.
+Estado a la fecha (2026-06-03):
+- **Tres entornos** coexisten: producción AWS histórica (congelada), **lab v2 local** (VMs), **AWS estudiante v3** (activo).
+- AWS v3 replica funcionalmente lab v2: backend + frontend + syslog + RDS; Forti on-prem por DDNS.
+- Panel: auth JWT/RBAC validado en lab; desplegable en AWS v3 con mismas rutas.
+- Forti API desde backend v3: `fortidream.fortiddns.com:8443` + `trusthost` IP `34.231.132.86/32`.
+- Portal cautivo: RADIUS en backend v3 (`34.231.132.86:1812`); `diagnose test authserver` OK; depuración HTTP Basic y LAN `lan` aplicada.
+- Analytics: ingest syslog en EC2 syslog v3; esquema `users`/`radcheck` en RDS.
+- Git: rama `lab-v2` con trabajo pendiente de commit masivo; **tag `v3.0.0` propuesto** al cerrar release.
 
 Decisión operativa vigente:
-- Usar FortiGate por `443` desde backend AWS.
-- Mantener `8443` fuera del camino crítico hasta resolver bloqueo de red/perímetro.
+- **Desarrollo/validación:** priorizar AWS estudiante v3 + lab local; no tocar EC2 `34.192.x` salvo emergencia.
+- Forti API desde nube: `FORTIGATE_HOST=fortidream.fortiddns.com:8443` (verificar reachability desde cada EC2).
+- Portal cautivo: grupo `FL_RADIUS_CP`, servidor `RDS_RADIUS` → IP pública backend; `auth-http-basic=disable`.
+- No commitear PEM, `secrets.local.json`, dumps `snapshot/` ni `.env.local` con claves.
 
 ═══════════════════════════════════════════════════════════════
 ## TOPOLOGÍA Y ENTORNOS
@@ -115,12 +124,23 @@ Entorno de pruebas/homelab:
 - Gestión FortiGate observada por GUI: `https://fortidream.fortiddns.com:8443`
 - LAN FortiGate: `192.168.1.101`
 
-Entorno AWS (operación actual):
-- Backend EC2 público: `34.192.212.126`
-- Frontend EC2 (previo): `54.243.81.170`
-- Syslog EC2 (logs): `13.222.143.195`
+Entorno AWS producción histórica (congelado — tag `backup-prod-20260521`):
+- Backend: `34.192.212.126`
+- Frontend: `54.243.81.170`
+- Syslog: `52.4.87.6` / `13.222.143.195` (según fase)
+- Cuenta/proyecto anterior; **no es el despliegue activo de estudio 2026-06.**
 
-Infra local previa (laboratorio interno):
+Entorno AWS estudiante v3 (operación actual — cuenta `217722172106`):
+- VPC `10.0.0.0/16`, subnet pública `10.0.100.0/24`
+- Backend EC2: `34.231.132.86` (priv `10.0.100.120`) — API `:8000`, FreeRADIUS `:1812/udp`
+- Frontend EC2: `32.192.129.186` — Next.js `:3000`
+- Syslog EC2: `32.192.27.94` — UDP `:514`, ingesta timer
+- RDS: `bd-seguridad-proyecto.cw1ou600cpu7.us-east-1.rds.amazonaws.com` / BD `logs_seguridad`
+- Scripts: `deploy/aws-backup/create-network-minimal.ps1`, `create-compute-minimal.ps1`, `deploy-aws.ps1`
+- Estado JSON: `deploy/aws-backup/created/network-us-east-1.json`, `compute-us-east-1.json`
+- PEM lab (no versionar): `deploy/aws-backup/created/fortilink-lab.pem`
+
+Infra lab v2 local (laboratorio interno — referencia v2):
 - Backend: `192.168.1.110`
 - Frontend: `192.168.1.109`
 - Syslog: `192.168.1.111`
@@ -135,6 +155,45 @@ Lab v2 — autenticación panel (2026-06-02, desplegado):
 - Frontend: `/login`, middleware, `AuthProvider`, RBAC en menú y rutas.
 - UI usuarios dashboard: clic en nombre → atribuciones marcadas; editar con lápiz.
 - WAN protegida: no permitir bajar interfaz que coincide con `FORTIGATE_HOST`.
+
+Relación lab v2 ↔ AWS v3:
+- **Misma aplicación** (backend/frontend/scripts Forti); cambia solo infra (IPs, RDS vs MariaDB `.112`).
+- v3.0 en Git = cierre formal de lab v2 + despliegue AWS mínimo documentado + scripts cautivo/RADIUS.
+
+═══════════════════════════════════════════════════════════════
+## PORTAL CAUTIVO + RADIUS (AWS v3, 2026-06-03)
+═══════════════════════════════════════════════════════════════
+
+FortiGate (Forti_Dream v6.2.3):
+- Servidor RADIUS CMDB: `RDS_RADIUS` → `34.231.132.86:1812`
+- `source-ip` / `nas-ip`: `192.168.1.101` (Forti en LAN del router; salida RADIUS NAT a ISP)
+- Grupo cautivo: `FL_RADIUS_CP` (member `RDS_RADIUS`, match `group-name=*`)
+- Políticas salida cautivas: IDs `4`–`8` (`auth-path=enable`, grupo `FL_RADIUS_CP`)
+- Interfaz problemática histórica: **`lan`** (hard-switch `192.168.10.99/24`) — tenía HTTP/HTTPS en `allowaccess` → popup navegador; corregido a `ping ssh` only
+
+Backend AWS FreeRADIUS:
+- Servicio en EC2 backend; SQL → RDS (`users`, vista/tabla `radcheck`)
+- Clientes: `186.78.0.0/16`, `192.168.0.0/16`, WAN Forti (ver `deploy/local/patch-freeradius-aws-clients.sh`)
+- Post-auth: `Fortinet-Group-Name := "*"`; `Session-Timeout`/`Idle-Timeout` en `radreply`
+
+`user/setting` crítico:
+- `auth-http-basic=disable` (obligatorio para página cautiva Forti, no popup HTTP)
+- `redirect-url`: `http://www.google.com` o `http://34.231.132.86:8000/conexion-exitosa`
+
+Validación CLI:
+```
+diagnose test authserver radius RDS_RADIUS pap cri.tapiaa@duocuc Duoc.2026
+```
+Esperado: `succeeded`, `Group membership(s) - *`
+
+Scripts operativos (backend repo):
+- `scripts/map_captive_radius_full.py` — mapeo + hallazgos
+- `scripts/depurate_captive_portal_radius.py` — depuración estándar
+- `scripts/fix_lan_captive_hard_switch_lab.py` — solo interfaz `lan`
+- Doc: `deploy/aws-backup/CAPTIVE_RADIUS_MAP.md`
+
+Usuarios de prueba red: `cri.tapiaa@duocuc`, `gi.borzone@duocuc` / `Duoc.2026`  
+Dashboard: `dashboard_users` (tabla distinta); seed admin lab documentado en scripts.
 
 ═══════════════════════════════════════════════════════════════
 ## PENDIENTES LAB V2 (ver PENDIENTES.md §1–§4)
@@ -152,7 +211,14 @@ Detalle y estado por sección: **`PENDIENTES.md`**.
 ## CONFIGURACIÓN EFECTIVA DEL BACKEND (PROBADA)
 ═══════════════════════════════════════════════════════════════
 
-Parámetros efectivos observados en backend AWS:
+Parámetros efectivos en backend AWS v3 (EC2 `34.231.132.86`):
+- `FORTIGATE_HOST=fortidream.fortiddns.com:8443`
+- `FORTIGATE_TOKEN_IN_QUERY=true` (según despliegue)
+- `FORTIGATE_VERIFY_SSL=false`
+- `FORTIGATE_PROTECTED_INTERFACES=wan1`
+- `DB_*` → RDS `logs_seguridad`
+
+Parámetros históricos producción antigua (`34.192.212.126`):
 - `FORTIGATE_HOST=fortidream.fortiddns.com:443`
 - `FORTIGATE_VDOM=root`
 - `FORTIGATE_VERIFY_SSL=false`
@@ -172,9 +238,9 @@ Servicio backend:
 ═══════════════════════════════════════════════════════════════
 
 Ajustes realizados para acceso API desde AWS backend:
-- API user `Dream` con `trusthost` para `34.192.212.126/32`.
-- Objeto address `AWS_BACKEND_34.192.212.126`.
-- `firewall local-in-policy` en `wan1` aceptando origen `AWS_BACKEND_34.192.212.126`.
+- API user `Dream` con `trusthost` para `34.192.212.126/32` (producción histórica).
+- **AWS v3:** agregar `34.231.132.86/32` en `trusthost` del usuario API (ver `FORTIGATE_TRUSTHOST_AWS.md`).
+- Objetos address / `local-in-policy` en `wan1` según IP backend activa.
 
 Resultado:
 - No hay bloqueo por trusthost para la IP AWS.
@@ -430,4 +496,5 @@ Entradas:
 - `2026-05-19 | Codex | Ranking sitios por usuario: parser dstname, backfill domain, sites-ranking API, UI tarjetas; exclusión DNS en ranking | Nombres de sitio legibles en analytics`
 - `2026-05-22 | Codex | Lab v2 stack local (.109-.112) | Réplica operativa del entorno AWS`
 - `2026-06-02 | Cursor | Auth JWT + RBAC dashboard + permisos granulares + UI atribuciones | Lab desplegado; ver PENDIENTES.md §1–§4`
+- `2026-06-03 | Cursor | AWS estudiante v3 recreado (EC2+RDS); RADIUS/cautivo depurado; fix lan hard-switch; mapa CAPTIVE_RADIUS_MAP | Nube = lab v2 desplegado; release v3.0 pendiente Git`
 

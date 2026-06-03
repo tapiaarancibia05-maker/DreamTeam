@@ -16,7 +16,24 @@ if grep -q '^client localhost {' "$RDIR/clients.conf"; then
   }" "$RDIR/clients.conf"
 fi
 
-# FortiGate
+# FortiGate — aceptar NAS desde cualquier interfaz LAN del lab (RADIUS sale con IP de lan3/lan4, no solo .101)
+if grep -q '^client fortigate-lab-net {' "$RDIR/clients.conf"; then
+  sed -i "/^client fortigate-lab-net {/,/^}/ {
+    s|^[[:space:]]*secret = .*|\tsecret = ${SECRET}|
+  }" "$RDIR/clients.conf"
+else
+  cat >> "$RDIR/clients.conf" <<EOF
+
+client fortigate-lab-net {
+    ipaddr = 192.168.0.0/16
+    secret = ${SECRET}
+    require_message_authenticator = yes
+    nas_type = other
+}
+EOF
+fi
+
+# Legacy: IP de gestión explícita
 if ! grep -q '^client fortigate-lab {' "$RDIR/clients.conf"; then
   cat >> "$RDIR/clients.conf" <<EOF
 

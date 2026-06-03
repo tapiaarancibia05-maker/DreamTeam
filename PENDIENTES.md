@@ -1,7 +1,7 @@
 # Pendientes — FortiLink Dash
 
-> **Última conexión documentada:** 2026-06-02  
-> **Entorno activo:** Lab v2 (VMs `.109`–`.112`)  
+> **Última conexión documentada:** 2026-06-03  
+> **Entorno activo:** AWS v3 (cuenta estudiante) + lab v2 local de referencia  
 > **Instrucción para el LLM:** Si el usuario pregunta por *pendientes* (global o por sección), leer este archivo y responder con lo que falta según la sección correspondiente. Actualizar este archivo al cerrar cada sesión.
 
 ---
@@ -14,7 +14,8 @@
 | 🔴 Alta | Ordenar pantalla de inicio post-login | §3 |
 | 🔴 Alta | Reglas de navegación (rutas según permisos) | §3 |
 | 🔴 Alta | Bloqueo de equipos en red por mal uso | §4 |
-| 🟡 Media | Validar portal cautivo end-to-end (RADIUS desde Forti) | §5 |
+| 🟡 Media | Commit/tag **v3.0.0** en GitHub (lab-v2 + AWS scripts, sin secretos) | §7 |
+| 🟢 Baja | Validar portal cautivo en todas las LANs tras fix `lan` | §5 |
 | 🟡 Media | Estabilidad VM MariaDB `.112` al reiniciar | §6 |
 
 ---
@@ -82,17 +83,20 @@
 
 ---
 
-## §5 — Portal cautivo / FortiGate lab
+## §5 — Portal cautivo / FortiGate
 
-### Hecho
+### Hecho (2026-06-03)
 
-- Scripts diagnóstico y `auth-path` en políticas cautivas.
-- Grupo RADIUS `RDS_RADIUS` / `RDS_CAPTIVE_GROUP`.
+- RADIUS AWS: `RDS_RADIUS` → `34.231.132.86`; `diagnose test authserver` OK.
+- Grupo `FL_RADIUS_CP`; `auth-http-basic=disable` (sin popup navegador).
+- Scripts: `map_captive_radius_full.py`, `depurate_captive_portal_radius.py`, `fix_lan_captive_hard_switch_lab.py`.
+- Doc: `deploy/aws-backup/CAPTIVE_RADIUS_MAP.md`.
+- Fix interfaz **`lan`** (hard-switch): quitar HTTP/HTTPS de `allowaccess`; política 3 sin `lan`.
 
 ### Pendiente
 
-- [ ] Verificar paquetes RADIUS en `.110` durante login real desde PC en LAN.
-- [ ] Mantener FreeRADIUS SQL module completo tras `integrate-lab.sh` (no sobrescribir queries).
+- [ ] Confirmar login cautivo en **todas** las LANs (`lan`, lan2–lan5) desde PC real.
+- [ ] Mantener FreeRADIUS SQL module completo tras `integrate-lab.sh` (no sobrescribir queries en lab local).
 
 ---
 
@@ -112,12 +116,19 @@
 
 ---
 
-## §7 — Producción AWS
+## §7 — Producción AWS / release v3.0
 
-### Pendiente (sin cambios en esta sesión)
+### Hecho (2026-06-03)
 
-- [ ] Subir lab v2 a producción solo cuando el usuario lo solicite explícitamente.
-- [ ] P1 históricos: puerto `8443`, syslog TLS, rotación tokens.
+- AWS **cuenta estudiante** recreada (no es la cuenta `34.192.x`).
+- Mismo producto que lab v2 desplegado en IPs nuevas (ver `PROMPT_RECREACION_MINIMO.md`).
+
+### Pendiente
+
+- [ ] **Release v3.0.0:** commit en `lab-v2` o `release/v3.0` + tag; excluir PEM, `secrets.local.json`, `snapshot/` masivo.
+- [ ] Actualizar `LAB_V2.md` → nota “superseded by v3 AWS” o fusionar en README.
+- [ ] Producción histórica `34.192.x`: sin cambios salvo emergencia.
+- [ ] P1 históricos (cuenta vieja): puerto `8443` desde EC2 antiguo, syslog TLS, rotación tokens.
 
 ---
 
@@ -125,5 +136,6 @@
 
 | Fecha | Notas |
 |-------|--------|
+| 2026-06-03 | AWS v3 operativo; cautivo/RADIUS depurado; fix `lan`; release v3.0 pendiente Git. |
 | 2026-06-02 | Creado archivo. Auth RBAC lab desplegado. Pendientes: activo/inactivo, inicio, reglas navegación, bloqueo equipos. |
 | 2026-05-22 | Lab v2 stack cerrado (referencia en BITACORA). |

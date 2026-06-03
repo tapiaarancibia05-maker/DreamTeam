@@ -1,0 +1,31 @@
+﻿{
+    "key_name":  "fortilink-lab",
+    "region":  "us-east-1",
+    "profile":  "cristian",
+    "instances":  {
+                      "fortilink-backend":  {
+                                                "private_ip":  "10.0.100.120",
+                                                "public_ip":  "34.231.132.86",
+                                                "ssh_user":  "ubuntu",
+                                                "instance_id":  "i-0e72e50da02c0a2da"
+                                            },
+                      "fortilink-frontend":  {
+                                                 "private_ip":  "10.0.100.243",
+                                                 "public_ip":  "32.192.129.186",
+                                                 "ssh_user":  "ubuntu",
+                                                 "instance_id":  "i-0b088ee58c12e8a44"
+                                             },
+                      "fortilink-syslog":  {
+                                               "private_ip":  "10.0.100.4",
+                                               "public_ip":  "32.192.27.94",
+                                               "ssh_user":  "ec2-user",
+                                               "instance_id":  "i-0373246caeb59ae08"
+                                           }
+                  },
+    "created_at":  "2026-06-02T20:09:15.6959070-04:00",
+    "key_pem":  "C:\\Users\\tapia\\Documentos\\Duoc Uc\\4 año\\7 Semestre\\SDN\\FortiLink Dash\\deploy\\aws-backup\\created\\fortilink-lab.pem",
+    "rds":  {
+                "identifier":  "bd-seguridad-proyecto",
+                "endpoint":  "bd-seguridad-proyecto.cw1ou600cpu7.us-east-1.rds.amazonaws.com"
+            }
+}

@@ -57,8 +57,13 @@ def ingest(log_path: Path, reset: bool = False, max_lines: int | None = None) ->
     parsed = 0
     skipped = 0
 
+    file_size = log_path.stat().st_size
+
     with db_connection(cfg) as conn:
         start_offset = 0 if reset else _get_cursor(conn, SOURCE_KEY)
+        # Tras rotación/truncado del log el cursor puede quedar > tamaño del archivo → parsed=0
+        if start_offset > file_size:
+            start_offset = 0
 
         with log_path.open("rb") as f:
             if start_offset:

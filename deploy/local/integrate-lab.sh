@@ -8,8 +8,10 @@ LAB_SYSLOG_HOST="${LAB_SYSLOG_HOST:-192.168.1.111}"
 LAB_BACKEND_HOST="${LAB_BACKEND_HOST:-192.168.1.110}"
 LAB_FRONTEND_HOST="${LAB_FRONTEND_HOST:-192.168.1.109}"
 LAB_DB_PASS="${FORTILINK_LAB_DB_PASS:-FortiLink_Lab_2025!}"
-FORTIGATE_HOST="${FORTIGATE_HOST:-192.168.1.101:8443}"
+# API Forti: DDNS :8443 (misma URL que la GUI; válido con VMs en tu PC o en la universidad)
+FORTIGATE_HOST="${FORTIGATE_HOST:-fortidream.fortiddns.com:8443}"
 FORTIGATE_API_KEY="${FORTIGATE_API_KEY:-}"
+FORTIGATE_PROTECTED_INTERFACES="${FORTIGATE_PROTECTED_INTERFACES:-wan1}"
 
 run_sudo() {
   if [ -n "${FORTILINK_SUDO_PASSWORD:-}" ]; then
@@ -36,6 +38,7 @@ FORTIGATE_PASSWORD=
 FORTIGATE_VDOM=root
 FORTIGATE_VERIFY_SSL=false
 FORTIGATE_TOKEN_IN_QUERY=true
+FORTIGATE_PROTECTED_INTERFACES=${FORTIGATE_PROTECTED_INTERFACES}
 CORS_ALLOWED_ORIGINS=http://localhost:9002,http://127.0.0.1:9002,http://${LAB_FRONTEND_HOST}:9002,http://${LAB_FRONTEND_HOST}:3000
 DB_HOST=${LAB_DB_HOST}
 DB_PORT=3306
@@ -75,7 +78,7 @@ for path in ['/api/users', '/api/analytics/summary']:
     [ -d "$F" ] || { echo "Falta $F"; exit 1; }
     echo "NEXT_PUBLIC_API_URL=http://${LAB_BACKEND_HOST}:8000" > "$F/.env.local"
     if [ -d "$F/.next" ]; then
-      npm run build
+      (cd "$F" && npm run build)
       run_sudo systemctl restart fortilink-frontend
     else
       echo "Frontend sin build; ejecute setup-frontend-lab.sh"
