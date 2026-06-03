@@ -71,14 +71,17 @@ $env:SOC_SMOKE_USER = "admin"
 $env:SOC_SMOKE_PASSWORD = "FortiLink_Admin_2026!"
 
 python scripts/run_aws_smoke.py
+python scripts/run_aws_full_test.py   # suite completa (frontend, dashboard, SOC IP/URL)
 ```
 
-Qué valida el script:
+Qué valida `run_aws_smoke.py`:
 
 1. Backend `/` y `/api/fortigate/health`
 2. Login JWT en RDS vía AWS
 3. `/api/soc/baseline/compliance` y listado de bloqueos
 4. (Opcional) bloqueo IP de prueba RFC5737
+
+`run_aws_full_test.py` añade OpenAPI SOC, frontend `/login`, dashboard-users, analytics, compliance 100% y bloqueo/desbloqueo IP + URL.
 
 ---
 

@@ -45,6 +45,7 @@ $paths = @(
     "requirements.txt",
     "scripts\fortigate_baseline.py",
     "scripts\run_aws_smoke.py",
+    "scripts\run_aws_full_test.py",
     ".env.aws.example"
 )
 foreach ($rel in $paths) {
