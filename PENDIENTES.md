@@ -1,7 +1,7 @@
 # Pendientes — FortiLink Dash
 
-> **Última conexión documentada:** 2026-06-03  
-> **Entorno activo:** AWS v3 (cuenta estudiante) + lab v2 local de referencia  
+> **Última conexión documentada:** 2026-06-01  
+> **Entorno activo:** **solo AWS v3** (`AWS_V3_OPERACION.md`) — VMs lab apagadas  
 > **Instrucción para el LLM:** Si el usuario pregunta por *pendientes* (global o por sección), leer este archivo y responder con lo que falta según la sección correspondiente. Actualizar este archivo al cerrar cada sesión.
 
 ---

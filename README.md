@@ -2,6 +2,8 @@
 
 Plataforma de monitoreo y gestión de FortiGate compuesta por dos proyectos independientes, pensados para desplegarse en **dos servidores distintos**.
 
+> **Operación actual (VMs lab apagadas):** todo el trabajo y las pruebas van contra **AWS v3**. Guía: [`AWS_V3_OPERACION.md`](AWS_V3_OPERACION.md).
+
 ## Estructura
 
 ```

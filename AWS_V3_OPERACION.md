@@ -1,0 +1,142 @@
+# Operación AWS v3 — entorno activo (VMs apagadas)
+
+> **Cuenta:** `217722172106` (estudiante)  
+> **Lab local:** VMs `.109`–`.112` **apagadas** — no usar para pruebas salvo que las enciendas de nuevo.  
+> **Fuente de verdad operativa:** este documento + `deploy/aws-backup/CAPTIVE_RADIUS_MAP.md`
+
+---
+
+## Mapa de servicios
+
+| Rol | IP pública | Puerto | URL |
+|-----|------------|--------|-----|
+| Backend API + RADIUS | `34.231.132.86` | 8000, 1812/udp | http://34.231.132.86:8000 |
+| Frontend dashboard | `32.192.129.186` | 3000 | http://32.192.129.186:3000 |
+| Syslog + ingesta | `32.192.27.94` | 514/udp | — |
+| RDS MySQL | endpoint en `.env` del backend | 3306 | solo desde VPC/SG |
+| FortiGate | `fortidream.fortiddns.com` | 8443 (API/GUI) | DDNS on-prem |
+
+---
+
+## Credenciales (dos mundos)
+
+| Uso | Dónde | Ejemplo |
+|-----|--------|---------|
+| **Panel FortiLink** | `dashboard_users` en RDS | `admin` / `FortiLink_Admin_2026!` |
+| **API FortiGate** | Usuario REST **Dream** | `FORTIGATE_API_KEY` en backend AWS `.env.local` |
+
+No mezclar: el JWT del dashboard no es el token del Forti.
+
+---
+
+## Backend AWS — variables mínimas (`.env.local` en EC2)
+
+```env
+FORTIGATE_HOST=fortidream.fortiddns.com:8443
+FORTIGATE_API_KEY=<token Dream>
+FORTIGATE_TOKEN_IN_QUERY=true
+FORTIGATE_VERIFY_SSL=false
+FORTIGATE_API_USER=Dream
+FORTILINK_BACKEND_PUBLIC_IP=34.231.132.86
+
+DB_HOST=<RDS endpoint>
+DB_PORT=3306
+DB_USER=admin
+DB_PASSWORD=<secret>
+DB_NAME=logs_seguridad
+
+SOC_SYSLOG_HOST=32.192.27.94
+SOC_BASELINE_ENABLE_WEB_FILTER=false
+FORTILINK_RADIUS_NAME=RDS_RADIUS
+FORTILINK_RADIUS_GROUP=FL_RADIUS_CP
+
+CORS_ALLOWED_ORIGINS=http://32.192.129.186:3000,http://34.231.132.86:8000
+```
+
+FortiGate **obligatorio** tras recrear AWS:
+
+1. RADIUS → `34.231.132.86:1812`
+2. Syslog → `32.192.27.94:514`
+3. Trusted Host API Dream → `34.231.132.86/32` — ver `deploy/aws-backup/FORTIGATE_TRUSTHOST_AWS.md`
+
+---
+
+## Pruebas desde tu PC (sin VMs)
+
+Desde la carpeta `FortiLink-Dash-Backend` (solo necesitas Python + red a Internet):
+
+```powershell
+$env:FORTILINK_API_BASE = "http://34.231.132.86:8000"
+$env:SOC_SMOKE_USER = "admin"
+$env:SOC_SMOKE_PASSWORD = "FortiLink_Admin_2026!"
+
+python scripts/run_aws_smoke.py
+```
+
+Qué valida el script:
+
+1. Backend `/` y `/api/fortigate/health`
+2. Login JWT en RDS vía AWS
+3. `/api/soc/baseline/compliance` y listado de bloqueos
+4. (Opcional) bloqueo IP de prueba RFC5737
+
+---
+
+## Despliegue SOC en AWS (parche rápido)
+
+Desde `deploy/aws-backup/` en PowerShell:
+
+```powershell
+.\deploy-soc-aws.ps1
+```
+
+Sube `app/soc/*`, `app/routers/soc.py`, `app/main.py` y reinicia `fortilink-backend`. Verifica OpenAPI con `soc/baseline`.
+
+## Despliegue completo de cambios de código a AWS
+
+1. Commit en Git (rama acordada, sin `.env.local` ni `.pem`).
+2. SSH al backend (`34.231.132.86`):
+   ```bash
+   cd /ruta/FortiLink-Dash-Backend   # donde vive fortilink-backend.service
+   git pull
+   pip install -r requirements.txt   # requests, colorama si faltan
+   sudo systemctl restart fortilink-backend
+   curl -s http://127.0.0.1:8000/openapi.json | grep soc/baseline
+   ```
+3. Confirmar `.env.local` en la EC2 (plantilla `.env.aws.example`).
+4. Desde tu PC: `python scripts/run_aws_smoke.py`
+
+Scripts Forti (cautivo/RADIUS) se ejecutan **en el backend EC2** con el mismo `.env.local` del servidor:
+
+```bash
+cd FortiLink-Dash-Backend
+python scripts/depurate_captive_portal_radius.py
+python scripts/fortigate_baseline.py --status
+```
+
+---
+
+## SOC baseline en AWS
+
+| Acción | Cómo |
+|--------|------|
+| Solo lectura compliance | `python scripts/fortigate_baseline.py --status` en EC2 |
+| API | `GET http://34.231.132.86:8000/api/soc/baseline/compliance` + JWT |
+| Bloqueo IP | `POST /api/soc/blocks/ips` (requiere FP0–FP4 en Forti) |
+
+---
+
+## Qué no usar mientras VMs estén off
+
+- `192.168.1.101` / `.109`–`.112` en `FORTIGATE_HOST` o `DB_HOST`
+- `deploy/local/*.sh` salvo referencia histórica (`deploy/local/README.md`)
+- `LAB_V2.md` como entorno de ejecución (solo documentación)
+
+---
+
+## Documentos relacionados
+
+- `deploy/aws-backup/PROMPT_RECREACION_MINIMO.md` — recrear stack
+- `deploy/aws-backup/CAPTIVE_RADIUS_MAP.md` — cautivo + RADIUS
+- `FortiLink-Dash-Backend/docs/SOC_BASELINE.md` — motor SOC
+- `PENDIENTES.md` — tareas abiertas

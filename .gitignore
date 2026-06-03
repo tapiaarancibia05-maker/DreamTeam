@@ -6,6 +6,10 @@ FortiLink-Dash-Frontend-upload.tar.gz
 _tmp_*.py
 _respaldos/
 
+# Baseline SOC (generados en runtime)
+FortiLink-Dash-Backend/baseline_reports/
+FortiLink-Dash-Backend/baseline_backups/
+
 # AWS lab secrets (cuenta estudiante)
 deploy/aws-backup/created/*.pem
 deploy/aws-backup/created/secrets.local.json

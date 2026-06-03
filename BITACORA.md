@@ -31,6 +31,18 @@ Formato mínimo por entrada:
 
 ---
 
+## Sesión 2026-06-01 — Operación solo AWS (VMs apagadas)
+
+| Cambio | Evidencia | Impacto | Estado |
+|--------|-----------|---------|--------|
+| Runbook AWS v3 | `AWS_V3_OPERACION.md`, `.env.aws.example`, `run_aws_smoke.py` | Pruebas reales sin lab local | aplicado |
+| Smoke AWS desde PC | Backend/Frontend/Forti health/login OK en `34.231.132.86` | Stack v3 operativo | validado |
+| Rutas `/api/soc/*` en EC2 | `deploy-soc-aws.ps1`; smoke AWS 7/7 PASS | SOC en produccion AWS v3 | validado |
+| Fix compliance WB1 KeyError | `_pct()` con web_blocking vacio | GET `/api/soc/baseline/compliance` HTTP 200 | validado |
+| Logging L1 syslogd2 → `32.192.27.94` | `--apply-policy L1` en EC2 | Compliance logging/overall **100%** | validado |
+
+---
+
 ## Sesión 2026-06-03 — AWS v3 (cuenta estudiante), portal cautivo y release 3.0
 
 | Cambio | Evidencia | Impacto | Estado |
