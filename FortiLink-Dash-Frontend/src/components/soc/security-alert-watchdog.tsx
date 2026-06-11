@@ -7,8 +7,13 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/contexts/auth-context';
 import { toast } from '@/hooks/use-toast';
-import { markEmergencyShown } from '@/lib/soc/alert-watch-storage';
-import { EmergencySiren } from '@/lib/soc/emergency-sound';
+import { getEmergencyShownIds, markEmergencyShown } from '@/lib/soc/alert-watch-storage';
+import {
+  EmergencySiren,
+  armEmergencyAudio,
+  initEmergencySirenChannel,
+  registerEmergencyAudioArm,
+} from '@/lib/soc/emergency-sound';
 import {
   enforceAlert,
   fetchAlerts,
@@ -56,12 +61,12 @@ export function SecurityAlertWatchdog() {
 
   const sirenRef = useRef<EmergencySiren | null>(null);
   const queueRef = useRef<SecurityAlert[]>([]);
-  const baselineDoneRef = useRef(false);
+  const baselineIdsRef = useRef<Set<number> | null>(null);
+  const soundSilencedForIdRef = useRef<number | null>(null);
 
   const [emergencyAlert, setEmergencyAlert] = useState<SecurityAlert | null>(null);
   const [responseAlert, setResponseAlert] = useState<SecurityAlert | null>(null);
   const [blocking, setBlocking] = useState(false);
-  const [soundBlocked, setSoundBlocked] = useState(false);
 
   const stopSound = useCallback(() => {
     sirenRef.current?.stop();
@@ -69,24 +74,21 @@ export function SecurityAlertWatchdog() {
   }, []);
 
   const startSound = useCallback(async () => {
-    if (soundBlocked) return;
     if (!sirenRef.current) {
       sirenRef.current = new EmergencySiren();
     }
-    const ok = await sirenRef.current.start();
-    if (!ok) setSoundBlocked(true);
-  }, [soundBlocked]);
+    await sirenRef.current.start();
+  }, []);
 
   const showNextFromQueue = useCallback(() => {
     const next = queueRef.current.shift();
     if (next) {
       setEmergencyAlert(next);
-      void startSound();
     } else {
       setEmergencyAlert(null);
       stopSound();
     }
-  }, [startSound, stopSound]);
+  }, [stopSound]);
 
   const triggerEmergency = useCallback(
     (alert: SecurityAlert) => {
@@ -97,31 +99,28 @@ export function SecurityAlertWatchdog() {
         return;
       }
       setEmergencyAlert(alert);
-      void startSound();
       if (document.hidden) {
         pushBrowserNotification(alert);
       }
     },
-    [emergencyAlert, responseAlert, startSound],
+    [emergencyAlert, responseAlert],
   );
 
   const poll = useCallback(async () => {
     if (!enabled) return;
     try {
       const { items } = await fetchAlerts('open');
-      if (!baselineDoneRef.current) {
-        items.forEach((a) => markEmergencyShown(a.id));
-        baselineDoneRef.current = true;
+
+      if (baselineIdsRef.current === null) {
+        baselineIdsRef.current = new Set(items.map((a) => a.id));
         return;
       }
-      const shown = new Set<number>();
-      try {
-        const raw = sessionStorage.getItem('fortilink_emergency_alert_ids');
-        (JSON.parse(raw || '[]') as number[]).forEach((id) => shown.add(id));
-      } catch {
-        /* ignore */
-      }
-      const fresh = items.filter((a) => !shown.has(a.id)).sort(sortByUrgency);
+
+      const silenced = getEmergencyShownIds();
+      const fresh = items
+        .filter((a) => !baselineIdsRef.current!.has(a.id) && !silenced.has(a.id))
+        .sort(sortByUrgency);
+
       if (fresh.length > 0) {
         markEmergencyShown(fresh[0].id);
         triggerEmergency(fresh[0]);
@@ -132,7 +131,39 @@ export function SecurityAlertWatchdog() {
   }, [enabled, triggerEmergency]);
 
   useEffect(() => {
+    if (!emergencyAlert) {
+      stopSound();
+      soundSilencedForIdRef.current = null;
+      return;
+    }
+    if (soundSilencedForIdRef.current === emergencyAlert.id) {
+      return;
+    }
+    let cancelled = false;
+    const run = async () => {
+      if (soundSilencedForIdRef.current === emergencyAlert.id) return;
+      await armEmergencyAudio();
+      if (cancelled || soundSilencedForIdRef.current === emergencyAlert.id) return;
+      await startSound();
+    };
+    void run();
+    const retry1 = window.setTimeout(() => void run(), 400);
+    const retry2 = window.setTimeout(() => void run(), 1200);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(retry1);
+      window.clearTimeout(retry2);
+    };
+  }, [emergencyAlert, startSound, stopSound]);
+
+  useEffect(() => {
     if (!enabled) return;
+    void initEmergencySirenChannel();
+    registerEmergencyAudioArm();
+    const keepAlive = window.setInterval(() => {
+      if (sirenRef.current?.isRunning()) return;
+      void armEmergencyAudio();
+    }, 8000);
     if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
       void Notification.requestPermission();
     }
@@ -140,6 +171,7 @@ export function SecurityAlertWatchdog() {
     const id = setInterval(() => void poll(), POLL_MS);
     return () => {
       clearInterval(id);
+      window.clearInterval(keepAlive);
       stopSound();
     };
   }, [enabled, poll, stopSound]);
@@ -147,16 +179,16 @@ export function SecurityAlertWatchdog() {
   const handleSilence = () => {
     stopSound();
     if (emergencyAlert) {
-      markEmergencyShown(emergencyAlert.id);
+      soundSilencedForIdRef.current = emergencyAlert.id;
     }
-    showNextFromQueue();
   };
 
   const handleAttend = () => {
-    stopSound();
     if (emergencyAlert) {
-      setResponseAlert(emergencyAlert);
+      const alert = emergencyAlert;
+      stopSound();
       setEmergencyAlert(null);
+      setResponseAlert(alert);
     }
   };
 

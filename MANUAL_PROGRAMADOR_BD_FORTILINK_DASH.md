@@ -802,7 +802,7 @@ Reglas MVP:
 
 - Poll cada 12 s (`fetchAlerts('open')`).
 - Primera carga: baseline (no popup por alertas históricas).
-- Popup emergencia + `EmergencySiren` (`lib/soc/emergency-sound.ts`).
+- Popup emergencia + `EmergencySiren` (`lib/soc/emergency-sound.ts`): bucle WAV muteado (`initEmergencySirenChannel`); unmute al alertar; **Silenciar** solo audio.
 - Notificación `Notification` API si pestaña en segundo plano.
 
 ---

@@ -147,7 +147,9 @@
 
 - `lib/auth/api.ts` — `apiFetch` con Bearer
 - `lib/soc/api.ts` — compliance, bloqueos, alertas, enforce
-- `security-alert-watchdog.tsx` — popup emergencia + sirena (poll 12 s, `soc:view`)
+- `security-alert-watchdog.tsx` — popup emergencia + sirena (poll 12 s, `soc:view`; Silenciar solo audio)
+- `emergency-sound.ts` — bucle WAV muteado / unmute al alertar
+- `seed_test_security_alert.py` — alerta de prueba §9 en EC2
 - `lib/fortigate/types.ts`, `lib/cisco/types.ts`
 
 ---
@@ -230,6 +232,7 @@
 | 2026-06-06 | SOC MAC/IP comentarios, fix FortiOS 6.2, FP4-LAN |
 | 2026-06-11 | Cisco AWS jump Forti; `lanClients` + `directLanClients`; dedup lan5; deploy AWS |
 | 2026-06-11 | Sprint 7 §9 alertas + `SecurityAlertWatchdog` popup/sirena |
+| 2026-06-11 | Sirena sincronizada popup; Silenciar solo audio; validado AWS |
 
 ---
 

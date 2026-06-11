@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { AuthProvider, useAuth } from '@/contexts/auth-context';
 import { toast } from '@/hooks/use-toast';
+import { armEmergencyAudio } from '@/lib/soc/emergency-sound';
 
 function LoginForm() {
   const { login } = useAuth();
@@ -20,6 +21,7 @@ function LoginForm() {
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    await armEmergencyAudio();
     setSubmitting(true);
     try {
       await login(username.trim(), password, nextPath);

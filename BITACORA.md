@@ -31,6 +31,20 @@ Formato mínimo por entrada:
 
 ---
 
+## Sesión 2026-06-11 — Sprint 7: sirena popup validada en AWS
+
+| Cambio | Evidencia | Impacto | Estado |
+|--------|-----------|---------|--------|
+| Canal audio muteado al cargar dashboard | `initEmergencySirenChannel()` en `SecurityAlertWatchdog`; `emergency-sound.ts` WAV bucle + `<audio loop muted>` | Sirena suena al mismo tiempo que el popup (sin botón extra) | validado |
+| **Silenciar** solo corta sonido | `soundSilencedForIdRef`; popup permanece hasta Atender | Operador lee la alerta sin presión sonora continua | validado |
+| **Atender y bloquear** corta sirena | `handleAttend` orden stop → response modal | Sin sirena en segundo diálogo | validado |
+| Script demo alertas | `seed_test_security_alert.py` en EC2 | Pruebas E2E popup (#15–#19) | validado |
+| Deploy frontend AWS | `deploy-frontend-aws.ps1` múltiples iteraciones | `32.192.129.186:3000` producción | validado |
+
+**Evolutivo:** reemplazar tono WAV generado por archivo de alarma personalizado (`public/` o URL).
+
+---
+
 ## Sesión 2026-06-11 — Sprint 7: alertas §9 (MVP)
 
 | Cambio | Evidencia | Impacto | Estado |

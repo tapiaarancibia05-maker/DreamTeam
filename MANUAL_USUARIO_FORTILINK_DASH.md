@@ -242,11 +242,11 @@ Con permiso **Acciones SOC** puede:
 
 El submenú SOC muestra un badge si hay alertas abiertas de severidad alta o crítica.
 
-**Popup de emergencia (monitor 24/7):** con el panel abierto en cualquier pantalla del dashboard, las **nuevas** alertas abiertas disparan un aviso a pantalla completa con **sirena** (hasta que el operador actúe). El navegador puede pedir permiso de notificaciones si la pestaña está en segundo plano.
+**Popup de emergencia (monitor 24/7):** con el panel abierto en cualquier pantalla del dashboard, las **nuevas** alertas abiertas disparan un aviso a pantalla completa con **sirena** al mismo tiempo (bucle de alarma; el canal de audio se prepara al cargar el dashboard). El navegador puede pedir permiso de notificaciones si la pestaña está en segundo plano. *Evolutivo:* sustituir el tono actual por un archivo de alarma personalizado.
 
 | Botón | Acción |
 |-------|--------|
-| **Silenciar** | Detiene la sirena y cierra el popup; la alerta sigue en SOC → Alertas |
+| **Silenciar** | Detiene solo la sirena; el popup permanece hasta **Atender y bloquear** o cerrar desde el diálogo de respuesta |
 | **Atender y bloquear** | Detiene la sirena y abre el panel de respuesta con opción de bloquear usuario/IP atacante |
 
 La revisión periódica es cada ~12 segundos mientras haya sesión activa con permiso Ver SOC.

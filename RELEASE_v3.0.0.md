@@ -14,7 +14,7 @@
 - Automatización Eval 3: `automation/ansible`, `automation/pyats` (Cisco 2960 lan5).
 - Panel Cisco + Data Center en frontend AWS; salto Forti SSH → Telnet switch (2026-06-11).
 - `directLanClients` en FortiGate (deduplicación lan5 vs PCs del 2960).
-- **Sprint 7 (post-release):** alertas §9 (V2/V5), `/dashboard/soc/alerts`, popup emergencia + sirena (`SecurityAlertWatchdog`).
+- **Sprint 7 (post-release):** alertas §9 (V2/V5), `/dashboard/soc/alerts`, popup + sirena sincronizados (`SecurityAlertWatchdog`, `emergency-sound.ts` bucle muteado; validado AWS). **Silenciar** solo corta audio. Evolutivo: tono personalizado.
 
 ## URLs operativas
 

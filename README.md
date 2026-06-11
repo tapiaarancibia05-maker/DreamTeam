@@ -179,4 +179,4 @@ Para detener: `docker compose down`
 - `GET /api/soc/alerts` — alertas violación seguridad
 - `POST /api/soc/alerts/evaluate` — evaluar reglas V2/V5
 
-**Producción AWS v3 (2026-06-11):** panel Cisco, clientes LAN, **alertas §9** con popup de emergencia 24/7 en http://32.192.129.186:3000
+**Producción AWS v3 (2026-06-11):** panel Cisco, clientes LAN, **alertas §9** con popup + sirena sincronizados 24/7 (Silenciar solo audio) en http://32.192.129.186:3000

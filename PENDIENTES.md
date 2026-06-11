@@ -27,7 +27,7 @@
 | 13 | 🟡 Media | Sprint 3 · §4 / §9 | Reglas automáticas mal uso (V1, V3, V4, V6; parcial V2 en Sprint 7) |
 | ~~14~~ | ~~🔴 Alta~~ | **Sprint 7 · §9** | ~~MVP alertas V2+V5~~ ✅ 2026-06-11 (timer E2E AWS pendiente) |
 
-**Hecho recientemente:** **Sprint 7** — alertas §9 MVP + popup emergencia/sirena 24/7. Antes: Cisco AWS, `directLanClients` (2026-06-11).
+**Hecho recientemente:** **Sprint 7** — popup + sirena sincronizados en AWS; Silenciar solo corta audio; `seed_test_security_alert.py`. Antes: timer systemd, E2E docs (2026-06-11).
 
 **Sprints cerrados:** Sprint 1–3 (núcleo), Sprint 7 (§9 MVP), tag v3.0.0, Cisco panel AWS.
 
@@ -118,6 +118,7 @@
 | 🟡 | [ ] | Reglas **V1, V3, V4, V6** (URL bloqueada, RADIUS fallidos, horario, MAC nueva) |
 | 🟡 | [ ] | Confirmar syslog incluye eventos para V1/V3 |
 | 🟢 | [x] | Actualizar `MANUAL_USUARIO_FORTILINK_DASH.md` §7.3 alertas |
+| 🟢 | [ ] | **Evolutivo:** reemplazar sirena WAV sintética por archivo de alarma personalizado |
 
 ---
 
@@ -141,7 +142,7 @@ Sin pendientes. `route-permissions.ts`, landing por permisos, middleware, `docs/
 | 3 | §4 | Bloqueo IP/URL/MAC, enforce, auditoría, analytics |
 | — | §7 | Tag v3.0.0, release notes |
 | — | §8 | Repo Ansible/pyATS, panel Cisco AWS, informe borrador GitHub |
-| 7 | §9 | MVP alertas V2+V5, API, UI alerts, popup emergencia (2026-06-11) |
+| 7 | §9 | MVP alertas V2+V5, API, UI alerts, popup+sirena validado AWS (2026-06-11) |
 
 ---
 
@@ -182,6 +183,7 @@ Sin pendientes. `route-permissions.ts`, landing por permisos, middleware, `docs/
 
 | Fecha | Notas |
 |-------|--------|
+| 2026-06-11 | Sirena popup validada AWS; Silenciar solo audio; seed_test_security_alert.py. |
 | 2026-06-11 | **Sprint 7** §9 alertas MVP + popup emergencia; sync informes. |
 | 2026-06-11 | Reorden pendientes 🟢→🔴 por sprint; Cisco panel AWS; informes v1.3–v1.4. |
 | 2026-06-11 | Cisco panel AWS online (jump Forti); `lanClients` + `directLanClients`; dedup lan5. |

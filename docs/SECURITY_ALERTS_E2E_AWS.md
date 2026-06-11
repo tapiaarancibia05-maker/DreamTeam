@@ -57,7 +57,10 @@ Restaurar umbrales de producción tras la prueba (ver `.env.aws.example`).
 3. Dejar abierto cualquier `/dashboard/*` (no hace falta estar en Alertas).
 4. Generar alerta **nueva** (botón **Evaluar reglas** en SOC → Alertas, o timer/job).
 5. **Esperado:** popup rojo pantalla completa + sirena (si hay audio).
-6. **Silenciar:** para sirena; alerta sigue en `/dashboard/soc/alerts`.
+6. **Silenciar:** solo corta sirena; popup rojo permanece.
+7. **Atender y bloquear:** corta sirena; abre diálogo de respuesta.
+
+**Demo rápida en EC2:** `python3 scripts/seed_test_security_alert.py` (alerta `[PRUEBA E2E]`).
 7. **Atender y bloquear:** segundo diálogo; bloqueo usuario (V2) vía SOC.
 
 > El watchdog ignora alertas ya abiertas en el primer poll tras login (baseline). Para ver popup, la alerta debe crearse **después** de iniciar sesión.

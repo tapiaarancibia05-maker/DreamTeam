@@ -224,7 +224,7 @@ Scripts EC2:
 | Ruta / recurso | Notas |
 |----------------|--------|
 | http://32.192.129.186:3000/dashboard/soc/alerts | Lista, filtros, evaluar reglas, bloquear |
-| Cualquier `/dashboard/*` | `SecurityAlertWatchdog`: popup + sirena ante alerta **nueva** (`soc:view`) |
+| Cualquier `/dashboard/*` | `SecurityAlertWatchdog`: popup + sirena sincronizados; **Silenciar** solo corta audio |
 | `migrate_security_alerts.py` | Ejecutar una vez en EC2 backend tras deploy |
 | `evaluate_security_alerts.py` | Job manual; reglas **V2**, **V5** |
 | `fortilink-security-alerts.timer` | Evaluación automática cada **10 min** (`setup-security-alerts-timer.sh`) |

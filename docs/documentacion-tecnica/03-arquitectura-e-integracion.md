@@ -119,7 +119,7 @@ flowchart TB
 1. Frontend → `/api/soc/baseline/compliance`, `/api/soc/blocks/*` o `/api/soc/alerts/*`.
 2. Backend usa token API usuario **Dream** hacia FortiGate (bloqueos/compliance).
 3. **Alertas §9:** evaluador `alert_evaluator.py` (reglas V2 tráfico, V5 compliance) → tabla RDS `security_alerts`.
-4. **`SecurityAlertWatchdog`** (layout dashboard): poll cada 12 s; popup emergencia + sirena Web Audio + notificación navegador; flujo Silenciar / Atender y bloquear.
+4. **`SecurityAlertWatchdog`** (layout dashboard): poll cada 12 s; popup + sirena sincronizados (`emergency-sound.ts` bucle muteado); **Silenciar** solo audio; **Atender y bloquear** → respuesta/enforce.
 5. Bloqueos SOC crean/modifican objetos en Forti (`SOC_BLOCKLIST`); alertas persisten en RDS.
 
 ### 3.3.6 Red física lan5 + switch Cisco

@@ -167,7 +167,7 @@ Listado exacto y versiones: archivos en cada subproyecto del repositorio.
 | `automation/ansible/` — `ios_facts.yml`, inventario `cisco_lan5` | En repo; ejecución desde PC campus |
 | `automation/pyats/` | En repo |
 | Panel `/dashboard/cisco` desde AWS | **Operativo** (salto SSH Forti + Telnet switch) |
-| Alertas §9 + popup emergencia | **Operativo** (Sprint 7; poll 12 s, sirena Web Audio) |
+| Alertas §9 + popup emergencia | **Operativo** (Sprint 7; poll 12 s, sirena WAV bucle muteado/unmute; validado AWS) |
 | NETCONF en IOS 12.2 | No viable; documentado en `docs/EVALUACION3_AUTOMATION.md` |
 
 Backend AWS alcanza el 2960 vía `CISCO_TRANSPORT=forti_ssh` (`docs/CISCO_AWS_FORTI_JUMP.md`).

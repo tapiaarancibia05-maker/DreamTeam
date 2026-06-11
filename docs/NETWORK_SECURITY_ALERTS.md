@@ -55,10 +55,12 @@ Componente global en `dashboard/layout.tsx` — activo con permiso `soc:view`.
 |---------|----------------|
 | Detección | Poll `GET /api/soc/alerts?status=open` cada **12 s**; solo alertas **nuevas** tras login |
 | Aviso visual | Overlay rojo a pantalla completa, animación pulsante |
-| Sonido | Sirena Web Audio (`emergency-sound.ts`) hasta acción del operador |
+| Sonido | Bucle WAV en `<audio loop>` (`emergency-sound.ts`): canal **muteado** al cargar dashboard; **unmute** al mostrar popup; reintentos 400 ms / 1200 ms |
 | Pestaña oculta | Notificación nativa del navegador (si el usuario concede permiso) |
-| **Silenciar** | Detiene sirena; alerta permanece en pestaña Alertas |
-| **Atender y bloquear** | Segundo popup con bloqueo usuario/IP vía `POST /alerts/{id}/enforce` |
+| **Silenciar** | Solo detiene la sirena; **el popup rojo permanece** hasta Atender |
+| **Atender y bloquear** | Corta sirena; segundo popup con bloqueo usuario/IP vía `POST /alerts/{id}/enforce` |
+| Demo / prueba | `scripts/seed_test_security_alert.py` en EC2 backend |
+| Evolutivo | Reemplazar WAV sintético por archivo de alarma personalizado |
 
 ## Permisos
 
@@ -79,4 +81,4 @@ Componente global en `dashboard/layout.tsx` — activo con permiso `soc:view`.
 
 Variables opcionales en backend: `ALERT_TRAFFIC_BYTES_THRESHOLD`, `ALERT_TRAFFIC_WINDOW_MINUTES`, `ALERT_COMPLIANCE_MIN_PCT`, `ALERT_DEDUP_MINUTES`.
 
-Pendiente evolutivo: V1, V3, V4, V6 y timer systemd — ver `PENDIENTES.md` §9.
+Pendiente evolutivo: V1, V3, V4, V6, tono de alarma personalizado — ver `PENDIENTES.md` §9.

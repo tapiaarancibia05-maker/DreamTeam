@@ -49,7 +49,7 @@ npm run start
 | `/dashboard/datacenter` | Topología ISP → Forti → Cisco |
 | `/dashboard/analytics` | Gráficos de tráfico |
 | `/dashboard/soc/*` | Compliance, bloqueos y alertas §9 |
-| (layout dashboard) | `SecurityAlertWatchdog` — popup emergencia + sirena ante alertas nuevas |
+| (layout dashboard) | `SecurityAlertWatchdog` — popup + sirena sincronizados; Silenciar solo audio (`emergency-sound.ts`) |
 
 ## Despliegue en servidor
 

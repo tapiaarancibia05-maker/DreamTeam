@@ -28,4 +28,4 @@ Los documentos viven en **GitHub** dentro de esta carpeta; es la práctica recom
 
 La versión para evaluación puede exportarse desde estos Markdown (PDF/Word) o entregarse como enlace al repositorio en la rama acordada (`lab-v2`).
 
-**Última actualización:** 2026-06-11 (Sprint 7: alertas §9 + popup emergencia 24/7 en dashboard)
+**Última actualización:** 2026-06-11 (Sprint 7: alertas §9 + popup/sirena sincronizados; validado AWS)

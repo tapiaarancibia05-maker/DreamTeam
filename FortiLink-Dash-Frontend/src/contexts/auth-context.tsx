@@ -20,6 +20,7 @@ import {
   persistAuth,
 } from '@/lib/auth/storage';
 import type { DashboardRole, DashboardUser } from '@/lib/auth/types';
+import { armEmergencyAudio } from '@/lib/soc/emergency-sound';
 
 type AuthContextValue = {
   user: DashboardUser | null;
@@ -113,6 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       persistAuth(body.accessToken, body.user);
       setToken(body.accessToken);
       setUser(body.user);
+      await armEmergencyAudio();
       const home = homeRouteForUser(body.user);
       const target =
         redirectTo && canAccessPath(body.user, redirectTo) ? redirectTo : home;
