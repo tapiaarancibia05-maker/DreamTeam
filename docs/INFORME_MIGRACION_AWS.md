@@ -179,7 +179,8 @@ Tras el corte a AWS v3, el producto siguió evolucionando en la misma cuenta sin
 |-------|------|
 | 2026-06-03 | SOC, RBAC, cautivo RADIUS depurado |
 | 2026-06-06 | Bloqueos MAC FortiOS 6.2, comentarios SOC |
-| 2026-06-11 | Panel Cisco online desde EC2 (jump SSH Forti); `lanClients` + `directLanClients`; deploy `deploy-soc-aws.ps1` + `deploy-frontend-aws.ps1` |
+| 2026-06-11 | Panel Cisco online desde EC2 (jump SSH Forti); `lanClients` + `directLanClients`; deploy AWS |
+| 2026-06-11 | **Sprint 7** §9: `security_alerts`, evaluador V2/V5, UI alertas, popup emergencia 24/7 con sirena |
 
 Las IPs públicas del mapa §7 se mantienen; ver `BITACORA.md` sesión 2026-06-11.
 

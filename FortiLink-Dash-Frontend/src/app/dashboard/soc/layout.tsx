@@ -15,8 +15,8 @@ export default function SocLayout({ children }: { children: React.ReactNode }) {
           <div>
             <h1 className="text-2xl font-bold tracking-tight md:text-3xl">SOC</h1>
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-              Cumplimiento del baseline FortiGate y bloqueos dinámicos (IP, URL) contra el dispositivo en
-              producción.
+              Cumplimiento del baseline FortiGate, bloqueos dinámicos (IP, URL, MAC) y alertas automáticas de
+              violación de seguridad.
             </p>
           </div>
         </header>

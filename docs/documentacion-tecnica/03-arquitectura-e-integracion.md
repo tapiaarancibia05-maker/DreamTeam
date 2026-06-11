@@ -114,12 +114,13 @@ flowchart TB
 4. Inserts en **`traffic_sessions`**; cursor en **`ingest_cursor`**.
 5. Frontend consume `/api/analytics/*` (solo lectura agregada).
 
-### 3.3.5 SOC (bloqueos y compliance)
+### 3.3.5 SOC (bloqueos, compliance y alertas)
 
-1. Frontend → `/api/soc/baseline/compliance` o `/api/soc/blocks/*`.
-2. Backend usa token API usuario **Dream** hacia FortiGate.
-3. Crea/modifica address, grupos, políticas en el Forti (grupo `SOC_BLOCKLIST`).
-4. **No** requiere tablas nuevas en RDS para operar.
+1. Frontend → `/api/soc/baseline/compliance`, `/api/soc/blocks/*` o `/api/soc/alerts/*`.
+2. Backend usa token API usuario **Dream** hacia FortiGate (bloqueos/compliance).
+3. **Alertas §9:** evaluador `alert_evaluator.py` (reglas V2 tráfico, V5 compliance) → tabla RDS `security_alerts`.
+4. **`SecurityAlertWatchdog`** (layout dashboard): poll cada 12 s; popup emergencia + sirena Web Audio + notificación navegador; flujo Silenciar / Atender y bloquear.
+5. Bloqueos SOC crean/modifican objetos en Forti (`SOC_BLOCKLIST`); alertas persisten en RDS.
 
 ### 3.3.6 Red física lan5 + switch Cisco
 
@@ -156,7 +157,8 @@ erDiagram
 |---------|-----------|-------------|
 | `dashboard_users` | Operadores del panel | Desacoplado de `users` |
 | `users` | Cautivo Wi‑Fi/LAN | RADIUS + opcional correlación analytics |
-| `traffic_sessions` | Eventos de tráfico | Syslog Forti → script |
+| `traffic_sessions` | Eventos de tráfico | Syslog Forti → script; fuente regla alerta V2 |
+| `security_alerts` | Violaciones detectadas | Evaluador + UI SOC |
 | FortiGate config | Políticas, interfaces, bloqueos SOC | API REST |
 
 ---
@@ -193,7 +195,7 @@ erDiagram
 | Cisco UI | `/api/cisco/*` | Switch (tiempo real vía jump) |
 | Usuarios red | `/api/users` | RDS `users` |
 | Analytics | `/api/analytics/*` | RDS `traffic_sessions` |
-| SOC | `/api/soc/*` | Forti CMDB |
+| SOC | `/api/soc/*` | Forti CMDB + RDS `security_alerts` |
 
 OpenAPI completo: `http://34.231.132.86:8000/docs` (con backend en marcha).
 
@@ -204,7 +206,7 @@ OpenAPI completo: `http://34.231.132.86:8000/docs` (con backend en marcha).
 | Mejora | Impacto arquitectónico |
 |--------|------------------------|
 | `automation/` campus | Ansible/pyATS; informe Eval 3 con capturas |
-| §9 Alertas seguridad | API + UI + evaluador sobre syslog/RADIUS |
+| §9 evolutivo | Timer systemd, reglas V1/V3/V4/V6, WebSocket opcional |
 | CI/CD | Pipeline Git → deploy automático EC2 |
 | `is_active` usuarios red | Filtro en `radcheck`/RADIUS |
 

@@ -21,10 +21,11 @@ Los documentos viven en **GitHub** dentro de esta carpeta; es la práctica recom
 | [`EVALUACION3_AUTOMATION.md`](../EVALUACION3_AUTOMATION.md) | Ansible, pyATS, plan NETCONF (lan5) |
 | [`COMPILACION_PROYECTO_FORTILINK_DASH.md`](../COMPILACION_PROYECTO_FORTILINK_DASH.md) | Inventario consolidado código y APIs |
 | [`CISCO_AWS_FORTI_JUMP.md`](../CISCO_AWS_FORTI_JUMP.md) | Salto EC2→Forti→Cisco |
+| [`NETWORK_SECURITY_ALERTS.md`](../NETWORK_SECURITY_ALERTS.md) | Alertas §9, reglas V2/V5, popup emergencia |
 | [`automation/README.md`](../../automation/README.md) | Cómo ejecutar playbooks en campus |
 
 ## Entrega del informe
 
 La versión para evaluación puede exportarse desde estos Markdown (PDF/Word) o entregarse como enlace al repositorio en la rama acordada (`lab-v2`).
 
-**Última actualización:** 2026-06-11 (paneles Cisco/Forti clientes LAN en producción AWS)
+**Última actualización:** 2026-06-11 (Sprint 7: alertas §9 + popup emergencia 24/7 en dashboard)

@@ -48,7 +48,8 @@ npm run start
 | `/dashboard/cisco` | Switch Catalyst + detalle clientes LAN (`lanClients`) |
 | `/dashboard/datacenter` | Topología ISP → Forti → Cisco |
 | `/dashboard/analytics` | Gráficos de tráfico |
-| `/dashboard/soc/*` | Compliance y bloqueos |
+| `/dashboard/soc/*` | Compliance, bloqueos y alertas §9 |
+| (layout dashboard) | `SecurityAlertWatchdog` — popup emergencia + sirena ante alertas nuevas |
 
 ## Despliegue en servidor
 

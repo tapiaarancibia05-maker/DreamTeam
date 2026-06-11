@@ -31,6 +31,23 @@ Formato mínimo por entrada:
 
 ---
 
+## Sesión 2026-06-11 — Sprint 7: alertas §9 (MVP)
+
+| Cambio | Evidencia | Impacto | Estado |
+|--------|-----------|---------|--------|
+| Tabla `security_alerts` | `migrate_security_alerts.py` | Persistencia alertas en RDS | aplicado |
+| Evaluador V2 + V5 | `alert_evaluator.py`, `evaluate_security_alerts.py` | Pico tráfico y regresión compliance | aplicado |
+| API SOC alertas | `GET/PATCH/POST /api/soc/alerts/*` | Panel + enforce usuario/IP | aplicado |
+| UI `/dashboard/soc/alerts` | `alerts-panel.tsx`, badge en `soc-subnav` | Operador SOC ve y actúa alertas | aplicado |
+
+**Pendiente Sprint 7:** timer systemd en EC2, prueba E2E AWS, reglas V1/V3/V4/V6.
+
+- **Cambio:** `SecurityAlertWatchdog` — popup emergencia + sirena Web Audio, notificación navegador, flujo Silenciar / Atender y bloquear.
+- **Evidencia:** build OK; deploy frontend AWS; informes sincronizados (PROMPT_MAESTRO, COMPILACION, Partes I–III, manuales v1.3/v1.4).
+- **Estado:** validado.
+
+---
+
 ## Sesión 2026-06-11 — Cisco AWS vía Forti, paneles clientes LAN, deduplicación
 
 | Cambio | Evidencia | Impacto | Estado |
@@ -51,7 +68,7 @@ Formato mínimo por entrada:
 
 **Archivos tocados:** `cisco_*.py`, `forti_lan_clients.py`, `routers/cisco.py`, `routers/fortigate.py`, `cisco-dashboard-content.tsx`, `dashboard-content.tsx`, `lib/cisco/types.ts`, `lib/fortigate/types.ts`, `deploy-soc-aws.ps1`, `docs/CISCO_AWS_FORTI_JUMP.md`, `PROMPT_MAESTRO`, `PENDIENTES.md`.
 
-- **Cambio (docs):** Sincronización de informes y manuales del proyecto (v1.3 usuario, v1.2 programador, Partes I–III, `COMPILACION`, `INFORME_MIGRACION_AWS`, `RELEASE_v3.0.0`, `EVALUACION3`, READMEs).
+- **Cambio (docs):** Sincronización de informes y manuales del proyecto (usuario v1.3 en esta sesión; programador v1.2; Partes I–III, `COMPILACION`, `INFORME_MIGRACION_AWS`, `RELEASE_v3.0.0`, `EVALUACION3`, READMEs). Superseded por sync Sprint 7 → usuario v1.4, programador v1.3.
 - **Evidencia:** Actualización en espejo con estado producción AWS 2026-06-11.
 - **Impacto:** Entrega académica e onboarding alineados al código desplegado.
 - **Estado:** aplicado.

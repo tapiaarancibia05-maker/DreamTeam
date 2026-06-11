@@ -37,6 +37,10 @@ Reglas evaluadas de más específica a más general (`ROUTE_ACCESS_RULES`).
 5. SOC — `soc:view`
 6. Configuración (submenú): Usuarios Dashboard / Usuarios de red — según `NAV_CONFIG_ITEMS`
 
+**SOC subnav** (`soc-subnav.tsx`): Cumplimiento · Bloqueos · **Alertas** (badge `openHigh`).
+
+**Monitor global:** `SecurityAlertWatchdog` en `dashboard/layout.tsx` — requiere `soc:view`; independiente de la ruta activa.
+
 ## Capas de protección
 
 | Capa | Archivo | Comportamiento |

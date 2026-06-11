@@ -3,7 +3,7 @@
 > **Versión:** 2026-06-11  
 > **Stack:** FastAPI + Next.js 15 + MariaDB/RDS + FortiGate API + FreeRADIUS + syslog  
 > **Entorno activo:** AWS v3 (`AWS_V3_OPERACION.md`)  
-> **Compilación verificada:** backend 53 rutas FastAPI OK; frontend `next build` 16 páginas OK.
+> **Compilación verificada:** backend FastAPI + rutas SOC alertas; frontend `next build` **17** páginas OK.
 
 ---
 
@@ -24,7 +24,7 @@
 | Detalle clientes LAN Forti (`directLanClients`) | Implementado — dedup lan5 vs Cisco |
 | Topología Data Center | Implementado |
 | Automatización Eval 3 (Ansible, pyATS, scripts) | Implementado en repo |
-| Alertas automáticas violación seguridad | Diseño §9 (pendiente código) |
+| Alertas §9 (V2/V5) + popup emergencia 24/7 | Implementado Sprint 7 (AWS) |
 
 ---
 
@@ -85,6 +85,8 @@
 - `POST/DELETE` bloqueos IP, MAC, URL
 - `POST /blocks/enforce` — bloqueo unificado (ip/mac/url/user)
 - `POST /blocks/ports`
+- `GET /alerts`, `GET /alerts/summary`, `POST /alerts/evaluate`
+- `PATCH /alerts/{id}`, `POST /alerts/{id}/enforce`
 
 #### Cisco — `/api/cisco`
 - `GET /health`, `/device`, `/interfaces`
@@ -101,6 +103,7 @@
 | `forti_lan_clients.py` | `directLanClients` sin duplicar PCs del 2960 |
 | `app/soc/fortigate_baseline_core.py` | Motor baseline v3 (~3200 líneas): compliance, bloqueos |
 | `app/soc/block_registry.py` | Orquestación Forti + RDS + usuario cautivo |
+| `app/security_alerts_store.py`, `app/soc/alert_evaluator.py` | Alertas §9 (V2, V5) |
 
 ### 3.4 Scripts operativos (91 en `scripts/`)
 
@@ -112,13 +115,14 @@
 | SOC | `fortigate_baseline.py`, `smoke_soc_blocks.py`, `migrate_blocked_devices.py` |
 | Forti admin | `restore_forti_admin_access.py`, `enable_aws_ssh_for_cisco_jump.py` |
 | Cisco | `test_cisco_forti_jump.py`, `diagnose_cisco_forti_path.py`, `probe_cisco_enriched.py`, `probe_forti_direct_clients.py` |
+| Alertas §9 | `migrate_security_alerts.py`, `evaluate_security_alerts.py` |
 | AWS tests | `run_aws_smoke.py`, `run_aws_full_test.py` |
 
 ---
 
 ## 4. Frontend (`FortiLink-Dash-Frontend`)
 
-### 4.1 Rutas (16 páginas estáticas)
+### 4.1 Rutas (17 páginas estáticas)
 
 | Ruta | Función |
 |------|---------|
@@ -127,6 +131,7 @@
 | `/dashboard/analytics` | KPIs, gráficos, ranking sitios, bloqueo abuso |
 | `/dashboard/soc/compliance` | Cumplimiento baseline |
 | `/dashboard/soc/blocks` | Bloqueos IP/MAC/URL + auditoría |
+| `/dashboard/soc/alerts` | Alertas violación seguridad + historial |
 | `/dashboard/cisco` | Switch Catalyst 2960 |
 | `/dashboard/datacenter` | Topología ISP→Forti→Cisco |
 | `/dashboard/configuracion/usuarios-dashboard` | CRUD panel + permisos |
@@ -141,7 +146,8 @@
 ### 4.3 Clientes API
 
 - `lib/auth/api.ts` — `apiFetch` con Bearer
-- `lib/soc/api.ts` — compliance, bloqueos, enforce
+- `lib/soc/api.ts` — compliance, bloqueos, alertas, enforce
+- `security-alert-watchdog.tsx` — popup emergencia + sirena (poll 12 s, `soc:view`)
 - `lib/fortigate/types.ts`, `lib/cisco/types.ts`
 
 ---
@@ -155,6 +161,7 @@
 | `traffic_sessions` | Analytics (ingesta syslog) |
 | `ingest_cursor` | Cursor ingesta incremental |
 | `blocked_devices` | Auditoría bloqueos SOC |
+| `security_alerts` | Alertas violación seguridad §9 |
 | `security_events` | Legado (no usar para analytics nuevos) |
 | Tablas FreeRADIUS | `radcheck`, `radreply`, etc. |
 
@@ -222,6 +229,7 @@
 | 2026-06-04 | Data Center, Cisco AWS, recovery Forti GUI |
 | 2026-06-06 | SOC MAC/IP comentarios, fix FortiOS 6.2, FP4-LAN |
 | 2026-06-11 | Cisco AWS jump Forti; `lanClients` + `directLanClients`; dedup lan5; deploy AWS |
+| 2026-06-11 | Sprint 7 §9 alertas + `SecurityAlertWatchdog` popup/sirena |
 
 ---
 
@@ -231,7 +239,7 @@ Ver `PENDIENTES.md` completo. Resumen:
 
 | Prioridad | Tarea |
 |-----------|-------|
-| Alta | §9 Alertas violación seguridad de red (API + UI + job evaluador) |
+| Media | §9 evolutivo: timer systemd, reglas V1/V3/V4/V6, prueba E2E documentada |
 | Media | Reglas automáticas mal uso (umbrales RADIUS, bandwidth) |
 | Media | Prueba física portal cautivo 5 LANs |
 | Baja | Informe técnico PDF final |
@@ -242,7 +250,8 @@ Ver `PENDIENTES.md` completo. Resumen:
 
 | Documento | Contenido |
 |-----------|-----------|
-| `MANUAL_USUARIO_FORTILINK_DASH.md` v1.3 | Manual operador |
+| `MANUAL_USUARIO_FORTILINK_DASH.md` v1.4 | Manual operador (§7.3 alertas + popup) |
+| `docs/NETWORK_SECURITY_ALERTS.md` | Diseño e implementación alertas §9 |
 | `docs/CISCO_AWS_FORTI_JUMP.md` | Salto EC2→Forti→Cisco |
 | `MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md` | BD, APIs, ingest |
 | `AWS_V3_OPERACION.md` | Operación nube |

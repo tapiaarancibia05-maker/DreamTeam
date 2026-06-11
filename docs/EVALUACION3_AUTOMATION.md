@@ -16,6 +16,7 @@
 |-------|-------------|
 | **FortiGate** `/dashboard` | Switch downstream en **lan5** (`directLanClients`) |
 | **Cisco** `/dashboard/cisco` | Puertos + PCs en Fa* (`lanClients`) — **online desde AWS** (2026-06-11) |
+| **SOC alertas** `/dashboard/soc/alerts` | Reglas V2/V5, reconocer/bloquear; popup emergencia 24/7 en layout dashboard (Sprint 7) |
 
 ## Entregables en repo
 

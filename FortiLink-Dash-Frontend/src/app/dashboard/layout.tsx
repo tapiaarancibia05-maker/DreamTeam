@@ -30,6 +30,7 @@ import {
   type NavItemDef,
 } from "@/lib/auth/route-permissions";
 import { ROLE_LABELS } from "@/lib/auth/permissions";
+import { SecurityAlertWatchdog } from "@/components/soc/security-alert-watchdog";
 
 type Props = {
   children: React.ReactNode;
@@ -200,6 +201,7 @@ function DashboardShell({ children }: Props) {
         )}
       </aside>
       <main className="flex-1 min-w-0">{children}</main>
+      <SecurityAlertWatchdog />
     </div>
   );
 }

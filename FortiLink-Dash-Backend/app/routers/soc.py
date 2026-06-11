@@ -11,6 +11,8 @@ from pydantic import BaseModel, Field
 
 from app.auth import require_any_permission
 from app.config import get_fortigate_config, load_env
+from app.security_alerts_store import get_alert, list_alerts, summary_counts, update_alert_status
+from app.soc.alert_evaluator import run_all_evaluators
 from app.soc.block_registry import apply_block, apply_release, audit_list, normalize_mac
 from app.soc.bootstrap import ensure_installed
 from app.soc.fortilink_baseline_env import normalize_fortigate_host
@@ -58,6 +60,11 @@ class BlockPortBody(BaseModel):
     protocol: Literal["tcp", "udp", "both"] = "tcp"
     direction: Literal["inbound", "outbound", "both"] = "inbound"
     description: str = Field("", max_length=255)
+
+
+class AlertPatchBody(BaseModel):
+    status: Literal["acked", "resolved"]
+    note: str = Field("", max_length=512)
 
 
 def _validate_ipv4(ip: str) -> str:
@@ -278,4 +285,100 @@ def block_port(body: BlockPortBody, _user: Annotated[dict, Depends(_action)]) ->
             direction=body.direction,
             description=body.description.strip(),
         )
+    )
+
+
+def _alerts_store_error(exc: Exception) -> HTTPException:
+    return HTTPException(status_code=503, detail=str(exc))
+
+
+@router.get("/alerts/summary")
+def alerts_summary(_user: Annotated[dict, Depends(_view)]) -> dict[str, Any]:
+    try:
+        counts = summary_counts()
+    except RuntimeError as exc:
+        raise _alerts_store_error(exc) from exc
+    return {"success": True, **counts}
+
+
+@router.get("/alerts")
+def alerts_list(
+    status: Literal["open", "acked", "resolved"] | None = None,
+    severity: Literal["low", "medium", "high", "critical"] | None = None,
+    limit: int = Query(default=100, ge=1, le=500),
+    _user: Annotated[dict, Depends(_view)] = ...,
+) -> dict[str, Any]:
+    try:
+        items = list_alerts(status=status, severity=severity, limit=limit)
+    except RuntimeError as exc:
+        raise _alerts_store_error(exc) from exc
+    return {"success": True, "items": items, "count": len(items)}
+
+
+@router.post("/alerts/evaluate")
+def alerts_evaluate(user: Annotated[dict, Depends(_action)]) -> dict[str, Any]:
+    """Dispara evaluación manual de reglas (mismo job que evaluate_security_alerts.py)."""
+    _ = user
+    return run_all_evaluators()
+
+
+@router.patch("/alerts/{alert_id}")
+def alerts_patch(
+    alert_id: int,
+    body: AlertPatchBody,
+    user: Annotated[dict, Depends(_action)],
+) -> dict[str, Any]:
+    try:
+        ok = update_alert_status(
+            alert_id,
+            status=body.status,
+            note=body.note.strip(),
+            actor=_actor(user),
+        )
+    except RuntimeError as exc:
+        raise _alerts_store_error(exc) from exc
+    if not ok:
+        raise HTTPException(status_code=404, detail="Alerta no encontrada")
+    item = get_alert(alert_id)
+    return {"success": True, "item": item}
+
+
+@router.post("/alerts/{alert_id}/enforce")
+def alerts_enforce(
+    alert_id: int,
+    user: Annotated[dict, Depends(_action)],
+) -> dict[str, Any]:
+    try:
+        item = get_alert(alert_id)
+    except RuntimeError as exc:
+        raise _alerts_store_error(exc) from exc
+    if not item:
+        raise HTTPException(status_code=404, detail="Alerta no encontrada")
+    rule = item.get("ruleId") or ""
+    if rule == "V2" and item.get("userLabel"):
+        result = apply_block(
+            block_type="user",
+            target=str(item["userLabel"]),
+            comment=f"Alerta #{alert_id} {item.get('message', '')[:200]}",
+            reason="security_alert",
+            source="soc_alerts",
+            blocked_by=_actor(user),
+        )
+        update_alert_status(alert_id, status="resolved", note="Bloqueo aplicado", actor=_actor(user))
+        return {"success": True, "enforce": result, "item": get_alert(alert_id)}
+    if item.get("srcIp"):
+        ip = _validate_ipv4(str(item["srcIp"]))
+        result = apply_block(
+            block_type="ip",
+            target=ip,
+            comment=f"Alerta #{alert_id}",
+            reason="security_alert",
+            source="soc_alerts",
+            blocked_by=_actor(user),
+        )
+        update_alert_status(alert_id, status="resolved", note="IP bloqueada", actor=_actor(user))
+        return {"success": True, "enforce": result, "item": get_alert(alert_id)}
+    raise HTTPException(
+        status_code=422,
+        detail="Esta alerta no admite bloqueo automático (solo V2 con usuario o IP).",
     )

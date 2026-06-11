@@ -55,3 +55,29 @@ export type BlockIpResult = {
   status?: string;
   message?: string;
 };
+
+export type SecurityAlert = {
+  id: number;
+  alertType: string;
+  ruleId: string;
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  userLabel?: string | null;
+  srcIp?: string | null;
+  mac?: string | null;
+  target?: string | null;
+  message: string;
+  source: string;
+  status: 'open' | 'acked' | 'resolved';
+  note?: string;
+  resolvedBy?: string | null;
+  createdAt?: string | null;
+  ackedAt?: string | null;
+  resolvedAt?: string | null;
+};
+
+export type AlertsSummary = {
+  open: number;
+  openHigh: number;
+  acked: number;
+  resolved: number;
+};

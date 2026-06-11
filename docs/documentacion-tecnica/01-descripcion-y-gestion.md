@@ -41,7 +41,7 @@ Manual operativo: [`MANUAL_USUARIO_FORTILINK_DASH.md`](../../MANUAL_USUARIO_FORT
 2. **Panel Cisco** — Puertos Catalyst 2960 en lan5; **Detalle clientes LAN** (`lanClients` en puertos conectados).
 3. **Data Center** — Topología ISP → FortiGate → Cisco con enlaces a cada panel.
 4. **Analytics** — Resumen, servicios, destinos, banda ancha, ranking de sitios por usuario.
-5. **SOC** — Compliance de baseline Forti; bloqueo/desbloqueo IP, MAC y URL.
+5. **SOC** — Compliance de baseline Forti; bloqueo/desbloqueo IP, MAC y URL; **alertas de violación** (§9) con popup de emergencia y sirena para el operador.
 6. **Usuarios de red** — CRUD e importación CSV para RADIUS/portal cautivo.
 7. **Usuarios del dashboard** — Cuentas del panel con roles y permisos granulares (JWT).
 8. **Autenticación** — Login seguro; sesión con permisos por ruta.
@@ -65,7 +65,7 @@ Manual operativo: [`MANUAL_USUARIO_FORTILINK_DASH.md`](../../MANUAL_USUARIO_FORT
 ### Mantenimiento correctivo y evolutivo
 
 - **Correctivo:** errores de sesión, reporte de interfaz LAN, portal cautivo, conectividad RDS (registrados en bitácora).
-- **Evolutivo:** módulo SOC, RBAC, UI analytics, panel Cisco desde AWS (jump Forti, 2026-06-11), Ansible/pyATS en `automation/` (Evaluación 3).
+- **Evolutivo:** módulo SOC, RBAC, UI analytics, panel Cisco desde AWS (jump Forti, 2026-06-11), **alertas §9 Sprint 7** (`security_alerts`, popup emergencia `SecurityAlertWatchdog`), Ansible/pyATS en `automation/` (Evaluación 3).
 - **Preventivo:** respaldos locales `_respaldos/`, snapshots AWS en `deploy/aws-backup/`, tag Git en hitos (`backup-prod-*`, propuesta `v3.0.0`).
 
 ---

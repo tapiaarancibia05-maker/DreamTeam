@@ -1,227 +1,180 @@
 # Pendientes — FortiLink Dash
 
-> **Última conexión documentada:** 2026-06-11 (Cisco AWS vía Forti + paneles clientes LAN + dedup lan5)  
+> **Última conexión documentada:** 2026-06-11 (Sprint 7 alertas §9 + popup emergencia 24/7; sync informes)  
 > **Entorno activo:** **solo AWS v3** — despliegue y pruebas en nube (ver `AWS_V3_OPERACION.md` § flujo)  
 > **Instrucción para el LLM:** Si el usuario pregunta por *pendientes* (global o por sección), leer este archivo y responder con lo que falta según la sección correspondiente. Actualizar este archivo al cerrar cada sesión.
 
----
-
-## Resumen ejecutivo (última sesión)
-
-| Prioridad | Tarea | Sección |
-|-----------|-------|---------|
-| ~~Alta~~ | ~~Activo / inactivo Sprint 1 (desplegado en AWS)~~ | §1, §2 |
-| ~~🔴 Alta~~ | ~~Ordenar pantalla de inicio post-login~~ | §3 ✅ 2026-06-03 |
-| ~~🔴 Alta~~ | ~~Reglas de navegación (rutas según permisos)~~ | §3 ✅ 2026-06-03 |
-| ~~🔴 Alta~~ | ~~Bloqueo equipos mal uso (núcleo Sprint 3)~~ | §4 ✅ 2026-06-03 |
-| ~~🟡 Media~~ | ~~Tag **v3.0.0** en GitHub~~ → `f0da289` (2026-06-03) | §7 ✅ |
-| 🟡 Media | Validar portal cautivo en todas las LANs (prueba física PC; API OK) | §5 |
-| ~~🟡 Media~~ | ~~MariaDB `.112` autostart + LAB_STACK auth~~ | §6 ✅ doc/script |
-| ~~🟡 Media~~ | ~~Eval 3: Ansible + pyATS + plan NETCONF~~ | §8 ✅ repo |
-| 🟢 Baja | Informe técnico PDF entrega final (borrador en `docs/documentacion-tecnica/`) | §8 |
-
-**Hecho recientemente (no en tabla alta):** Panel Cisco `/dashboard/cisco` online desde AWS (salto SSH Forti + CPE forward 22), `lanClients` enriquecidos (MAC/hostname/IP), `directLanClients` en Forti sin duplicar PCs de lan5, deploy AWS v3 (2026-06-11). Antes: SOC MAC 6.2, comentarios bloqueos, FP4-LAN, §9 borrador (2026-06-06).
-
-| ~~🟡 Media~~ | ~~Cisco panel online desde AWS~~ → validado SW-LAN5 vía Forti jump | `docs/CISCO_AWS_FORTI_JUMP.md` ✅ 2026-06-11 |
-| 🔴 Alta | **Alertas de violación de seguridad de red** (detección + panel + acciones) | §9 |
-| 🟡 Media | Reglas automáticas mal uso (umbrales) — base para alertas | §4, §9 |
+**Convención de orden:** los pendientes **abiertos** están listados de **menor a mayor prioridad** (🟢 → 🟡 → 🔴), agrupados por **sprint / sección**. Las secciones sin ítems abiertos aparecen al final como referencia (cerradas).
 
 ---
 
-## §1 — Usuarios del dashboard (panel web)
+## Resumen ejecutivo — solo pendientes abiertos (🟢 → 🔴)
 
-### Hecho (2026-06-01 / 2026-06-02)
+| # | Prioridad | Sprint / § | Tarea |
+|---|-----------|------------|-------|
+| 1 | 🟢 Baja | §7 | Producción histórica `34.192.x`: sin cambios salvo emergencia |
+| 2 | 🟢 Baja | §7 | P1 cuenta vieja: `8443` EC2 antiguo, syslog TLS, rotación tokens |
+| 3 | 🟢 Baja | Sprint 1 · §1 | Sincronizar permisos en sesión sin re-login (opcional) |
+| 4 | 🟢 Baja | §8 Eval 3 | Ejecutar `ios_facts.yml` en campus (opcional; hay scripts Python) |
+| 5 | 🟢 Baja | §8 Eval 3 | Guardar capturas para informe PDF |
+| 6 | 🟢 Baja | §8 Eval 3 | Exportar PDF desde `docs/documentacion-tecnica/` + anexos |
+| 7 | 🟢 Baja | §5 | Mantener FreeRADIUS SQL tras `integrate-lab.sh` (solo si se usa lab local) |
+| 8 | 🟡 Media | Sprint 1 · §2 | Segundo usuario de prueba (varios PCs) |
+| 9 | 🟡 Media | Sprint 1 · §2 | Confirmar captive portal con tráfico RADIUS real desde Forti |
+| 10 | 🟡 Media | §5 | Login cautivo en **todas** las LANs (`lan`–`lan5`) — prueba física PC |
+| 11 | 🟡 Media | Sprint 3 · §4 | Desbloqueo usuario cautivo desde auditoría (UI + `reactivate`) |
+| 12 | 🟡 Media | Sprint 3 · §4 | Integración FortiGate lab `192.168.1.101` (solo si VMs on) |
+| 13 | 🟡 Media | Sprint 3 · §4 / §9 | Reglas automáticas mal uso (V1, V3, V4, V6; parcial V2 en Sprint 7) |
+| ~~14~~ | ~~🔴 Alta~~ | **Sprint 7 · §9** | ~~MVP alertas V2+V5~~ ✅ 2026-06-11 (timer E2E AWS pendiente) |
 
-- Login JWT (`/api/auth/login`, `/api/auth/me`).
-- Tabla `dashboard_users` + seed admin.
-- RBAC por rol y permisos personalizados (`permissions_json`).
-- CRUD administrador en `/dashboard/configuracion/usuarios-dashboard`.
-- Panel **Atribuciones**: clic en nombre → permisos marcados; lápiz → editar.
-- Desplegado en lab `.109` / `.110`.
+**Hecho recientemente:** **Sprint 7** — alertas §9 MVP + popup emergencia/sirena 24/7. Antes: Cisco AWS, `directLanClients` (2026-06-11).
 
-### Pendiente
-
-- [x] **Activo / inactivo por usuario (panel):** toggle en tabla + `PUT { is_active }` (2026-06-03 Sprint 1).
-- [x] Impedir que el **último administrador activo** pierda gestión (`_guard_last_dashboard_manager` en backend).
-- [x] Desplegar frontend AWS con toggles Sprint 1 (`deploy-frontend-aws.ps1`, 2026-06-03).
-- [ ] Sincronizar permisos en sesión sin re-login forzado (opcional: refresh token o aviso “permisos actualizados”).
-
----
-
-## §2 — Usuarios de red (portal cautivo / RADIUS)
-
-### Hecho
-
-- CRUD `/api/users` sobre `logs_seguridad.users`.
-- UI `/dashboard/configuracion/usuarios-red` (alta, edición, CSV).
-- FreeRADIUS en `.110` → MariaDB `.112` (`radcheck`).
-
-### Pendiente
-
-- [x] **Activo / inactivo por usuario de red:** columna `users.is_active`, vista `radcheck` filtrada, toggle UI, migración RDS AWS ejecutada (Sprint 1).
-- [ ] Confirmar login captive portal con tráfico RADIUS real desde FortiGate (políticas `auth-path=enable`).
-- [ ] Segundo usuario de prueba si hay varios PCs con credenciales distintas.
+**Sprints cerrados:** Sprint 1–3 (núcleo), Sprint 7 (§9 MVP), tag v3.0.0, Cisco panel AWS.
 
 ---
 
-## §3 — Navegación e inicio del programa ✅ (Sprint 2, 2026-06-03)
+## Pendientes abiertos por sprint (menor → mayor prioridad)
 
-### Hecho
+### §7 — Producción AWS / release v3.0
 
-- Fuente única `route-permissions.ts`: `ROUTE_ACCESS_RULES`, `NAV_MENU_ITEMS`, `homeRouteForUser`, `canAccessPath`.
-- Landing: Analytics → SOC → FortiGate según permisos; login respeta `?next=` solo si `canAccessPath`.
-- Menú lateral con orden fijo (`visibleNavItems`); `home-route.ts` reexporta la misma lógica.
-- Middleware (`fortilink_perms` / `fortilink_home` en cookies) + `DashboardAccessGuard` + `RouteGuard` en `/dashboard` y SOC.
-- Matriz documentada en `docs/NAVIGATION_PERMISSIONS.md`.
+| Pri | Estado | Tarea |
+|-----|--------|-------|
+| 🟢 | [ ] | Producción histórica `34.192.x`: sin cambios salvo emergencia |
+| 🟢 | [ ] | P1 históricos (cuenta vieja): puerto `8443` desde EC2 antiguo, syslog TLS, rotación tokens |
 
-### Pendiente
-
-- (ninguno en §3)
+**Hecho:** AWS v3 recreada; tag `v3.0.0` (`f0da289`); `RELEASE_v3.0.0.md`; deploy smoke/full OK.
 
 ---
 
-## §4 — Bloqueo de equipos en la red (mal uso) ✅ núcleo Sprint 3 (2026-06-03)
+### Sprint 1 — Usuarios panel y red (§1 + §2)
 
-### Hecho
+#### §1 — Usuarios del dashboard
 
-- API IP/URL/MAC + `POST /api/soc/blocks/enforce` (usuario cautivo → `users.is_active=0` + IP si hay en analytics).
-- Tabla `blocked_devices` + `GET /api/soc/blocks/audit` + migración `migrate_blocked_devices.py`.
-- UI SOC: tabs MAC y Auditoría; Analytics: botones bloquear sitio/usuario (`soc:action`).
-- Diseño criterios: `docs/MISUSE_BLOCKING.md` (reglas automáticas = futuro).
+| Pri | Estado | Tarea |
+|-----|--------|-------|
+| 🟢 | [ ] | Sincronizar permisos en sesión sin re-login forzado (refresh token o aviso «permisos actualizados») |
 
-### Pendiente
+**Hecho:** JWT, RBAC, CRUD, atribuciones, activo/inactivo, guard último admin, deploy AWS toggles (2026-06-03).
 
-- [ ] Reglas **automáticas** (umbrales bandwidth, RADIUS fallidos, horario) — ver también **§9 alertas**.
-- [ ] Integración FortiGate **lab** (`192.168.1.101`) si se reencenden VMs.
-- [ ] Desbloqueo usuario cautivo desde auditoría (UI liberar + `reactivate`).
+#### §2 — Usuarios de red (cautivo / RADIUS)
 
----
+| Pri | Estado | Tarea |
+|-----|--------|-------|
+| 🟡 | [ ] | Segundo usuario de prueba si hay varios PCs con credenciales distintas |
+| 🟡 | [ ] | Confirmar login captive portal con tráfico RADIUS real (`auth-path=enable`) |
 
-## §5 — Portal cautivo / FortiGate
-
-### Hecho (2026-06-03)
-
-- RADIUS AWS: `RDS_RADIUS` → `34.231.132.86`; `diagnose test authserver` OK.
-- Grupo `FL_RADIUS_CP`; `auth-http-basic=disable` (sin popup navegador).
-- Scripts: `map_captive_radius_full.py`, `depurate_captive_portal_radius.py`, `fix_lan_captive_hard_switch_lab.py`.
-- Doc: `deploy/aws-backup/CAPTIVE_RADIUS_MAP.md`.
-- Fix interfaz **`lan`** (hard-switch): quitar HTTP/HTTPS de `allowaccess`; política 3 sin `lan`.
-
-### Pendiente
-
-- [ ] Confirmar login cautivo en **todas** las LANs (`lan`, lan2–lan5) desde PC real (checklist `deploy/aws-backup/CAPTIVE_LAN_CHECKLIST.md`).
-- [x] Script verificación API: `verify_captive_all_lans.py` + doc checklist §5.
-- [ ] Mantener FreeRADIUS SQL module completo tras `integrate-lab.sh` (no sobrescribir queries en lab local).
+**Hecho:** CRUD `/api/users`, UI usuarios red, `users.is_active` + `radcheck` filtrada (Sprint 1).
 
 ---
 
-## §6 — Lab v2 (infraestructura)
+### §8 — Evaluación 3 (entrega académica)
 
-### Hecho
+| Pri | Estado | Tarea |
+|-----|--------|-------|
+| 🟢 | [ ] | Instalar Ansible y ejecutar `ios_facts.yml` (opcional; evidencia con scripts Python) |
+| 🟢 | [ ] | Guardar capturas (panel Cisco, switch, Forti, Ansible) |
+| 🟢 | [ ] | Informe final: exportar PDF desde `docs/documentacion-tecnica/` + anexos |
 
-- Deploy `deploy-lab-from-github.ps1`.
-- `finish-dashboard-auth-lab.ps1` + `migrate_permissions_column.py`.
-- WAN protegida en dashboard (no apagar interfaz crítica).
-
-### Pendiente
-
-- [x] Script `deploy/local/setup-mariadb-autostart.sh` (ejecutar en VM `.112` al encender lab).
-- [x] Commit/push rama `lab-v2` con módulo auth completo (en remoto; seguir pusheando hitos).
-- [x] `LAB_STACK.md` actualizado (auth RBAC, MariaDB, FreeRADIUS notes).
+**Hecho:** 2960 lan5, Ansible/pyATS en repo, plan NETCONF, baseline Telnet, borrador Partes I–III, UI `/dashboard/cisco` AWS (2026-06-11).
 
 ---
 
-## §7 — Producción AWS / release v3.0
+### §5 — Portal cautivo / FortiGate
 
-### Hecho (2026-06-03)
+| Pri | Estado | Tarea |
+|-----|--------|-------|
+| 🟢 | [ ] | Mantener FreeRADIUS SQL module tras `integrate-lab.sh` (solo lab local `.112`) |
+| 🟡 | [ ] | Confirmar login cautivo en **todas** las LANs desde PC real — checklist `deploy/aws-backup/CAPTIVE_LAN_CHECKLIST.md` |
 
-- AWS **cuenta estudiante** recreada (no es la cuenta `34.192.x`).
-- Mismo producto que lab v2 desplegado en IPs nuevas (ver `PROMPT_RECREACION_MINIMO.md`).
-- Commits en `lab-v2` pusheados (SOC backend, UI SOC, scripts deploy/smoke, fix sesión frontend).
-- Frontend/backend SOC desplegados en EC2 v3; pruebas smoke/full OK.
-
-### Pendiente
-
-- [x] **Tag `v3.0.0`** en remoto → commit `f0da289` (actualizado desde tag 2-jun; force-push tag).
-- [x] `LAB_V2.md` + `RELEASE_v3.0.0.md` — nota superseded AWS v3.
-- [ ] Producción histórica `34.192.x`: sin cambios salvo emergencia.
-- [ ] P1 históricos (cuenta vieja): puerto `8443` desde EC2 antiguo, syslog TLS, rotación tokens.
+**Hecho:** RADIUS AWS OK, `FL_RADIUS_CP`, scripts cautivo, `verify_captive_all_lans.py` (API), fix interfaz `lan` (2026-06-03).
 
 ---
 
-## §8 — Evaluación 3 (automatización / rúbrica académica)
+### Sprint 3 (evolutivo) — §4 Bloqueo mal uso
 
-### Hecho (laboratorio físico)
+| Pri | Estado | Tarea |
+|-----|--------|-------|
+| 🟡 | [ ] | Desbloqueo usuario cautivo desde auditoría (UI liberar + `reactivate`) |
+| 🟡 | [ ] | Integración FortiGate **lab** `192.168.1.101` si se reencenden VMs |
+| 🟡 | [ ] | Reglas **automáticas** (umbrales bandwidth, RADIUS fallidos, horario) — compartido con **§9** |
 
-- Switch **Cisco Catalyst 2960** conectado al puerto Forti **`lan5`** (`192.168.50.99/24`).
-- FortiLink Dash detecta el equipo como `Switch` con **IOS 12.2(35)SE5** (tabla clientes LAN / `device-monitor`).
-- Prototipo Forti + AWS + Linux + red física documentado en bitácora y prompt maestro.
-
-### Pendiente
-
-- [x] IP gestión `192.168.50.10`, usuario `fortilink`, baseline Telnet aplicado (`apply_lan5_baseline.py`).
-- [x] `automation/ansible/` — inventario `cisco_lan5`, playbook `ios_facts.yml`.
-- [x] `automation/pyats/` — `testbed.yaml`, `test_connectivity.py`.
-- [x] Plan **NETCONF** — `docs/EVALUACION3_AUTOMATION.md` (justificación 2960 + alternativas).
-- [x] Automatización Telnet desde PC (`apply_lan5_baseline.py`, `gather_lan5_show.py`).
-- [ ] Instalar Ansible y ejecutar `ios_facts.yml` (opcional; evidencia ya con scripts Python).
-- [ ] Guardar capturas en informe PDF.
-- [ ] Informe académico entrega final: exportar PDF desde `docs/documentacion-tecnica/` + capturas y evidencias Ansible.
-- [x] Borrador informe técnico en GitHub (`docs/documentacion-tecnica/` Partes I–III).
-- [x] UI «Red Cisco» en `/dashboard/cisco` (backend AWS vía salto Forti; 2026-06-11).
+**Hecho (núcleo Sprint 3):** API IP/URL/MAC, `enforce`, `blocked_devices`, auditoría, UI SOC/Analytics, `docs/MISUSE_BLOCKING.md` (2026-06-03).
 
 ---
 
-## §9 — Alertas de violación de seguridad de red
+### Sprint 7 — §9 Alertas de violación de seguridad (MVP ✅ 2026-06-11)
 
-> Objetivo: avisar en el panel (y opcionalmente registrar en BD) cuando se detecte conducta o evento que **viole políticas de seguridad** del laboratorio, con enlace a bloqueo SOC o revisión por el operador.
+> Diseño: `docs/NETWORK_SECURITY_ALERTS.md`. Reglas activas: **V2** (pico tráfico `traffic_sessions`), **V5** (compliance &lt; `ALERT_COMPLIANCE_MIN_PCT`).
 
-### Contexto (ya existe en el producto)
+| Pri | Estado | Tarea |
+|-----|--------|-------|
+| 🔴 | [x] | Tabla RDS `security_alerts` + `migrate_security_alerts.py` |
+| 🔴 | [x] | Job `evaluate_security_alerts.py` + `POST /api/soc/alerts/evaluate` |
+| 🔴 | [x] | API: `GET /alerts`, `GET /summary`, `PATCH /{id}`, `POST /{id}/enforce` (`soc:view` / `soc:action`) |
+| 🔴 | [x] | UI `/dashboard/soc/alerts`, filtros, badge subnav, reconocer/bloquear |
+| 🔴 | [x] | Popup emergencia 24/7 + sirena (`SecurityAlertWatchdog`) |
+| 🟡 | [ ] | Timer **systemd** en EC2 (cron cada 5–15 min; hoy evaluación manual o botón) |
+| 🟡 | [ ] | Prueba **E2E** documentada en AWS (evaluar → alerta → bloqueo usuario V2) |
+| 🟡 | [ ] | Reglas **V1, V3, V4, V6** (URL bloqueada, RADIUS fallidos, horario, MAC nueva) |
+| 🟡 | [ ] | Confirmar syslog incluye eventos para V1/V3 |
+| 🟢 | [x] | Actualizar `MANUAL_USUARIO_FORTILINK_DASH.md` §7.3 alertas |
 
-- Syslog Forti → ingesta → `traffic_sessions` / analytics.
-- SOC: compliance baseline, bloqueos IP/URL/MAC, auditoría `blocked_devices`.
-- Criterios de mal uso documentados en `docs/MISUSE_BLOCKING.md` (varios marcados *futuro*).
+---
 
-### Pendiente — diseño y datos
+## Secciones cerradas (referencia)
 
-- [x] Documento de alcance: `docs/NETWORK_SECURITY_ALERTS.md` (tipos de alerta, severidad, umbrales, fuentes).
-- [ ] Catálogo de **violaciones** alineado al informe/rúbrica, por ejemplo:
-  - Tráfico a dominio/IP en lista de bloqueo o categoría prohibida (UTM/webfilter si aplica).
-  - Picos de sesiones o bytes por usuario (`traffic_sessions`).
-  - Intentos RADIUS fallidos repetidos (`user_auth_events` / syslog).
-  - Acceso fuera de horario laboratorio (ventana configurable).
-  - Dispositivo nuevo o MAC no vista en VLAN cautiva.
-  - Incumplimiento baseline SOC (regresión FP0–FP4) como alerta **infra**, no solo barra de compliance.
-- [ ] Tabla RDS propuesta: `security_alerts` (id, tipo, severidad, user_label, ip, mac, detail, source, status `open|acked|resolved`, created_at, resolved_by).
-- [ ] Job backend periódico `evaluate_security_alerts.py` (cron en EC2 o timer systemd) que evalúe reglas y inserte alertas sin duplicar spam (dedup por ventana de tiempo).
+### §6 — Lab v2 (infraestructura) ✅
 
-### Pendiente — API backend
+Sin pendientes abiertos. VMs `.109`–`.112` apagadas; referencia `LAB_V2.md`. Hecho: deploy lab, auth RBAC, `setup-mariadb-autostart.sh`, `LAB_STACK.md`.
 
-- [ ] `GET /api/soc/alerts` — listado filtrable (estado, severidad, desde/hasta).
-- [ ] `GET /api/soc/alerts/summary` — contadores para badge en menú (abiertas / críticas).
-- [ ] `PATCH /api/soc/alerts/{id}` — marcar reconocida/resuelta + nota.
-- [ ] `POST /api/soc/alerts/{id}/enforce` — acción rápida: bloquear IP/URL/usuario vía flujo existente `blocks/enforce`.
-- [ ] Permisos RBAC: `alerts:view`, `alerts:action` (o reutilizar `soc:view` / `soc:action` con sub-ruta documentada).
+### Sprint 2 — §3 Navegación e inicio ✅ (2026-06-03)
 
-### Pendiente — frontend (AWS)
+Sin pendientes. `route-permissions.ts`, landing por permisos, middleware, `docs/NAVIGATION_PERMISSIONS.md`.
 
-- [ ] Ruta `/dashboard/soc/alerts` (o pestaña **Alertas** dentro de SOC).
-- [ ] Lista con filtros + detalle (usuario, IP, MAC, dominio, regla disparada).
-- [ ] Badge en menú **SOC** con número de alertas abiertas.
-- [ ] Acciones: reconocer, resolver, **bloquear** (si `soc:action`), enlace a Analytics/SOC bloqueos.
-- [ ] (Opcional) toast o banner global al login si hay alertas críticas sin reconocer.
+### Sprint 1 / Sprint 3 — ítems ya cerrados (checklist)
 
-### Pendiente — integración Forti / operación
+| Sprint | § | Cerrado |
+|--------|---|---------|
+| 1 | §1 | Activo/inactivo panel, último admin, deploy AWS |
+| 1 | §2 | Activo/inactivo red, migración `is_active` RDS |
+| 2 | §3 | Navegación RBAC completa |
+| 3 | §4 | Bloqueo IP/URL/MAC, enforce, auditoría, analytics |
+| — | §7 | Tag v3.0.0, release notes |
+| — | §8 | Repo Ansible/pyATS, panel Cisco AWS, informe borrador GitHub |
+| 7 | §9 | MVP alertas V2+V5, API, UI alerts, popup emergencia (2026-06-11) |
 
-- [ ] Confirmar que syslog en `32.192.27.94` incluye eventos UTM/denied/traffic necesarios para reglas (muestreo `diagnose` / parser ingesta).
-- [ ] Probar al menos **una regla end-to-end** en AWS (ej. N intentos RADIUS fallidos → alerta → bloqueo desde panel).
-- [ ] Actualizar `MANUAL_USUARIO_FORTILINK_DASH.md` §7 SOC cuando exista la UI de alertas.
+---
 
-### Criterio de cierre (MVP)
+## Detalle histórico por sección (hecho + contexto)
 
-1. Al menos **2 tipos de violación** generan filas en `security_alerts` de forma automática.
-2. Operador con `soc:view` las ve en el panel; con `soc:action` puede bloquear o marcar resuelta.
-3. Documentación y entrada en bitácora con evidencia (captura + SQL `SELECT COUNT(*) FROM security_alerts`).
+<details>
+<summary>§1 — Usuarios del dashboard (expandido)</summary>
+
+- Login JWT, `dashboard_users`, RBAC, CRUD, atribuciones, lab `.109`/`.110`.
+- Sprint 1 desplegado en AWS (2026-06-03).
+
+</details>
+
+<details>
+<summary>§2 — Usuarios de red (expandido)</summary>
+
+- CRUD `/api/users`, UI CSV, FreeRADIUS `.110` → MariaDB `.112`.
+
+</details>
+
+<details>
+<summary>§4 — Bloqueo mal uso núcleo (expandido)</summary>
+
+- `POST /api/soc/blocks/enforce`, `blocked_devices`, tabs MAC/Auditoría, bloqueo desde Analytics.
+
+</details>
+
+<details>
+<summary>§5 — Portal cautivo hecho (expandido)</summary>
+
+- RADIUS `34.231.132.86`, `diagnose test authserver` OK, `CAPTIVE_RADIUS_MAP.md`, `verify_captive_all_lans.py`.
+
+</details>
 
 ---
 
@@ -229,16 +182,13 @@
 
 | Fecha | Notas |
 |-------|--------|
-| 2026-06-11 | Cisco panel AWS online (jump Forti); `lanClients` + `directLanClients`; dedup lan5; sync informes/manuales v1.2–v1.3. |
-| 2026-06-06 | SOC: fix MAC 6.2, API `/blocks/macs`, comentarios IP/MAC, desbloqueo validado, FP4-LAN, deploy AWS, manual v1.2. |
-| 2026-06-04 | Nueva **§9** — alertas de violación de seguridad de red (diseño, API, UI, MVP); enlace §4 reglas automáticas. |
-| 2026-06-03 | Tag `v3.0.0` → `f0da289` en `origin/lab-v2` (release Sprints 1-3 + Eval 3). |
-| 2026-06-03 | §6–§8: LAB_STACK/auth, RELEASE_v3, automation Ansible/pyATS, EVALUACION3 doc. |
-| 2026-06-03 | Sprint 3 §4: blocked_devices, MAC, enforce usuario/URL, analytics bloqueo; §5 checklist cautivo. |
-| 2026-06-03 | Sprint 2 §3 navegación RBAC; deploy frontend AWS. |
-| 2026-06-03 | Sprint 1: activo/inactivo panel+red, último admin, migración `users.is_active` en RDS AWS. |
-| 2026-06-03 | Informe técnico `docs/documentacion-tecnica/`; revisión pendientes; manuales en GitHub `755f632`. |
-| 2026-06-01 | Cisco 2960 lan5 inventariado; respaldo `_respaldos/20260601_rest_session/`; §8 Eval 3 creado. |
-| 2026-06-03 | SOC API+UI; compliance 100%; deploy frontend; fix sesión; Git lab-v2; prompt/bitácora actualizados. |
-| 2026-06-02 | Creado archivo. Auth RBAC lab desplegado. Pendientes: activo/inactivo, inicio, reglas navegación, bloqueo equipos. |
-| 2026-05-22 | Lab v2 stack cerrado (referencia en BITACORA). |
+| 2026-06-11 | **Sprint 7** §9 alertas MVP + popup emergencia; sync informes. |
+| 2026-06-11 | Reorden pendientes 🟢→🔴 por sprint; Cisco panel AWS; informes v1.3–v1.4. |
+| 2026-06-11 | Cisco panel AWS online (jump Forti); `lanClients` + `directLanClients`; dedup lan5. |
+| 2026-06-06 | SOC: fix MAC 6.2, API `/blocks/macs`, comentarios IP/MAC, FP4-LAN, manual v1.2. |
+| 2026-06-04 | Nueva **§9** — alertas violación red (diseño MVP). |
+| 2026-06-03 | Tag `v3.0.0` → `f0da289`; Sprints 1–3 cerrados en AWS. |
+| 2026-06-03 | Informe técnico `docs/documentacion-tecnica/`; manuales GitHub. |
+| 2026-06-01 | Cisco 2960 lan5; §8 Eval 3 creado. |
+| 2026-06-02 | Archivo creado; auth RBAC lab. |
+| 2026-05-22 | Lab v2 stack (BITACORA). |

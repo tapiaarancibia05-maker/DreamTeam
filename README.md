@@ -13,7 +13,7 @@ Carpeta académica en GitHub (tres partes, como “plano” del software):
 - Parte II: entorno, herramientas, servicios e infraestructura
 - Parte III: arquitectura e integración (FortiGate, AWS, RDS, Cisco lan5)
 
-Manuales operativos: [`MANUAL_USUARIO_FORTILINK_DASH.md`](MANUAL_USUARIO_FORTILINK_DASH.md) · [`MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md`](MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md)
+Manuales operativos: [`MANUAL_USUARIO_FORTILINK_DASH.md`](MANUAL_USUARIO_FORTILINK_DASH.md) (v1.4) · [`MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md`](MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md) (v1.3)
 
 Guías lab/AWS: [`docs/CISCO_AWS_FORTI_JUMP.md`](docs/CISCO_AWS_FORTI_JUMP.md) · [`docs/FORTI_ADMIN_RECOVERY.md`](docs/FORTI_ADMIN_RECOVERY.md) · [`docs/CISCO_2960_LAN5_SETUP.md`](docs/CISCO_2960_LAN5_SETUP.md)
 
@@ -176,5 +176,7 @@ Para detener: `docker compose down`
 - `GET /api/cisco/interfaces` — puertos + `lanClients`
 - `GET /api/cisco/health` — transporte y salto Forti
 - `GET /api/soc/baseline/compliance` — cumplimiento SOC
+- `GET /api/soc/alerts` — alertas violación seguridad
+- `POST /api/soc/alerts/evaluate` — evaluar reglas V2/V5
 
-**Producción AWS v3 (2026-06-11):** panel Cisco y detalle clientes LAN (Forti + Cisco) en http://32.192.129.186:3000
+**Producción AWS v3 (2026-06-11):** panel Cisco, clientes LAN, **alertas §9** con popup de emergencia 24/7 en http://32.192.129.186:3000

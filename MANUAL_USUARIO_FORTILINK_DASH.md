@@ -1,7 +1,7 @@
 # Manual de usuario — FortiLink Dash
 
-**Versión:** 1.3  
-**Fecha:** 2026-06-11  
+**Versión:** 1.4  
+**Fecha:** 2026-06-11 (Sprint 7 alertas)  
 **Audiencia:** administradores, supervisores y operadores del panel web  
 **Proyecto:** FortiLink Dash — monitoreo FortiGate, analytics, SOC y gestión de usuarios
 
@@ -222,6 +222,35 @@ Requiere permiso **Acciones SOC**. Los bloqueos IP/MAC se aplican en el FortiGat
 - **98** — bloqueo de equipos en LAN (MAC e IP de usuarios en campus).
 - **99** — bloqueo de IPs maliciosas **entrantes** desde WAN.
 
+### 7.3 Alertas de seguridad (Sprint 7)
+
+**Ruta:** **SOC** → **Alertas** o `/dashboard/soc/alerts`
+
+Muestra violaciones detectadas automáticamente:
+
+| Regla | Qué detecta |
+|-------|-------------|
+| **V2** | Pico de tráfico por usuario (analytics / `traffic_sessions`) |
+| **V5** | Cumplimiento SOC por debajo del umbral configurado |
+
+Con permiso **Acciones SOC** puede:
+
+- **Evaluar reglas** — ejecuta el mismo job que en el servidor (`evaluate_security_alerts.py`).
+- **Reconocer** — marca la alerta como vista.
+- **Bloquear** — en alertas V2 con usuario, desactiva el usuario cautivo y bloquea IP si hay datos en analytics.
+- **Resolver** — cierra la alerta sin bloqueo.
+
+El submenú SOC muestra un badge si hay alertas abiertas de severidad alta o crítica.
+
+**Popup de emergencia (monitor 24/7):** con el panel abierto en cualquier pantalla del dashboard, las **nuevas** alertas abiertas disparan un aviso a pantalla completa con **sirena** (hasta que el operador actúe). El navegador puede pedir permiso de notificaciones si la pestaña está en segundo plano.
+
+| Botón | Acción |
+|-------|--------|
+| **Silenciar** | Detiene la sirena y cierra el popup; la alerta sigue en SOC → Alertas |
+| **Atender y bloquear** | Detiene la sirena y abre el panel de respuesta con opción de bloquear usuario/IP atacante |
+
+La revisión periódica es cada ~12 segundos mientras haya sesión activa con permiso Ver SOC.
+
 Si una MAC se bloquea pero el equipo sigue navegando, el administrador debe aplicar el baseline **FP4-LAN** (política 98) en el FortiGate.
 
 **Precaución:** no bloquee IPs de infraestructura (gateway, RADIUS, panel AWS) sin autorización.
@@ -334,4 +363,4 @@ Para el curso **SDN / FortiLink Dash**:
 
 ---
 
-*Manual de usuario v1.3 — FortiLink Dash (2026-06-11). Actualizar junto con `MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md` y `AWS_V3_OPERACION.md` cuando cambien rutas, roles o URLs de producción.*
+*Manual de usuario v1.4 — FortiLink Dash (2026-06-11, Sprint 7 alertas + popup emergencia). Actualizar junto con `MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md` y `AWS_V3_OPERACION.md` cuando cambien rutas, roles o URLs de producción.*

@@ -219,6 +219,17 @@ Scripts EC2:
 
 **Forti:** no ejecutar scripts Cisco sin leer `docs/FORTI_ADMIN_RECOVERY.md` (riesgo quitar **https** en `wan1`).
 
+### Sprint 7 — Alertas §9 y popup emergencia (2026-06-11)
+
+| Ruta / recurso | Notas |
+|----------------|--------|
+| http://32.192.129.186:3000/dashboard/soc/alerts | Lista, filtros, evaluar reglas, bloquear |
+| Cualquier `/dashboard/*` | `SecurityAlertWatchdog`: popup + sirena ante alerta **nueva** (`soc:view`) |
+| `migrate_security_alerts.py` | Ejecutar una vez en EC2 backend tras deploy |
+| `evaluate_security_alerts.py` | Job manual o timer futuro; reglas **V2**, **V5** |
+
+Variables opcionales en `.env.local` backend: `ALERT_TRAFFIC_BYTES_THRESHOLD`, `ALERT_TRAFFIC_WINDOW_MINUTES`, `ALERT_COMPLIANCE_MIN_PCT`, `ALERT_DEDUP_MINUTES` (ver `.env.aws.example`).
+
 ---
 
 ## Qué no usar mientras VMs estén off
@@ -231,9 +242,9 @@ Scripts EC2:
 
 ## Documentos relacionados
 
-- `MANUAL_USUARIO_FORTILINK_DASH.md` — manual operador del panel
-- `MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md` — manual técnico (BD, API, v1.2)
-- `MANUAL_USUARIO_FORTILINK_DASH.md` — manual operador (v1.3)
+- `MANUAL_USUARIO_FORTILINK_DASH.md` — manual operador (v1.4, §7.3 alertas + popup)
+- `MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md` — manual técnico (BD, API, v1.3, §8.10 alertas)
+- `docs/NETWORK_SECURITY_ALERTS.md` — diseño e implementación alertas §9
 - `docs/CISCO_AWS_FORTI_JUMP.md` — Cisco desde AWS vía Forti
 - `docs/CISCO_2960_LAN5_SETUP.md` — switch lan5
 - `docs/FORTI_ADMIN_RECOVERY.md` — recuperar GUI Forti tras scripts AWS

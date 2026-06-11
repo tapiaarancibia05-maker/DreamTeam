@@ -1,11 +1,15 @@
 import { apiFetch } from '@/lib/auth/api';
 import type {
+  AlertsSummary,
   BlockIpResult,
   BlockedIpEntry,
   BlockedMacEntry,
   BlockedUrlEntry,
+  SecurityAlert,
   SocComplianceReport,
 } from './types';
+
+export type { SecurityAlert, AlertsSummary };
 
 export async function parseApiError(res: Response): Promise<string> {
   const text = await res.text();
@@ -225,4 +229,55 @@ export async function unblockMac(mac: string): Promise<BlockIpResult> {
   const body = await readJsonResult<BlockIpResult & { message?: string }>(res);
   if (!res.ok) throw new Error(body.message || `Error HTTP ${res.status}`);
   return body;
+}
+
+export async function fetchAlertsSummary(): Promise<AlertsSummary> {
+  const res = await apiFetch('/api/soc/alerts/summary', { cache: 'no-store' });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  const data = (await res.json()) as AlertsSummary & { success?: boolean };
+  return {
+    open: data.open ?? 0,
+    openHigh: data.openHigh ?? 0,
+    acked: data.acked ?? 0,
+    resolved: data.resolved ?? 0,
+  };
+}
+
+export async function fetchAlerts(status?: 'open' | 'acked' | 'resolved'): Promise<{
+  items: SecurityAlert[];
+  count: number;
+}> {
+  const q = status ? `?status=${status}` : '';
+  const res = await apiFetch(`/api/soc/alerts${q}`, { cache: 'no-store' });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  const data = (await res.json()) as { items?: SecurityAlert[]; count?: number };
+  return { items: data.items ?? [], count: data.count ?? 0 };
+}
+
+export async function evaluateAlerts(): Promise<{ created: number; alertIds: number[] }> {
+  const res = await apiFetch('/api/soc/alerts/evaluate', { method: 'POST' });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  const data = (await res.json()) as { created?: number; alertIds?: number[] };
+  return { created: data.created ?? 0, alertIds: data.alertIds ?? [] };
+}
+
+export async function ackAlert(id: number, note = ''): Promise<void> {
+  const res = await apiFetch(`/api/soc/alerts/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status: 'acked', note }),
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+}
+
+export async function resolveAlert(id: number, note = ''): Promise<void> {
+  const res = await apiFetch(`/api/soc/alerts/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status: 'resolved', note }),
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+}
+
+export async function enforceAlert(id: number): Promise<void> {
+  const res = await apiFetch(`/api/soc/alerts/${id}/enforce`, { method: 'POST' });
+  if (!res.ok) throw new Error(await parseApiError(res));
 }

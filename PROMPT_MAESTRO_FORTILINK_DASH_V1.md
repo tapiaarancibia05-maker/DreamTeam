@@ -1,7 +1,7 @@
 # PROMPT MAESTRO — FORTILINK DASH v1
 # Proyecto: FortiLink Dash (Backend FastAPI + Frontend Next.js)
 # Carrera: Ingeniería en Conectividad y Redes — Duoc UC
-# Última actualización: 2026-06-11 (Cisco AWS vía Forti + paneles clientes LAN en producción)
+# Última actualización: 2026-06-11 (Sprint 7 alertas §9 + popup emergencia 24/7)
 
 ═══════════════════════════════════════════════════════════════
 ## INSTRUCCIONES PARA EL LLM
@@ -84,6 +84,7 @@ Evolución real del proyecto:
 27. **SOC bloqueos MAC/IP (2026-06-06):** fix FortiOS 6.2 (`start-mac`/`end-mac`); API `GET /api/soc/blocks/macs`; listas IP/MAC separadas; comentarios en tablas; baseline **FP4-LAN** política 98; §9 alertas borrador `docs/NETWORK_SECURITY_ALERTS.md`. Manual usuario v1.2.
 28. **Cisco desde AWS v3 (2026-06-11):** salto `EC2 → SSH Forti :22 → execute telnet → Cisco 192.168.50.10:23` (`CISCO_TRANSPORT=forti_ssh`); requiere port-forward **22** en CPE MitraStar hacia Forti. API `/api/cisco/interfaces` + panel `/dashboard/cisco` con `lanClients` (puertos físicos up con MAC).
 29. **Detalle clientes LAN Forti (2026-06-11):** campo `directLanClients` en `GET /api/fortigate/interfaces`; UI en `/dashboard`. Regla anti-duplicación: si Cisco responde, **lan5** muestra solo el switch downstream; PCs en puertos Fa del 2960 **solo** en panel Cisco.
+30. **Sprint 7 — Alertas §9 (2026-06-11):** tabla RDS `security_alerts`; evaluador **V2** (pico tráfico) y **V5** (compliance); API `/api/soc/alerts/*`; UI `/dashboard/soc/alerts`; `SecurityAlertWatchdog` en layout dashboard — popup emergencia + sirena + notificación navegador; botones **Silenciar** / **Atender y bloquear**.
 
 ═══════════════════════════════════════════════════════════════
 ## LAB FÍSICO — CISCO CATALYST 2960 (LAN5)
@@ -432,7 +433,7 @@ python scripts/backfill_domain_from_raw.py
 
 Normalización usuario en SQL: `@duocuc.cl` → `@duocuc` para unificar RADIUS vs FortiGate.
 
-Documentación detallada: `MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md` (v1.2), `MANUAL_USUARIO_FORTILINK_DASH.md` (v1.3), `docs/COMPILACION_PROYECTO_FORTILINK_DASH.md`, `docs/documentacion-tecnica/`, `docs/CISCO_AWS_FORTI_JUMP.md`.
+Documentación detallada: `MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md` (v1.3), `MANUAL_USUARIO_FORTILINK_DASH.md` (v1.4), `docs/COMPILACION_PROYECTO_FORTILINK_DASH.md`, `docs/documentacion-tecnica/`, `docs/CISCO_AWS_FORTI_JUMP.md`, `docs/NETWORK_SECURITY_ALERTS.md`.
 
 Infra producción analytics:
 - Syslog: `52.4.87.6`, log `/var/log/fortigate/fortigate.log`, `fortilink-ingest.timer`.
@@ -598,4 +599,5 @@ Entradas:
 - `2026-06-04 | Cursor | §9 PENDIENTES alertas violación red; NETWORK_SECURITY_ALERTS.md; Cisco/Forti recovery docs | Diseño alertas; Cisco AWS pendiente CPE`
 - `2026-06-06 | Cursor | SOC MAC 6.2 fix; /blocks/macs; comentarios IP/MAC; desbloqueo validado; FP4-LAN; manual v1.2; deploy AWS | BITACORA sesión 2026-06-06`
 - `2026-06-11 | Cursor | Cisco AWS vía Forti SSH jump; paneles lanClients + directLanClients; dedup lan5; CPE port-forward 22; deploy AWS v3 | BITACORA sesión 2026-06-11`
+- `2026-06-11 | Cursor | Sprint 7 §9 alertas MVP + SecurityAlertWatchdog popup/sirena 24/7; deploy AWS | BITACORA + NETWORK_SECURITY_ALERTS`
 

@@ -43,6 +43,8 @@ python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
 `GET /api/fortigate/interfaces` incluye `directLanClients` (dedup lan5 cuando Cisco responde).
 
+Alertas §9: `GET /api/soc/alerts`, `POST /api/soc/alerts/evaluate`, `migrate_security_alerts.py`, `evaluate_security_alerts.py`.
+
 Módulos Cisco: `cisco_forti_jump.py`, `cisco_client.py`, `cisco_identity.py`. Transporte AWS: `CISCO_TRANSPORT=forti_ssh`.
 
 Documentación interactiva en `/docs` (Swagger UI). Runbook: `docs/CISCO_AWS_FORTI_JUMP.md`.

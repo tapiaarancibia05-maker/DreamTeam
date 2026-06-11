@@ -1,7 +1,7 @@
 # Manual del programador — FortiLink Dash
 
-**Versión:** 1.2  
-**Fecha:** 2026-06-11  
+**Versión:** 1.3  
+**Fecha:** 2026-06-11 (Sprint 7 alertas + watchdog)  
 **Motor:** MySQL 8.4 (Amazon RDS)  
 **Base de datos:** `logs_seguridad`  
 **Proyecto:** FortiLink Dash (backend FastAPI + frontend Next.js + syslog FortiGate + módulo SOC)  
@@ -771,6 +771,40 @@ python scripts/probe_cisco_enriched.py
 python scripts/diagnose_cisco_forti_path.py
 ```
 
+### 8.10 Alertas de seguridad §9 (Sprint 7)
+
+#### Tabla `security_alerts`
+
+Migración: `scripts/migrate_security_alerts.py`. Campos principales: `alert_type`, `rule_id` (V2, V5…), `severity`, `user_label`, `src_ip`, `message`, `status` (`open`|`acked`|`resolved`).
+
+#### API — `/api/soc/alerts`
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| GET | `/summary` | Contadores `open`, `openHigh`, `acked`, `resolved` |
+| GET | `/` | Listado (`?status=open`) |
+| POST | `/evaluate` | Ejecuta `run_all_evaluators()` (`soc:action`) |
+| PATCH | `/{id}` | `{ status: acked\|resolved, note }` |
+| POST | `/{id}/enforce` | Bloqueo usuario (V2) o IP vía `block_registry` |
+
+Módulos: `security_alerts_store.py`, `app/soc/alert_evaluator.py`, `scripts/evaluate_security_alerts.py`.
+
+Reglas MVP:
+
+| ID | Fuente | Condición |
+|----|--------|-----------|
+| V2 | `traffic_sessions` | Bytes por usuario ≥ `ALERT_TRAFFIC_BYTES_THRESHOLD` en ventana |
+| V5 | Compliance SOC | `overall_pct` &lt; `ALERT_COMPLIANCE_MIN_PCT` |
+
+#### Frontend — monitor 24/7
+
+`components/soc/security-alert-watchdog.tsx` en `dashboard/layout.tsx`:
+
+- Poll cada 12 s (`fetchAlerts('open')`).
+- Primera carga: baseline (no popup por alertas históricas).
+- Popup emergencia + `EmergencySiren` (`lib/soc/emergency-sound.ts`).
+- Notificación `Notification` API si pestaña en segundo plano.
+
 ---
 
 ## 9. Frontend y rutas que consumen la BD
@@ -784,6 +818,8 @@ python scripts/diagnose_cisco_forti_path.py
 | `/dashboard/analytics` | `/api/analytics/*` | `traffic_sessions` |
 | `/dashboard/soc/compliance` | `/api/soc/baseline/compliance` | Forti API |
 | `/dashboard/soc/blocks` | `/api/soc/blocks/*` | Forti API |
+| `/dashboard/soc/alerts` | `/api/soc/alerts/*` | RDS `security_alerts` |
+| Layout `/dashboard/*` | Poll alertas | `SecurityAlertWatchdog` (popup/sirena) |
 | `/dashboard/configuracion/usuarios-red` | `/api/users` | `users` |
 | `/dashboard/configuracion/usuarios-dashboard` | `/api/dashboard-users` | `dashboard_users` |
 
@@ -1056,4 +1092,4 @@ erDiagram
 
 ---
 
-*Manual v1.2 — equipo de desarrollo FortiLink Dash. Cambios de esquema o API: actualizar este archivo, `MANUAL_USUARIO_FORTILINK_DASH.md` (si afecta UI), `BITACORA.md` y `PROMPT_MAESTRO_FORTILINK_DASH_V1.md`.*
+*Manual v1.3 — equipo de desarrollo FortiLink Dash. Cambios de esquema o API: actualizar este archivo, `MANUAL_USUARIO_FORTILINK_DASH.md` (si afecta UI), `BITACORA.md` y `PROMPT_MAESTRO_FORTILINK_DASH_V1.md`.*
