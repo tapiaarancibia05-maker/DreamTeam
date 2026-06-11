@@ -1,5 +1,11 @@
 import { apiFetch } from '@/lib/auth/api';
-import type { BlockIpResult, BlockedUrlEntry, SocComplianceReport } from './types';
+import type {
+  BlockIpResult,
+  BlockedIpEntry,
+  BlockedMacEntry,
+  BlockedUrlEntry,
+  SocComplianceReport,
+} from './types';
 
 export async function parseApiError(res: Response): Promise<string> {
   const text = await res.text();
@@ -29,6 +35,7 @@ export async function fetchCompliance(): Promise<SocComplianceReport> {
 }
 
 export async function fetchBlockedIps(): Promise<{
+  items: BlockedIpEntry[];
   ips: string[];
   count: number;
   baseline_required?: boolean;
@@ -37,14 +44,53 @@ export async function fetchBlockedIps(): Promise<{
   const res = await apiFetch('/api/soc/blocks/ips', { cache: 'no-store' });
   if (!res.ok) throw new Error(await parseApiError(res));
   const data = (await res.json()) as {
+    items?: BlockedIpEntry[];
     ips?: string[];
     count?: number;
     baseline_required?: boolean;
     message?: string;
   };
+  const items =
+    data.items ??
+    (data.ips ?? []).map((ip) => ({
+      ip,
+      comment: '',
+    }));
   return {
-    ips: data.ips ?? [],
-    count: data.count ?? data.ips?.length ?? 0,
+    items,
+    ips: data.ips ?? items.map((row) => row.ip),
+    count: data.count ?? items.length,
+    baseline_required: data.baseline_required,
+    message: data.message,
+  };
+}
+
+export async function fetchBlockedMacs(): Promise<{
+  items: BlockedMacEntry[];
+  macs: string[];
+  count: number;
+  baseline_required?: boolean;
+  message?: string;
+}> {
+  const res = await apiFetch('/api/soc/blocks/macs', { cache: 'no-store' });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  const data = (await res.json()) as {
+    items?: BlockedMacEntry[];
+    macs?: string[];
+    count?: number;
+    baseline_required?: boolean;
+    message?: string;
+  };
+  const items =
+    data.items ??
+    (data.macs ?? []).map((mac) => ({
+      mac,
+      comment: '',
+    }));
+  return {
+    items,
+    macs: data.macs ?? items.map((row) => row.mac),
+    count: data.count ?? items.length,
     baseline_required: data.baseline_required,
     message: data.message,
   };

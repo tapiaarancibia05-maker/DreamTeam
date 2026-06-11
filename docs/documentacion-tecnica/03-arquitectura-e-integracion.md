@@ -29,6 +29,8 @@ flowchart TB
   OP -->|HTTPS HTTP| FE
   FE -->|JWT REST /api/*| BE
   BE -->|API v2 HTTPS| FG
+  BE -->|SSH :22 jump| FG
+  FG -->|Telnet :23| SW
   BE -->|3306| RDS
   BE -->|1812 UDP| FG
   SYS -->|3306| RDS
@@ -46,20 +48,20 @@ flowchart TB
 ```text
 ┌─────────────────────────────────────────────────────────┐
 │  Capa presentación — Next.js (FortiLink-Dash-Frontend)   │
-│  Login, FortiGate, Analytics, SOC, Configuración usuarios │
+│  Login, FortiGate, Cisco, Data Center, Analytics, SOC   │
 └───────────────────────────┬─────────────────────────────┘
                             │ HTTP + Bearer JWT
 ┌───────────────────────────▼─────────────────────────────┐
 │  Capa aplicación — FastAPI (FortiLink-Dash-Backend)      │
-│  Routers: auth, fortigate, users, analytics, dashboard_  │
-│  users, soc                                              │
-└───────┬─────────────────────────────┬───────────────────┘
-        │                             │
-        ▼                             ▼
-┌───────────────┐             ┌───────────────────┐
-│ FortiGate API │             │ RDS logs_seguridad │
-│ (REST v2)     │             │ PyMySQL            │
-└───────────────┘             └───────────────────┘
+│  Routers: auth, fortigate, cisco, users, analytics,     │
+│  dashboard_users, soc                                     │
+└───────┬─────────────────┬───────────────────┬───────────┘
+        │                 │                   │
+        ▼                 ▼                   ▼
+┌───────────────┐  ┌──────────────┐   ┌───────────────────┐
+│ FortiGate API │  │ Cisco 2960   │   │ RDS logs_seguridad │
+│ (REST v2)     │  │ vía jump SSH │   │ PyMySQL            │
+└───────────────┘  └──────────────┘   └───────────────────┘
 ```
 
 ### Módulos backend relevantes
@@ -67,7 +69,10 @@ flowchart TB
 | Módulo / router | Responsabilidad |
 |-----------------|-----------------|
 | `app/auth.py` | Login JWT, permisos efectivos |
-| `app/routers/fortigate.py` | Interfaces, clientes LAN, health |
+| `app/routers/fortigate.py` | Interfaces, `directLanClients`, health |
+| `app/routers/cisco.py` | Puertos switch, `lanClients`, acciones puerto |
+| `app/forti_lan_clients.py` | Consolidación clientes LAN sin duplicar lan5/Cisco |
+| `app/cisco_identity.py` | Enriquecimiento MAC, hostname, IP desde switch |
 | `app/routers/users.py` | CRUD `users` (cautivo) |
 | `app/routers/dashboard_users.py` | CRUD `dashboard_users` |
 | `app/routers/analytics.py` | Agregaciones sobre `traffic_sessions` |
@@ -91,8 +96,8 @@ flowchart TB
 
 1. Frontend → `GET /api/fortigate/interfaces`.
 2. Backend consulta Forti API: CMDB + monitor (DHCP, device-monitor).
-3. Consolida clientes por interfaz (evita duplicados entre LANs).
-4. No persiste clientes en RDS en tiempo real; es lectura en vivo del Forti.
+3. `build_forti_direct_lan_clients()` arma **`directLanClients`**: si Cisco responde, lan5 = solo switch downstream; PCs en Fa del 2960 no se listan aquí.
+4. No persiste clientes en RDS; lectura en vivo (Forti + lógica backend).
 
 ### 3.3.3 Portal cautivo (usuario de red)
 
@@ -119,13 +124,20 @@ flowchart TB
 ### 3.3.6 Red física lan5 + switch Cisco
 
 ```text
+AWS EC2 backend (34.231.132.86)
+        │ SSH :22 (CPE → Forti)
+        ▼
 Forti puerto lan5 (192.168.50.99/24)
-        │
-        └── Catalyst 2960 (IOS 12.2) ── PCs / dispositivos
+        │ Gi0/1 uplink
+        └── Catalyst 2960 SW-LAN5 (192.168.50.10) ── Fa* ── PCs
 ```
 
-El panel muestra el switch como cliente `Switch` vía **device-monitor** del Forti.  
-La administración del switch (VLANs, puertos) por SSH/Ansible es **pendiente** (`automation/`); no está integrada al dashboard aún.
+| Vista | Fuente | Contenido lan5 / downstream |
+|-------|--------|----------------------------|
+| **FortiGate** `/dashboard` | `directLanClients` | Solo **Switch Cisco Catalyst** en lan5 |
+| **Cisco** `/dashboard/cisco` | `lanClients` + `show interfaces` | Uplink Gi0/1 + PCs en puertos Fa conectados |
+
+Flujo backend→switch: `cisco_forti_jump.py` (SSH Forti CLI → `execute telnet 192.168.50.10 23`). Ansible/pyATS desde campus en `automation/` (Eval 3).
 
 ---
 
@@ -177,7 +189,8 @@ erDiagram
 | Área | API base | Persistencia |
 |------|----------|--------------|
 | Auth | `/api/auth/*` | RDS `dashboard_users` |
-| FortiGate UI | `/api/fortigate/*` | Forti (tiempo real) |
+| FortiGate UI | `/api/fortigate/*` | Forti + `directLanClients` |
+| Cisco UI | `/api/cisco/*` | Switch (tiempo real vía jump) |
 | Usuarios red | `/api/users` | RDS `users` |
 | Analytics | `/api/analytics/*` | RDS `traffic_sessions` |
 | SOC | `/api/soc/*` | Forti CMDB |
@@ -190,8 +203,8 @@ OpenAPI completo: `http://34.231.132.86:8000/docs` (con backend en marcha).
 
 | Mejora | Impacto arquitectónico |
 |--------|------------------------|
-| Carpeta `automation/` | Ansible/pyATS hacia Cisco lan5; informe Evaluación 3 |
-| Agente local o VPN | Gestión switch desde panel sin exponer SSH a Internet |
+| `automation/` campus | Ansible/pyATS; informe Eval 3 con capturas |
+| §9 Alertas seguridad | API + UI + evaluador sobre syslog/RADIUS |
 | CI/CD | Pipeline Git → deploy automático EC2 |
 | `is_active` usuarios red | Filtro en `radcheck`/RADIUS |
 

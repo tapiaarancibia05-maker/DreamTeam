@@ -1,6 +1,6 @@
 # Pendientes — FortiLink Dash
 
-> **Última conexión documentada:** 2026-06-03 (revisión pendientes + informe técnico en repo)  
+> **Última conexión documentada:** 2026-06-11 (Cisco AWS vía Forti + paneles clientes LAN + dedup lan5)  
 > **Entorno activo:** **solo AWS v3** — despliegue y pruebas en nube (ver `AWS_V3_OPERACION.md` § flujo)  
 > **Instrucción para el LLM:** Si el usuario pregunta por *pendientes* (global o por sección), leer este archivo y responder con lo que falta según la sección correspondiente. Actualizar este archivo al cerrar cada sesión.
 
@@ -20,7 +20,11 @@
 | ~~🟡 Media~~ | ~~Eval 3: Ansible + pyATS + plan NETCONF~~ | §8 ✅ repo |
 | 🟢 Baja | Informe técnico PDF entrega final (borrador en `docs/documentacion-tecnica/`) | §8 |
 
-**Hecho recientemente (no en tabla alta):** manuales v1.1/v1.0, RDS/EC2 arranque, docs técnicas Partes I–III, push `755f632`.
+**Hecho recientemente (no en tabla alta):** Panel Cisco `/dashboard/cisco` online desde AWS (salto SSH Forti + CPE forward 22), `lanClients` enriquecidos (MAC/hostname/IP), `directLanClients` en Forti sin duplicar PCs de lan5, deploy AWS v3 (2026-06-11). Antes: SOC MAC 6.2, comentarios bloqueos, FP4-LAN, §9 borrador (2026-06-06).
+
+| ~~🟡 Media~~ | ~~Cisco panel online desde AWS~~ → validado SW-LAN5 vía Forti jump | `docs/CISCO_AWS_FORTI_JUMP.md` ✅ 2026-06-11 |
+| 🔴 Alta | **Alertas de violación de seguridad de red** (detección + panel + acciones) | §9 |
+| 🟡 Media | Reglas automáticas mal uso (umbrales) — base para alertas | §4, §9 |
 
 ---
 
@@ -87,7 +91,7 @@
 
 ### Pendiente
 
-- [ ] Reglas **automáticas** (umbrales bandwidth, RADIUS fallidos, horario).
+- [ ] Reglas **automáticas** (umbrales bandwidth, RADIUS fallidos, horario) — ver también **§9 alertas**.
 - [ ] Integración FortiGate **lab** (`192.168.1.101`) si se reencenden VMs.
 - [ ] Desbloqueo usuario cautivo desde auditoría (UI liberar + `reactivate`).
 
@@ -155,14 +159,69 @@
 
 ### Pendiente
 
-- [ ] Registrar **IP de gestión SSH** del 2960 (editar `automation/ansible/inventory/hosts.yml` y `pyats/testbed.yaml`).
+- [x] IP gestión `192.168.50.10`, usuario `fortilink`, baseline Telnet aplicado (`apply_lan5_baseline.py`).
 - [x] `automation/ansible/` — inventario `cisco_lan5`, playbook `ios_facts.yml`.
 - [x] `automation/pyats/` — `testbed.yaml`, `test_connectivity.py`.
 - [x] Plan **NETCONF** — `docs/EVALUACION3_AUTOMATION.md` (justificación 2960 + alternativas).
-- [ ] Ejecutar playbook/pyATS **desde PC en lan5** y guardar capturas para informe.
+- [x] Automatización Telnet desde PC (`apply_lan5_baseline.py`, `gather_lan5_show.py`).
+- [ ] Instalar Ansible y ejecutar `ios_facts.yml` (opcional; evidencia ya con scripts Python).
+- [ ] Guardar capturas en informe PDF.
 - [ ] Informe académico entrega final: exportar PDF desde `docs/documentacion-tecnica/` + capturas y evidencias Ansible.
 - [x] Borrador informe técnico en GitHub (`docs/documentacion-tecnica/` Partes I–III).
-- [ ] (Opcional) UI «Red Cisco» o agente local que reporte al backend.
+- [x] UI «Red Cisco» en `/dashboard/cisco` (backend AWS vía salto Forti; 2026-06-11).
+
+---
+
+## §9 — Alertas de violación de seguridad de red
+
+> Objetivo: avisar en el panel (y opcionalmente registrar en BD) cuando se detecte conducta o evento que **viole políticas de seguridad** del laboratorio, con enlace a bloqueo SOC o revisión por el operador.
+
+### Contexto (ya existe en el producto)
+
+- Syslog Forti → ingesta → `traffic_sessions` / analytics.
+- SOC: compliance baseline, bloqueos IP/URL/MAC, auditoría `blocked_devices`.
+- Criterios de mal uso documentados en `docs/MISUSE_BLOCKING.md` (varios marcados *futuro*).
+
+### Pendiente — diseño y datos
+
+- [x] Documento de alcance: `docs/NETWORK_SECURITY_ALERTS.md` (tipos de alerta, severidad, umbrales, fuentes).
+- [ ] Catálogo de **violaciones** alineado al informe/rúbrica, por ejemplo:
+  - Tráfico a dominio/IP en lista de bloqueo o categoría prohibida (UTM/webfilter si aplica).
+  - Picos de sesiones o bytes por usuario (`traffic_sessions`).
+  - Intentos RADIUS fallidos repetidos (`user_auth_events` / syslog).
+  - Acceso fuera de horario laboratorio (ventana configurable).
+  - Dispositivo nuevo o MAC no vista en VLAN cautiva.
+  - Incumplimiento baseline SOC (regresión FP0–FP4) como alerta **infra**, no solo barra de compliance.
+- [ ] Tabla RDS propuesta: `security_alerts` (id, tipo, severidad, user_label, ip, mac, detail, source, status `open|acked|resolved`, created_at, resolved_by).
+- [ ] Job backend periódico `evaluate_security_alerts.py` (cron en EC2 o timer systemd) que evalúe reglas y inserte alertas sin duplicar spam (dedup por ventana de tiempo).
+
+### Pendiente — API backend
+
+- [ ] `GET /api/soc/alerts` — listado filtrable (estado, severidad, desde/hasta).
+- [ ] `GET /api/soc/alerts/summary` — contadores para badge en menú (abiertas / críticas).
+- [ ] `PATCH /api/soc/alerts/{id}` — marcar reconocida/resuelta + nota.
+- [ ] `POST /api/soc/alerts/{id}/enforce` — acción rápida: bloquear IP/URL/usuario vía flujo existente `blocks/enforce`.
+- [ ] Permisos RBAC: `alerts:view`, `alerts:action` (o reutilizar `soc:view` / `soc:action` con sub-ruta documentada).
+
+### Pendiente — frontend (AWS)
+
+- [ ] Ruta `/dashboard/soc/alerts` (o pestaña **Alertas** dentro de SOC).
+- [ ] Lista con filtros + detalle (usuario, IP, MAC, dominio, regla disparada).
+- [ ] Badge en menú **SOC** con número de alertas abiertas.
+- [ ] Acciones: reconocer, resolver, **bloquear** (si `soc:action`), enlace a Analytics/SOC bloqueos.
+- [ ] (Opcional) toast o banner global al login si hay alertas críticas sin reconocer.
+
+### Pendiente — integración Forti / operación
+
+- [ ] Confirmar que syslog en `32.192.27.94` incluye eventos UTM/denied/traffic necesarios para reglas (muestreo `diagnose` / parser ingesta).
+- [ ] Probar al menos **una regla end-to-end** en AWS (ej. N intentos RADIUS fallidos → alerta → bloqueo desde panel).
+- [ ] Actualizar `MANUAL_USUARIO_FORTILINK_DASH.md` §7 SOC cuando exista la UI de alertas.
+
+### Criterio de cierre (MVP)
+
+1. Al menos **2 tipos de violación** generan filas en `security_alerts` de forma automática.
+2. Operador con `soc:view` las ve en el panel; con `soc:action` puede bloquear o marcar resuelta.
+3. Documentación y entrada en bitácora con evidencia (captura + SQL `SELECT COUNT(*) FROM security_alerts`).
 
 ---
 
@@ -170,6 +229,9 @@
 
 | Fecha | Notas |
 |-------|--------|
+| 2026-06-11 | Cisco panel AWS online (jump Forti); `lanClients` + `directLanClients`; dedup lan5; sync informes/manuales v1.2–v1.3. |
+| 2026-06-06 | SOC: fix MAC 6.2, API `/blocks/macs`, comentarios IP/MAC, desbloqueo validado, FP4-LAN, deploy AWS, manual v1.2. |
+| 2026-06-04 | Nueva **§9** — alertas de violación de seguridad de red (diseño, API, UI, MVP); enlace §4 reglas automáticas. |
 | 2026-06-03 | Tag `v3.0.0` → `f0da289` en `origin/lab-v2` (release Sprints 1-3 + Eval 3). |
 | 2026-06-03 | §6–§8: LAB_STACK/auth, RELEASE_v3, automation Ansible/pyATS, EVALUACION3 doc. |
 | 2026-06-03 | Sprint 3 §4: blocked_devices, MAC, enforce usuario/URL, analytics bloqueo; §5 checklist cautivo. |

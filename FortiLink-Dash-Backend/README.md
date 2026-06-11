@@ -38,8 +38,14 @@ python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 - `POST /api/fortigate/actions/save-config`
 - `POST /api/fortigate/actions/shutdown`
 - `GET /api/fortigate/actions/diagnostics`
+- `GET /api/cisco/health`, `/api/cisco/interfaces` (campo `lanClients`)
+- `GET /api/soc/baseline/compliance`, `/api/soc/blocks/*`
 
-Documentación interactiva en `/docs` (Swagger UI).
+`GET /api/fortigate/interfaces` incluye `directLanClients` (dedup lan5 cuando Cisco responde).
+
+Módulos Cisco: `cisco_forti_jump.py`, `cisco_client.py`, `cisco_identity.py`. Transporte AWS: `CISCO_TRANSPORT=forti_ssh`.
+
+Documentación interactiva en `/docs` (Swagger UI). Runbook: `docs/CISCO_AWS_FORTI_JUMP.md`.
 
 ## Despliegue en servidor
 

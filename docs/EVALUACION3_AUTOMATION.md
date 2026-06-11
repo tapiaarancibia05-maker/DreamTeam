@@ -9,9 +9,13 @@
 | Subred | `192.168.50.0/24` (Forti `192.168.50.99/24`) |
 | IOS (monitor Forti) | `12.2(35)SE5` |
 | MAC (device-monitor) | `00:22:91:d8:83:89` |
-| IP gestión SSH | **Pendiente confirmación** — placeholder `192.168.50.1` en `automation/ansible/inventory/hosts.yml` |
+| IP gestión | `192.168.50.10` — usuario `fortilink` (Telnet :23; SSH no disponible en este IOS) |
+| Doc setup | `docs/CISCO_2960_LAN5_SETUP.md` |
 
-El dashboard lista el equipo en **FortiGate → clientes LAN** sin SSH directo al switch.
+| Panel | Qué muestra |
+|-------|-------------|
+| **FortiGate** `/dashboard` | Switch downstream en **lan5** (`directLanClients`) |
+| **Cisco** `/dashboard/cisco` | Puertos + PCs en Fa* (`lanClients`) — **online desde AWS** (2026-06-11) |
 
 ## Entregables en repo
 
@@ -43,10 +47,13 @@ Capturas para informe: salida de facts, VLAN y pantalla FortiLink con cliente `S
 
 **Justificación docente:** la evaluación cubre automatización de red; el 2960 del laboratorio se gestiona por CLI/SSH (práctica habitual en acceso). NETCONF se justifica como requisito de plataformas modernas (IOS-XE, NX-OS), no del hardware legacy conectado en lan5.
 
-## Integración futura con FortiLink Dash (opcional)
+## Integración con FortiLink Dash
 
-- Agente en PC campus que ejecute playbook y publique JSON a `POST /api/.../network-inventory`.
-- UI «Red Cisco» en dashboard (solo lectura).
+| Entregable | Estado |
+|------------|--------|
+| UI `/dashboard/cisco` + API `/api/cisco/*` | **Implementado** — salto SSH Forti desde EC2 |
+| Ansible/pyATS desde campus | Repo listo; capturas para informe |
+| Agente campus → API inventario | Opcional (no requerido con panel online) |
 
 ## PDF entrega final
 

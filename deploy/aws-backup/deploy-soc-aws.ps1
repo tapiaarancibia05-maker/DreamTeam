@@ -29,6 +29,15 @@ New-Item -ItemType Directory -Path $backendDst | Out-Null
 # Archivos minimos para SOC + dependencias
 $paths = @(
     "app\main.py",
+    "app\cisco_config.py",
+    "app\cisco_client.py",
+    "app\cisco_forti_jump.py",
+    "app\cisco_identity.py",
+    "app\cisco_relay_client.py",
+    "app\forti_lan_clients.py",
+    "app\routers\cisco.py",
+    "app\routers\fortigate.py",
+    "app\permissions.py",
     "app\config.py",
     "app\auth.py",
     "app\routers\auth.py",
@@ -51,6 +60,11 @@ $paths = @(
     "scripts\run_aws_full_test.py",
     "scripts\migrate_blocked_devices.py",
     "scripts\verify_captive_all_lans.py",
+    "scripts\test_cisco_forti_jump.py",
+    "scripts\diagnose_cisco_forti_path.py",
+    "scripts\probe_cisco_enriched.py",
+    "scripts\probe_forti_direct_clients.py",
+    "scripts\enable_aws_ssh_for_cisco_jump.py",
     ".env.aws.example"
 )
 foreach ($rel in $paths) {

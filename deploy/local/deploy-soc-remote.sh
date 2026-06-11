@@ -35,6 +35,14 @@ ensure_kv FORTIGATE_API_USER Dream
 ensure_kv FORTILINK_BACKEND_PUBLIC_IP "$BACKEND_IP"
 ensure_kv FORTILINK_RADIUS_NAME RDS_RADIUS
 ensure_kv FORTILINK_RADIUS_GROUP FL_RADIUS_CP
+ensure_kv CISCO_TRANSPORT forti_ssh
+ensure_kv CISCO_LAN5_HOST 192.168.50.10
+ensure_kv CISCO_SSH_USER fortilink
+ensure_kv CISCO_TELNET_PORT 23
+ensure_kv CISCO_PROTECTED_PORTS Gi0/1
+ensure_kv CISCO_FORTI_JUMP_TIMEOUT 45
+ensure_kv FORTIGATE_SSH_HOST fortidream.fortiddns.com
+ensure_kv FORTIGATE_SSH_PORT 22
 
 sudo systemctl restart fortilink-backend
 sleep 2
@@ -42,6 +50,12 @@ if curl -sf http://127.0.0.1:8000/openapi.json | grep -q soc/baseline; then
   echo "OK rutas SOC en OpenAPI"
 else
   echo "WARN soc/baseline no visible"
+  exit 1
+fi
+if curl -sf http://127.0.0.1:8000/openapi.json | grep -q '/api/cisco'; then
+  echo "OK rutas Cisco en OpenAPI"
+else
+  echo "WARN /api/cisco no visible"
   exit 1
 fi
 systemctl is-active fortilink-backend

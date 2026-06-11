@@ -14,11 +14,32 @@ _MAC_RE = re.compile(r"^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$")
 _IPV4_RE = re.compile(r"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$")
 
 
+def _format_mac_hex(hex_part: str) -> str | None:
+    compact = re.sub(r"[^0-9A-Fa-f]", "", hex_part).upper()
+    if len(compact) == 12 and re.fullmatch(r"[0-9A-F]{12}", compact):
+        return ":".join(compact[i : i + 2].lower() for i in range(0, 12, 2))
+    return None
+
+
 def normalize_mac(mac: str) -> str:
-    raw = mac.strip().lower().replace("-", ":")
-    if not _MAC_RE.match(raw):
+    """Acepta aa:bb:cc:dd:ee:ff, nombres Forti BLOCK-MAC-… o MAC-… (listado IP legado)."""
+    raw = mac.strip()
+    upper = raw.upper()
+    for prefix in ("BLOCK-MAC-", "MAC-"):
+        if upper.startswith(prefix):
+            parsed = _format_mac_hex(upper[len(prefix) :])
+            if parsed:
+                return parsed
+            break
+
+    parsed = _format_mac_hex(raw)
+    if parsed:
+        return parsed
+
+    normalized = raw.lower().replace("-", ":")
+    if not _MAC_RE.match(normalized):
         raise HTTPException(422, detail=f"MAC inválida: {mac}")
-    parts = raw.split(":")
+    parts = normalized.split(":")
     return ":".join(p.zfill(2) for p in parts)
 
 

@@ -8,10 +8,10 @@ devices:
     platform: ios
     credentials:
       default:
-        username: admin
+        username: fortilink
         password: ""
     connections:
       cli:
         protocol: ssh
-        ip: 192.168.50.1
+        ip: 192.168.50.10
         port: 22

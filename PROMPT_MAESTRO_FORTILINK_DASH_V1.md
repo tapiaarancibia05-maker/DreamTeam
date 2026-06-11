@@ -1,7 +1,7 @@
 # PROMPT MAESTRO — FORTILINK DASH v1
 # Proyecto: FortiLink Dash (Backend FastAPI + Frontend Next.js)
 # Carrera: Ingeniería en Conectividad y Redes — Duoc UC
-# Última actualización: 2026-06-03 (RDS AWS detenido — recuperado sin recrear)
+# Última actualización: 2026-06-11 (Cisco AWS vía Forti + paneles clientes LAN en producción)
 
 ═══════════════════════════════════════════════════════════════
 ## INSTRUCCIONES PARA EL LLM
@@ -79,8 +79,11 @@ Evolución real del proyecto:
 22. **Frontend SOC (2026-06-03):** `/dashboard/soc/compliance`, `/dashboard/soc/blocks`; permisos `soc:view` / `soc:action`; menú lateral SOC.
 23. **Git `lab-v2`:** commits SOC + frontend pusheados (`5e315fb`, `d6ef054`, `2f4cb0d`, etc.).
 24. **Fix sesión frontend AWS:** llamadas directas a `NEXT_PUBLIC_API_URL` (rewrites Next colgaban); `deploy-frontend-aws.ps1` con build local + `.next`.
-25. **Switch Cisco en lan5 (2026-06-01):** Catalyst 2960 Series cableado al puerto físico **lan5** del FortiGate (`192.168.50.99/24`); visible en dashboard FortiGate como cliente `Switch` (IOS `12.2(35)SE5`, MAC `00:22:91:d8:83:89`) vía `device-monitor`. Automatización directa al switch (SSH/NETCONF) **no** integrada en backend AWS; pendiente carpeta `automation/`.
+25. **Switch Cisco en lan5 (2026-06-01):** Catalyst 2960 Series cableado al puerto físico **lan5** del FortiGate (`192.168.50.99/24`); MAC gestión `00:22:91:d8:83:89`, IP `192.168.50.10` (SW-LAN5).
 26. **RDS AWS v3 (2026-06-03):** instancia `bd-seguridad-proyecto` (MySQL 8.4.5, `logs_seguridad`) puede quedar **stopped**; no borrada. Arranque: `aws rds start-db-instance` + EC2 `fortilink-*`. Endpoint: `bd-seguridad-proyecto.cw1ou600cpu7.us-east-1.rds.amazonaws.com`. Ver `AWS_V3_OPERACION.md`.
+27. **SOC bloqueos MAC/IP (2026-06-06):** fix FortiOS 6.2 (`start-mac`/`end-mac`); API `GET /api/soc/blocks/macs`; listas IP/MAC separadas; comentarios en tablas; baseline **FP4-LAN** política 98; §9 alertas borrador `docs/NETWORK_SECURITY_ALERTS.md`. Manual usuario v1.2.
+28. **Cisco desde AWS v3 (2026-06-11):** salto `EC2 → SSH Forti :22 → execute telnet → Cisco 192.168.50.10:23` (`CISCO_TRANSPORT=forti_ssh`); requiere port-forward **22** en CPE MitraStar hacia Forti. API `/api/cisco/interfaces` + panel `/dashboard/cisco` con `lanClients` (puertos físicos up con MAC).
+29. **Detalle clientes LAN Forti (2026-06-11):** campo `directLanClients` en `GET /api/fortigate/interfaces`; UI en `/dashboard`. Regla anti-duplicación: si Cisco responde, **lan5** muestra solo el switch downstream; PCs en puertos Fa del 2960 **solo** en panel Cisco.
 
 ═══════════════════════════════════════════════════════════════
 ## LAB FÍSICO — CISCO CATALYST 2960 (LAN5)
@@ -92,13 +95,15 @@ Evolución real del proyecto:
 | Conexión Forti | Puerto físico **`lan5`** (1 Gbps cuando enlace activo) |
 | Subred Forti lan5 | `192.168.50.99/24` |
 | Política salida | `LAN5-TO-ISP` (portal cautivo, grupo `FL_RADIUS_CP`) |
-| Detección en dash | `/dashboard` (FortiGate) → «Detalle Clientes LAN» → hostname `Switch`, S.O. IOS 12.2 |
-| Administración hoy | Solo monitoreo vía Forti API; **no** NETCONF desde EC2 |
+| IP gestión switch | `192.168.50.10` (usuario `fortilink`, Telnet/SSH según baseline) |
+| Detección en dash Forti | `/dashboard` → **Detalle clientes LAN** → solo **Switch Cisco Catalyst (SW-LAN5)** en `lan5` cuando Cisco API responde |
+| Detección en dash Cisco | `/dashboard/cisco` → tabla puertos + **Detalle clientes LAN** (PCs en Fa*, uplink Gi0/1 al Forti) |
+| Acceso backend AWS → switch | Salto SSH Forti (`app/cisco_forti_jump.py`); ver `docs/CISCO_AWS_FORTI_JUMP.md` |
 
 Limitaciones para Evaluación 3 (Redes virtualizadas):
-- IOS 12.2 en 2960: **Ansible por SSH** viable; **NETCONF/RESTCONF** no nativos en este hardware.
-- Backend AWS (`34.231.132.86`) **no** enruta a `192.168.50.0/24` (VPN Forti↔AWS fuera de alcance).
-- Próximo trabajo: `automation/` con inventario `cisco-lan5`, playbooks desde PC/VM en LAN del laboratorio.
+- IOS 12.2 en 2960: **Ansible por SSH** viable desde PC en LAN; **NETCONF/RESTCONF** no nativos en este hardware.
+- Backend AWS no enruta directo a `192.168.50.0/24`; depende de Forti como jump host y CPE con forward **22** y **8443**.
+- `automation/ansible/` con inventario `cisco_lan5` para playbooks desde campus; panel web ya consulta switch en producción.
 
 Evidencia fotográfica (respaldo local, no en Git): `_respaldos/20260601_rest_session/cisco_catalyst_2960_lan5.png`
 
@@ -379,7 +384,7 @@ Compliance AWS v3 (validado): **overall 100%**, logging **100%** (L1 syslogd2 �
 
 Frontend:
 - `/dashboard/soc/compliance` — barras por categoría + normativas.
-- `/dashboard/soc/blocks` — tabs IP/URL, bloqueo/desbloqueo si `soc:action`.
+- `/dashboard/soc/blocks` — tabs IP/URL/MAC/Auditoría; comentarios en IP/MAC; bloqueo/desbloqueo si `soc:action`.
 
 Pruebas desde PC:
 ```powershell
@@ -427,7 +432,7 @@ python scripts/backfill_domain_from_raw.py
 
 Normalización usuario en SQL: `@duocuc.cl` → `@duocuc` para unificar RADIUS vs FortiGate.
 
-Documentación detallada: `MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md` (v1.1), `MANUAL_USUARIO_FORTILINK_DASH.md`, `docs/GUIA_TRAFICO_FORWARD_CON_USUARIO.md`.
+Documentación detallada: `MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md` (v1.2), `MANUAL_USUARIO_FORTILINK_DASH.md` (v1.3), `docs/COMPILACION_PROYECTO_FORTILINK_DASH.md`, `docs/documentacion-tecnica/`, `docs/CISCO_AWS_FORTI_JUMP.md`.
 
 Infra producción analytics:
 - Syslog: `52.4.87.6`, log `/var/log/fortigate/fortigate.log`, `fortilink-ingest.timer`.
@@ -590,4 +595,7 @@ Entradas:
 - `2026-06-03 | Cursor | Fix "Cargando sesion" infinito: apiFetch directo a NEXT_PUBLIC_API_URL + timeout; CORS OK | Sesión y analytics operativos en AWS`
 - `2026-06-01 | Cursor | Cisco Catalyst 2960 en lan5 inventariado; respaldo _respaldos/20260601_rest_session; PENDIENTES §8 | Retomar automation/ Ansible+SSH`
 - `2026-06-03 | Cursor | RDS bd-seguridad-proyecto + EC2 v3 estaban stopped; start sin recrear; smoke PASS | Ver AWS_V3_OPERACION sección RDS detenido`
+- `2026-06-04 | Cursor | §9 PENDIENTES alertas violación red; NETWORK_SECURITY_ALERTS.md; Cisco/Forti recovery docs | Diseño alertas; Cisco AWS pendiente CPE`
+- `2026-06-06 | Cursor | SOC MAC 6.2 fix; /blocks/macs; comentarios IP/MAC; desbloqueo validado; FP4-LAN; manual v1.2; deploy AWS | BITACORA sesión 2026-06-06`
+- `2026-06-11 | Cursor | Cisco AWS vía Forti SSH jump; paneles lanClients + directLanClients; dedup lan5; CPE port-forward 22; deploy AWS v3 | BITACORA sesión 2026-06-11`
 

@@ -6,10 +6,10 @@
     ansible_command_timeout: 60
 
   tasks:
-    - name: Comprobar conectividad SSH
+    - name: Comprobar conectividad Telnet
       ansible.builtin.wait_for:
         host: "{{ ansible_host }}"
-        port: 22
+        port: "{{ ansible_network_cli_port | default(23) }}"
         timeout: 15
       delegate_to: localhost
 

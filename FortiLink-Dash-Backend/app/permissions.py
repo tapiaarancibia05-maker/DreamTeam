@@ -11,6 +11,9 @@ ALL_PERMISSIONS: frozenset[str] = frozenset(
     {
         "dashboard:view",
         "dashboard:action",
+        "datacenter:view",
+        "cisco:view",
+        "cisco:action",
         "analytics:view",
         "soc:view",
         "soc:action",
@@ -23,7 +26,10 @@ ALL_PERMISSIONS: frozenset[str] = frozenset(
 
 PERMISSION_LABELS: dict[str, str] = {
     "dashboard:view": "Ver panel FortiGate (interfaces y clientes)",
-    "dashboard:action": "Modificar interfaces (columna Acción)",
+    "dashboard:action": "Modificar interfaces FortiGate (columna Acción)",
+    "datacenter:view": "Ver topología Data Center (ISP → Forti → Cisco)",
+    "cisco:view": "Ver panel Cisco (interfaces switch)",
+    "cisco:action": "Administrar puertos Cisco (shutdown/descripción)",
     "analytics:view": "Ver Analytics de red",
     "soc:view": "Ver cumplimiento SOC y listas de bloqueo",
     "soc:action": "Bloquear y desbloquear IP/URL/puerto en FortiGate",
@@ -39,13 +45,16 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
         {
             "dashboard:view",
             "dashboard:action",
+            "datacenter:view",
+            "cisco:view",
+            "cisco:action",
             "analytics:view",
             "soc:view",
             "soc:action",
             "network_users:manage",
         }
     ),
-    "usuario": frozenset({"dashboard:view"}),
+    "usuario": frozenset({"dashboard:view", "datacenter:view", "cisco:view"}),
 }
 
 

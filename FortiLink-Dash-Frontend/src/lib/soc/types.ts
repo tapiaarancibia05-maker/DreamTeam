@@ -32,6 +32,16 @@ export type SocComplianceReport = {
   };
 };
 
+export type BlockedIpEntry = {
+  ip: string;
+  comment?: string;
+};
+
+export type BlockedMacEntry = {
+  mac: string;
+  comment?: string;
+};
+
 export type BlockedUrlEntry = {
   id?: number;
   url?: string;

@@ -8,7 +8,9 @@ Fuente única en frontend: `FortiLink-Dash-Frontend/src/lib/auth/route-permissio
 |-----------|---------|------|
 | 1 | `analytics:view` | `/dashboard/analytics` |
 | 2 | `soc:view` | `/dashboard/soc/compliance` |
-| 3 | `dashboard:view` | `/dashboard` |
+| 3 | `datacenter:view` | `/dashboard/datacenter` |
+| 4 | `cisco:view` | `/dashboard/cisco` |
+| 5 | `dashboard:view` | `/dashboard` |
 
 Función: `homeRouteForUser(user)`.
 
@@ -20,16 +22,20 @@ Función: `homeRouteForUser(user)`.
 | `/dashboard/configuracion/usuarios-red` | `network_users:manage` |
 | `/dashboard/analytics` | `analytics:view` |
 | `/dashboard/soc` | `soc:view` |
+| `/dashboard/cisco` | `cisco:view`, `dashboard:view` |
+| `/dashboard/datacenter` | `datacenter:view`, `dashboard:view` |
 | `/dashboard` | `dashboard:view` |
 
 Reglas evaluadas de más específica a más general (`ROUTE_ACCESS_RULES`).
 
-## Menú lateral (orden fijo)
+## Menú lateral (orden en `NAV_MAIN_ITEMS`)
 
-1. Analytics de red — `analytics:view`
-2. SOC — `soc:view`
+1. Data Center — `datacenter:view`
+2. Cisco — `cisco:view`
 3. FortiGate — `dashboard:view`
-4. Configuración (submenú): Usuarios Dashboard / Usuarios de red — según `NAV_CONFIG_ITEMS`
+4. Analytics de red — `analytics:view`
+5. SOC — `soc:view`
+6. Configuración (submenú): Usuarios Dashboard / Usuarios de red — según `NAV_CONFIG_ITEMS`
 
 ## Capas de protección
 

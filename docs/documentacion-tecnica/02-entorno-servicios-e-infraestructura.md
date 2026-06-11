@@ -49,7 +49,7 @@ El entorno **activo** para pruebas y demo es **AWS v3** (ver [`AWS_V3_OPERACION.
 
 | Componente | Tecnología |
 |------------|------------|
-| Framework UI | **Next.js 14** (App Router) |
+| Framework UI | **Next.js 15** (App Router) |
 | Lenguaje | **TypeScript** |
 | Estilos | **Tailwind CSS** |
 | Componentes | **shadcn/ui** (Radix) |
@@ -114,8 +114,9 @@ Estado JSON: `deploy/aws-backup/created/*.json`.
 | **FortiGate** | FGT-50E, hostname Forti_Dream, DDNS `fortidream.fortiddns.com` |
 | **WAN** | Conexión a ISP; API accesible desde AWS por HTTPS |
 | **LAN** | Interfaces `lan` … `lan5` (cautivo RADIUS hacia AWS) |
-| **Switch Cisco** | **Catalyst 2960** en puerto físico **lan5** (`192.168.50.0/24`) |
-| **Clientes** | PCs con usuario `@duocuc` en portal cautivo |
+| **Switch Cisco** | **Catalyst 2960** SW-LAN5 en **lan5** — gestión `192.168.50.10/24`, uplink **Gi0/1** al Forti |
+| **CPE / perímetro** | MitraStar reenvía **8443** (API/GUI Forti) y **22** (SSH jump AWS→Forti) |
+| **Clientes** | PCs en Fa* del switch (ej. `192.168.50.11`); portal cautivo `@duocuc` |
 
 Integración Forti → nube:
 
@@ -158,15 +159,16 @@ Listado exacto y versiones: archivos en cada subproyecto del repositorio.
 
 ---
 
-## 2.9 Automatización planificada (Evaluación 3)
+## 2.9 Automatización (Evaluación 3) y panel Cisco
 
-Pendiente documentado en `PENDIENTES.md` §8:
+| Artefacto | Estado |
+|-----------|--------|
+| `automation/ansible/` — `ios_facts.yml`, inventario `cisco_lan5` | En repo; ejecución desde PC campus |
+| `automation/pyats/` | En repo |
+| Panel `/dashboard/cisco` desde AWS | **Operativo** (salto SSH Forti + Telnet switch) |
+| NETCONF en IOS 12.2 | No viable; documentado en `docs/EVALUACION3_AUTOMATION.md` |
 
-- **Ansible** — playbooks sobre Cisco 2960 (SSH) y tareas AWS
-- **pyATS** — pruebas de conectividad/parseo
-- **NETCONF** — limitado en IOS 12.2 del 2960; plan híbrido
-
-Carpeta prevista: `automation/` en el repositorio.
+Backend AWS alcanza el 2960 vía `CISCO_TRANSPORT=forti_ssh` (`docs/CISCO_AWS_FORTI_JUMP.md`).
 
 ---
 
@@ -174,7 +176,8 @@ Carpeta prevista: `automation/` en el repositorio.
 
 | Servicio externo | Lo usa |
 |------------------|--------|
-| FortiGate API | Backend (panel, SOC, health) |
+| FortiGate API | Backend (panel, SOC, health, jump SSH a Cisco) |
+| Cisco 2960 (Telnet) | Backend vía salto Forti (panel Cisco) |
 | RDS MySQL | Backend, FreeRADIUS, ingesta syslog |
 | FreeRADIUS | FortiGate (cautivo) |
 | Syslog Forti | EC2 syslog → archivo → script → RDS |

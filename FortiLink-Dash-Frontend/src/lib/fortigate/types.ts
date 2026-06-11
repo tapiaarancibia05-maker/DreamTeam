@@ -1,3 +1,14 @@
+export type FortiDirectLanClient = {
+  port: string;
+  iface: string;
+  device: string;
+  mac: string;
+  capacity: string;
+  ip: string;
+  osVersion: string;
+  status: string;
+};
+
 export interface FortiInterface {
   name: string;
   status: 'up' | 'down';

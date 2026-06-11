@@ -62,6 +62,15 @@ FORTILINK_RADIUS_NAME=RDS_RADIUS
 FORTILINK_RADIUS_GROUP=FL_RADIUS_CP
 
 CORS_ALLOWED_ORIGINS=http://32.192.129.186:3000,http://34.231.132.86:8000
+
+# Cisco 2960 (salto Forti; ver docs/CISCO_AWS_FORTI_JUMP.md)
+CISCO_TRANSPORT=forti_ssh
+CISCO_LAN5_HOST=192.168.50.10
+CISCO_SSH_USER=fortilink
+CISCO_SSH_PASSWORD=
+FORTIGATE_SSH_HOST=fortidream.fortiddns.com
+FORTIGATE_USERNAME=
+FORTIGATE_PASSWORD=
 ```
 
 FortiGate **obligatorio** tras recrear AWS:
@@ -137,7 +146,10 @@ python scripts/fortigate_baseline.py --status
 | Solo lectura compliance | `python scripts/fortigate_baseline.py --status` en EC2 |
 | API | `GET http://34.231.132.86:8000/api/soc/baseline/compliance` + JWT |
 | UI (dashboard) | `http://32.192.129.186:3000/dashboard/soc/compliance` y `/blocks` (permisos `soc:view` / `soc:action`) |
-| Bloqueo IP | `POST /api/soc/blocks/ips` (requiere FP0–FP4 en Forti) |
+| Bloqueo IP | `POST /api/soc/blocks/ips` — listado `GET …/ips` con comentario |
+| Bloqueo MAC | `POST /api/soc/blocks/mac` — listado `GET …/macs` (FortiOS 6.2: `start-mac`/`end-mac`) |
+| Política LAN MAC | Baseline **FP4-LAN** (política 98) — aplicar en Forti si el equipo campus sigue navegando |
+| Parche SOC + UI | `deploy-soc-aws.ps1` + `deploy-frontend-aws.ps1` (2026-06-06: comentarios IP/MAC) |
 
 ---
 
@@ -166,6 +178,47 @@ Credenciales RDS locales (no commitear): `deploy/aws-backup/created/secrets.loca
 
 **2026-06-03:** RDS + 3 EC2 estaban `stopped`; se iniciaron; `mysql SELECT 1` OK; `run_aws_smoke.py` PASS.
 
+### RDS y usuarios del dashboard
+
+| Verificación | Comando / resultado esperado |
+|--------------|------------------------------|
+| Conexión desde EC2 | `python scripts/diagnose_rds_dashboard_users.py` → `OK RDS dashboard_users` |
+| Login panel | `admin` / `FortiLink_Admin_2026!` (tabla `dashboard_users`, no usuario Forti **Dream**) |
+| API CRUD | `GET/PUT http://34.231.132.86:8000/api/dashboard-users` con JWT |
+
+**Quién puede editar usuarios del panel:** solo cuentas con permiso `dashboard_users:manage` (en RDS: típicamente `admin` y `ctapiaa`).
+
+Errores que **no** son fallo de RDS:
+
+| Mensaje API | Causa |
+|-------------|--------|
+| 403 / No autorizado | Sesión sin `dashboard_users:manage` |
+| 400 último administrador | Quitar el único admin activo con gestión de usuarios |
+| 503 Base de datos no configurada | Faltan `DB_*` en `.env.local` del EC2 |
+
+### Panel Cisco y Data Center (frontend AWS) — validado 2026-06-11
+
+| Ruta | Notas |
+|------|--------|
+| http://32.192.129.186:3000/dashboard/datacenter | Topología ISP → Forti → Cisco |
+| http://32.192.129.186:3000/dashboard/cisco | Puertos + **Detalle clientes LAN** (`lanClients`) |
+| http://32.192.129.186:3000/dashboard | Forti + **Detalle clientes LAN** (`directLanClients`, sin duplicar PCs lan5) |
+
+**Requisitos operativos:** `CISCO_TRANSPORT=forti_ssh` en EC2; CPE MitraStar con forward **22** → Forti; credenciales Forti SSH + Telnet switch en `.env.local`.
+
+Scripts EC2:
+
+| Script | Función |
+|--------|---------|
+| `test_cisco_forti_jump.py` | Prueba salto SSH → Telnet SW-LAN5 |
+| `diagnose_cisco_forti_path.py` | Diagnóstico completo de ruta |
+| `probe_cisco_enriched.py` | Interfaces + lanClients en consola |
+| `probe_forti_direct_clients.py` | directLanClients y dedup lan5 |
+| `enable_aws_ssh_for_cisco_jump.py` | Ajustes Forti (**riesgo GUI**) |
+| `patch_cisco_env_remote.py` | Parche variables `CISCO_*` en EC2 |
+
+**Forti:** no ejecutar scripts Cisco sin leer `docs/FORTI_ADMIN_RECOVERY.md` (riesgo quitar **https** en `wan1`).
+
 ---
 
 ## Qué no usar mientras VMs estén off
@@ -179,7 +232,11 @@ Credenciales RDS locales (no commitear): `deploy/aws-backup/created/secrets.loca
 ## Documentos relacionados
 
 - `MANUAL_USUARIO_FORTILINK_DASH.md` — manual operador del panel
-- `MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md` — manual técnico (BD, API, v1.1)
+- `MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md` — manual técnico (BD, API, v1.2)
+- `MANUAL_USUARIO_FORTILINK_DASH.md` — manual operador (v1.3)
+- `docs/CISCO_AWS_FORTI_JUMP.md` — Cisco desde AWS vía Forti
+- `docs/CISCO_2960_LAN5_SETUP.md` — switch lan5
+- `docs/FORTI_ADMIN_RECOVERY.md` — recuperar GUI Forti tras scripts AWS
 - `deploy/aws-backup/PROMPT_RECREACION_MINIMO.md` — recrear stack
 - `deploy/aws-backup/CAPTIVE_RADIUS_MAP.md` — cautivo + RADIUS
 - `FortiLink-Dash-Backend/docs/SOC_BASELINE.md` — motor SOC

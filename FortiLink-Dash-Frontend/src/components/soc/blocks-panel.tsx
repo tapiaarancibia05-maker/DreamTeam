@@ -24,12 +24,14 @@ import {
   blockUrl,
   fetchBlockAudit,
   fetchBlockedIps,
+  fetchBlockedMacs,
   fetchBlockedUrls,
   unblockIp,
+  unblockMac,
   unblockUrl,
   type BlockAuditEntry,
 } from '@/lib/soc/api';
-import type { BlockedUrlEntry } from '@/lib/soc/types';
+import type { BlockedIpEntry, BlockedMacEntry, BlockedUrlEntry } from '@/lib/soc/types';
 
 const IPV4_RE = /^\d{1,3}(\.\d{1,3}){3}$/;
 const MAC_RE = /^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$/;
@@ -38,7 +40,8 @@ export function BlocksPanel() {
   const { hasPermission } = useAuth();
   const canAct = hasPermission('soc:action') || hasPermission('dashboard:action');
 
-  const [ips, setIps] = useState<string[]>([]);
+  const [ips, setIps] = useState<BlockedIpEntry[]>([]);
+  const [macs, setMacs] = useState<BlockedMacEntry[]>([]);
   const [urls, setUrls] = useState<BlockedUrlEntry[]>([]);
   const [baselineRequired, setBaselineRequired] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -59,13 +62,15 @@ export function BlocksPanel() {
     setLoading(true);
     setError(null);
     try {
-      const [ipData, urlData, auditData] = await Promise.all([
+      const [ipData, macData, urlData, auditData] = await Promise.all([
         fetchBlockedIps(),
+        fetchBlockedMacs().catch(() => ({ items: [], macs: [], count: 0, baseline_required: false })),
         fetchBlockedUrls(),
         fetchBlockAudit('active').catch(() => ({ items: [], count: 0 })),
       ]);
-      setIps(ipData.ips);
-      setBaselineRequired(Boolean(ipData.baseline_required));
+      setIps(ipData.items);
+      setMacs(macData.items);
+      setBaselineRequired(Boolean(ipData.baseline_required || macData.baseline_required));
       setUrls(urlData.urls);
       setAudit(auditData.items);
     } catch (e) {
@@ -105,6 +110,10 @@ export function BlocksPanel() {
   };
 
   const handleUnblockIp = async (ip: string) => {
+    if (ip.toUpperCase().startsWith('MAC-')) {
+      await handleUnblockMac(ip);
+      return;
+    }
     if (!confirm(`¿Desbloquear ${ip}?`)) return;
     try {
       const res = await unblockIp(ip);
@@ -140,6 +149,21 @@ export function BlocksPanel() {
       });
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleUnblockMac = async (mac: string) => {
+    if (!confirm(`¿Desbloquear ${mac}?`)) return;
+    try {
+      const res = await unblockMac(mac);
+      toast({ title: 'MAC desbloqueada', description: res.message });
+      await load();
+    } catch (e) {
+      toast({
+        title: 'Error',
+        description: e instanceof Error ? e.message : '',
+        variant: 'destructive',
+      });
     }
   };
 
@@ -187,8 +211,8 @@ export function BlocksPanel() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground max-w-xl">
-          Bloqueos en FortiGate (grupo SOC_BLOCKLIST y filtro URL). La política 99 descarta tráfico de IPs
-          bloqueadas.
+          Bloqueos en FortiGate (grupo SOC_BLOCKLIST y filtro URL). Las políticas 98 (LAN/MAC) y 99
+          (WAN/IP) descartan tráfico de equipos en el grupo.
         </p>
         <Button variant="secondary" size="sm" onClick={() => void load()} disabled={loading} className="gap-2">
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
@@ -227,7 +251,7 @@ export function BlocksPanel() {
         <TabsList>
           <TabsTrigger value="ips">IPs ({ips.length})</TabsTrigger>
           <TabsTrigger value="urls">URLs ({urls.length})</TabsTrigger>
-          <TabsTrigger value="mac">MAC</TabsTrigger>
+          <TabsTrigger value="mac">MAC ({macs.length})</TabsTrigger>
           <TabsTrigger value="audit">Auditoría ({audit.length})</TabsTrigger>
         </TabsList>
 
@@ -249,24 +273,40 @@ export function BlocksPanel() {
               ) : ips.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No hay IPs bloqueadas.</p>
               ) : (
-                <ul className="divide-y divide-border/60 rounded-xl border border-border/60">
-                  {ips.map((ip) => (
-                    <li key={ip} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                      <span className="font-mono">{ip}</span>
-                      {canAct && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-destructive hover:text-destructive"
-                          onClick={() => void handleUnblockIp(ip)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          Quitar
-                        </Button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+                <div className="overflow-x-auto rounded-xl border border-border/60">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-border/60 bg-muted/30 text-left text-xs text-muted-foreground">
+                        <th className="px-4 py-2">IP</th>
+                        <th className="px-4 py-2">Comentario</th>
+                        {canAct && <th className="px-4 py-2 w-24" />}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {ips.map((row) => (
+                        <tr key={row.ip} className="border-b border-border/40 last:border-0">
+                          <td className="px-4 py-2 font-mono text-xs">{row.ip}</td>
+                          <td className="px-4 py-2 text-muted-foreground max-w-md truncate">
+                            {row.comment?.trim() || '—'}
+                          </td>
+                          {canAct && (
+                            <td className="px-4 py-2">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-destructive hover:text-destructive"
+                                onClick={() => void handleUnblockIp(row.ip)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                                Quitar
+                              </Button>
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </CardContent>
           </Card>
@@ -342,13 +382,52 @@ export function BlocksPanel() {
             <CardHeader>
               <CardTitle className="text-base">MAC en SOC_BLOCKLIST</CardTitle>
               <CardDescription>
-                Address objects tipo MAC; misma política 99 que las IPs.
+                Address objects tipo MAC; en campus aplica la política 98 (requiere baseline FP4-LAN).
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-muted-foreground">
-                Use el formato aa:bb:cc:dd:ee:ff. Las MAC activas también aparecen en Auditoría.
-              </p>
+              {loading ? (
+                <Skeleton className="h-24 w-full" />
+              ) : macs.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No hay MAC bloqueadas. Use el formato aa:bb:cc:dd:ee:ff.
+                </p>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-border/60">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-border/60 bg-muted/30 text-left text-xs text-muted-foreground">
+                        <th className="px-4 py-2">MAC</th>
+                        <th className="px-4 py-2">Comentario</th>
+                        {canAct && <th className="px-4 py-2 w-24" />}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {macs.map((row) => (
+                        <tr key={row.mac} className="border-b border-border/40 last:border-0">
+                          <td className="px-4 py-2 font-mono text-xs">{row.mac}</td>
+                          <td className="px-4 py-2 text-muted-foreground max-w-md truncate">
+                            {row.comment?.trim() || '—'}
+                          </td>
+                          {canAct && (
+                            <td className="px-4 py-2">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-destructive hover:text-destructive"
+                                onClick={() => void handleUnblockMac(row.mac)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                                Quitar
+                              </Button>
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -403,7 +482,7 @@ export function BlocksPanel() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Bloquear IP</DialogTitle>
-            <DialogDescription>Se agregará al grupo SOC_BLOCKLIST (política 99).</DialogDescription>
+            <DialogDescription>Se agregará al grupo SOC_BLOCKLIST (política 99 en WAN).</DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2">
             <Input
@@ -455,7 +534,9 @@ export function BlocksPanel() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Bloquear MAC</DialogTitle>
-            <DialogDescription>Se agregará al grupo SOC_BLOCKLIST (política 99).</DialogDescription>
+            <DialogDescription>
+              Se agregará al grupo SOC_BLOCKLIST. En campus aplica la política 98 (LAN); la 99 es tráfico entrante WAN.
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2">
             <Input

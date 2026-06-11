@@ -38,7 +38,17 @@ npm run start
 
 | Variable | Descripción |
 |----------|-------------|
-| `NEXT_PUBLIC_API_URL` | URL del backend. Next.js reescribe `/api/fortigate/*` hacia este destino. |
+| `NEXT_PUBLIC_API_URL` | URL del backend (FortiGate, Cisco, SOC, auth). En AWS el build usa llamada directa al backend. |
+
+## Rutas principales
+
+| Ruta | Descripción |
+|------|-------------|
+| `/dashboard` | FortiGate + detalle clientes LAN (`directLanClients`) |
+| `/dashboard/cisco` | Switch Catalyst + detalle clientes LAN (`lanClients`) |
+| `/dashboard/datacenter` | Topología ISP → Forti → Cisco |
+| `/dashboard/analytics` | Gráficos de tráfico |
+| `/dashboard/soc/*` | Compliance y bloqueos |
 
 ## Despliegue en servidor
 

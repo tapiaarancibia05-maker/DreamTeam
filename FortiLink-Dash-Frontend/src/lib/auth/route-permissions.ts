@@ -7,6 +7,8 @@ export const ROUTE_ACCESS_RULES: { prefix: string; permissions: string[] }[] = [
   { prefix: '/dashboard/configuracion/usuarios-red', permissions: ['network_users:manage'] },
   { prefix: '/dashboard/analytics', permissions: ['analytics:view'] },
   { prefix: '/dashboard/soc', permissions: ['soc:view'] },
+  { prefix: '/dashboard/cisco', permissions: ['cisco:view', 'dashboard:view'] },
+  { prefix: '/dashboard/datacenter', permissions: ['datacenter:view', 'dashboard:view'] },
   { prefix: '/dashboard', permissions: ['dashboard:view'] },
 ];
 
@@ -19,9 +21,11 @@ export type NavItemDef = {
 
 /** Orden fijo del menú lateral (Sprint 2). */
 export const NAV_MENU_ITEMS: NavItemDef[] = [
+  { id: 'datacenter', href: '/dashboard/datacenter', label: 'Data Center', permissions: ['datacenter:view', 'dashboard:view'] },
   { id: 'analytics', href: '/dashboard/analytics', label: 'Analytics de red', permissions: ['analytics:view'] },
   { id: 'soc', href: '/dashboard/soc/compliance', label: 'SOC', permissions: ['soc:view'] },
   { id: 'fortigate', href: '/dashboard', label: 'FortiGate', permissions: ['dashboard:view'] },
+  { id: 'cisco', href: '/dashboard/cisco', label: 'Cisco', permissions: ['cisco:view', 'dashboard:view'] },
 ];
 
 export const NAV_CONFIG_ITEMS: NavItemDef[] = [
@@ -82,9 +86,11 @@ export function homeRouteForUser(
   user: Pick<DashboardUser, 'role' | 'permissions' | 'useCustomPermissions'>,
 ): string {
   const perms = permissionsListForUser(user);
+  if (perms.includes('datacenter:view')) return '/dashboard/datacenter';
   if (perms.includes('analytics:view')) return '/dashboard/analytics';
   if (perms.includes('soc:view')) return '/dashboard/soc/compliance';
   if (perms.includes('dashboard:view')) return '/dashboard';
+  if (perms.includes('cisco:view')) return '/dashboard/cisco';
   return '/login';
 }
 

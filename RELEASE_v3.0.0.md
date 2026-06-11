@@ -12,6 +12,8 @@
 - Módulos: FortiGate panel, Analytics (syslog→RDS), SOC (baseline + bloqueos IP/URL/MAC), RBAC JWT.
 - Portal cautivo RADIUS en backend AWS (`FL_RADIUS_CP`, lan–lan5 verificados por API).
 - Automatización Eval 3: `automation/ansible`, `automation/pyats` (Cisco 2960 lan5).
+- Panel Cisco + Data Center en frontend AWS; salto Forti SSH → Telnet switch (2026-06-11).
+- `directLanClients` en FortiGate (deduplicación lan5 vs PCs del 2960).
 
 ## URLs operativas
 
@@ -20,6 +22,8 @@
 | Frontend | http://32.192.129.186:3000 |
 | API | http://34.231.132.86:8000 |
 | SOC compliance | http://32.192.129.186:3000/dashboard/soc/compliance |
+| Cisco lan5 | http://32.192.129.186:3000/dashboard/cisco |
+| Data Center | http://32.192.129.186:3000/dashboard/datacenter |
 
 ## Tag Git (opcional)
 

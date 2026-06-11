@@ -363,7 +363,11 @@ def list_interfaces(_user: Annotated[dict[str, Any], Depends(_view)]) -> dict[st
 
     allowed_types = {"physical", "hard-switch", "switch"}
     visible = [i for i in interfaces if str(i.get("type") or "").lower() in allowed_types]
-    return {"interfaces": visible}
+
+    from app.forti_lan_clients import build_forti_direct_lan_clients
+
+    direct_lan_clients = build_forti_direct_lan_clients(visible, details_by_interface)
+    return {"interfaces": visible, "directLanClients": direct_lan_clients}
 
 
 class InterfacePutBody(BaseModel):

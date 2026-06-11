@@ -33,6 +33,7 @@ import {
   RotateCcw,
   Info,
   Home,
+  Building2,
   AlertCircle,
   Download,
 } from 'lucide-react';
@@ -42,7 +43,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import type { FortiDeviceInfo, FortiInterface } from '@/lib/fortigate/types';
+import type { FortiDeviceInfo, FortiDirectLanClient, FortiInterface } from '@/lib/fortigate/types';
 import { apiFetch } from '@/lib/auth/api';
 import { resolveApiUrl } from '@/lib/auth/api-base';
 import { useAuth } from '@/contexts/auth-context';
@@ -85,6 +86,8 @@ export default function DashboardContent() {
   const [fortiOnline, setFortiOnline] = useState(false);
   const [bootstrapping, setBootstrapping] = useState(true);
   const [interfaces, setInterfaces] = useState<FortiInterface[]>([]);
+  const [directLanClients, setDirectLanClients] = useState<FortiDirectLanClient[]>([]);
+  const [clientSearchTerm, setClientSearchTerm] = useState('');
   const [device, setDevice] = useState<FortiDeviceInfo | null>(null);
   const [configText, setConfigText] = useState(OFFLINE_CONFIG_TEXT);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -98,23 +101,25 @@ export default function DashboardContent() {
 
   const refreshInterfaces = useCallback(async () => {
     const res = await apiFetch('/api/fortigate/interfaces', { cache: 'no-store' });
-    const body = await readJsonSafe<{ interfaces: FortiInterface[] } & ApiErrorLike>(res);
+    const body = await readJsonSafe<
+      { interfaces: FortiInterface[]; directLanClients?: FortiDirectLanClient[] } & ApiErrorLike
+    >(res);
     if (!res.ok) {
       throw buildApiError(res, body);
     }
     if (!body?.interfaces) {
       throw new Error('Respuesta no valida del servidor.');
     }
-    const data = body as { interfaces: FortiInterface[] };
+    const data = body as { interfaces: FortiInterface[]; directLanClients?: FortiDirectLanClient[] };
+    const clients = data.directLanClients ?? [];
     setInterfaces(data.interfaces);
-    return data.interfaces;
+    setDirectLanClients(clients);
+    return { interfaces: data.interfaces, directLanClients: clients };
   }, []);
 
-  const getLanClientsSignature = useCallback((rows: FortiInterface[]) => {
-    const lan = rows.find((r) => (r.name || '').toLowerCase() === 'lan');
-    const details = lan?.connectedClientDetails ?? [];
-    return details
-      .map((d) => `${(d.ip || '').trim().toLowerCase()}|${(d.mac || '').trim().toLowerCase()}|${(d.hostname || '').trim().toLowerCase()}`)
+  const getLanClientsSignature = useCallback((clients: FortiDirectLanClient[]) => {
+    return clients
+      .map((c) => `${c.port}|${(c.ip || '').trim().toLowerCase()}|${(c.mac || '').trim().toLowerCase()}|${(c.device || '').trim().toLowerCase()}`)
       .sort()
       .join('||');
   }, []);
@@ -180,6 +185,7 @@ export default function DashboardContent() {
         if (!hj.configured) {
           setFortiOnline(false);
           setInterfaces([]);
+          setDirectLanClients([]);
           setConfigText(OFFLINE_CONFIG_TEXT);
           setConfigExpiresAt(null);
           setConfigSecondsLeft(0);
@@ -199,6 +205,7 @@ export default function DashboardContent() {
             variant: 'destructive',
           });
           setInterfaces([]);
+          setDirectLanClients([]);
           setConfigText(OFFLINE_CONFIG_TEXT);
           setConfigExpiresAt(null);
           setConfigSecondsLeft(0);
@@ -211,6 +218,7 @@ export default function DashboardContent() {
         if (!cancelled) {
           setFortiOnline(false);
           setInterfaces([]);
+          setDirectLanClients([]);
           setConfigText(OFFLINE_CONFIG_TEXT);
           setConfigExpiresAt(null);
           setConfigSecondsLeft(0);
@@ -231,8 +239,8 @@ export default function DashboardContent() {
   }, [loadLiveData]);
 
   useEffect(() => {
-    lanClientsSignatureRef.current = getLanClientsSignature(interfaces);
-  }, [interfaces, getLanClientsSignature]);
+    lanClientsSignatureRef.current = getLanClientsSignature(directLanClients);
+  }, [directLanClients, getLanClientsSignature]);
 
   useEffect(() => {
     if (!fortiOnline || bootstrapping) return;
@@ -246,9 +254,9 @@ export default function DashboardContent() {
       if (cancelled || polling) return;
       polling = true;
       try {
-        const rows = await refreshInterfaces();
+        const data = await refreshInterfaces();
         if (cancelled) return;
-        const nextSig = getLanClientsSignature(rows);
+        const nextSig = getLanClientsSignature(data.directLanClients);
         const prevSig = lanClientsSignatureRef.current;
         if (prevSig && nextSig !== prevSig) {
           toast({
@@ -358,8 +366,8 @@ export default function DashboardContent() {
       try {
         let synced = false;
         for (let attempt = 0; attempt < 4; attempt += 1) {
-          const rows = await refreshInterfaces();
-          const updated = rows.find((r) => r.name === name);
+          const data = await refreshInterfaces();
+          const updated = data.interfaces.find((r) => r.name === name);
           if (updated?.status === next) {
             synced = true;
             break;
@@ -400,6 +408,7 @@ export default function DashboardContent() {
       } else {
         setFortiOnline(false);
         setInterfaces([]);
+        setDirectLanClients([]);
         setDevice(null);
         setConfigText(OFFLINE_CONFIG_TEXT);
         setConfigExpiresAt(null);
@@ -508,91 +517,20 @@ export default function DashboardContent() {
   };
 
   const displayHostname = device?.hostname ?? 'FortiGate (fuera de linea)';
-  const connectedClients = (() => {
-    const parseExpiresTs = (value: string): number => {
-      // Backend format: YYYY/MM/DD HH:MM:SS
-      const normalized = value.trim().replace(" ", "T").replace(/\//g, "-");
-      const ts = Date.parse(normalized);
-      return Number.isFinite(ts) ? ts : 0;
-    };
-
-    const pickBestClientRow = (
-      prev: (typeof rows)[number],
-      row: (typeof rows)[number],
-    ): (typeof rows)[number] => {
-      const prevMonitor = prev.source === 'Device Monitor';
-      const rowMonitor = row.source === 'Device Monitor';
-      if (prevMonitor !== rowMonitor) {
-        return rowMonitor ? row : prev;
-      }
-
-      if (prevMonitor && rowMonitor) {
-        const prevSeen = typeof prev.lastSeenSeconds === 'number' ? prev.lastSeenSeconds : Number.MAX_SAFE_INTEGER;
-        const rowSeen = typeof row.lastSeenSeconds === 'number' ? row.lastSeenSeconds : Number.MAX_SAFE_INTEGER;
-        if (rowSeen !== prevSeen) return rowSeen < prevSeen ? row : prev;
-      }
-
-      const prevExp = parseExpiresTs(prev.expiresAt || '');
-      const rowExp = parseExpiresTs(row.expiresAt || '');
-      if (rowExp !== prevExp) return rowExp > prevExp ? row : prev;
-
-      return prev;
-    };
-
-    const rows = interfaces.flatMap((iface) =>
-      (iface.connectedClientDetails ?? []).map((c) => ({
-        iface: iface.name.toLowerCase() === 'lan' ? 'Lan' : iface.name,
-        hostname: c.hostname || '',
-        ip: c.ip || '',
-        mac: c.mac || '',
-        capacity: iface.speed || '',
-        source: c.source === 'dhcp' ? 'DHCP' : c.source === 'device-monitor' ? 'Device Monitor' : 'Desconocida',
-        vci: c.vci || '',
-        expiresAt: c.expiresAt || '',
-        osVersion: c.osVersion || c.vci || '',
-        status: c.status || (c.source === 'dhcp' ? 'leased' : 'online'),
-        lastSeenSeconds: c.lastSeenSeconds ?? null,
-      })),
+  const filteredDirectLanClients = directLanClients.filter((client) => {
+    const q = clientSearchTerm.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      client.port.toLowerCase().includes(q) ||
+      client.iface.toLowerCase().includes(q) ||
+      client.device.toLowerCase().includes(q) ||
+      client.mac.toLowerCase().includes(q) ||
+      client.ip.toLowerCase().includes(q) ||
+      client.capacity.toLowerCase().includes(q) ||
+      client.osVersion.toLowerCase().includes(q) ||
+      client.status.toLowerCase().includes(q)
     );
-
-    const byIdentity = new Map<string, (typeof rows)[number]>();
-    for (const row of rows) {
-      const mac = row.mac.trim().toLowerCase();
-      const key = `${row.ip.toLowerCase()}|${mac}`;
-      const fallbackKey = `${row.hostname.toLowerCase()}|${row.ip.toLowerCase()}|${mac}`;
-      const identity = mac ? `mac:${mac}` : key !== "|" ? key : fallbackKey;
-      const prev = byIdentity.get(identity);
-      if (!prev) {
-        byIdentity.set(identity, row);
-        continue;
-      }
-      const best = pickBestClientRow(prev, row);
-      const other = best === prev ? row : prev;
-      byIdentity.set(identity, {
-        ...best,
-        iface: best.iface || other.iface,
-        hostname: best.hostname || other.hostname,
-        ip: best.ip || other.ip,
-        mac: best.mac || other.mac,
-        capacity: best.capacity || other.capacity,
-        vci: best.vci || other.vci,
-        expiresAt: best.expiresAt || other.expiresAt,
-        osVersion: best.osVersion || other.osVersion,
-        status: best.status || other.status,
-      });
-    }
-
-    return Array.from(byIdentity.values()).map((row) => ({
-      ...row,
-      hostname: row.hostname || 'cliente',
-      ip: row.ip || '—',
-      mac: row.mac || '—',
-      capacity: row.capacity || '—',
-      vci: row.vci || '—',
-      osVersion: row.osVersion || 'No disponible',
-      expiresAt: row.expiresAt || '—',
-    }));
-  })();
+  });
 
   if (!isClientMounted) {
     return (
@@ -634,10 +572,16 @@ export default function DashboardContent() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Link href="/">
+          <Link href="/dashboard/datacenter">
             <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
-              <Home className="w-4 h-4 mr-2" />
-              Inicio
+              <Building2 className="w-4 h-4 mr-2" />
+              Data Center
+            </Button>
+          </Link>
+          <Link href="/dashboard/cisco">
+            <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
+              <Server className="w-4 h-4 mr-2" />
+              Cisco
             </Button>
           </Link>
           <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isRefreshing || bootstrapping}>
@@ -794,42 +738,72 @@ export default function DashboardContent() {
           </Card>
 
           <Card className="border-border bg-card/50">
-            <CardHeader>
-              <CardTitle className="text-lg font-semibold">Detalle de Clientes LAN</CardTitle>
-              <CardDescription>Vista detallada de clientes LAN con capacidad de interfaz (leases DHCP por hardware switch)</CardDescription>
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+              <div>
+                <CardTitle className="text-lg font-semibold">Detalle de clientes LAN</CardTitle>
+                <CardDescription>
+                  Solo cable directo al Forti (lan5: switch Cisco). PCs en puertos Fa del switch se ven en el panel Cisco
+                </CardDescription>
+              </div>
+              <div className="relative w-full max-w-[240px]">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Buscar cliente..."
+                  className="pl-9 bg-background/50"
+                  value={clientSearchTerm}
+                  onChange={(e) => setClientSearchTerm(e.target.value)}
+                />
+              </div>
             </CardHeader>
             <CardContent>
-              {connectedClients.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No se detectaron clientes activos en este momento.</p>
+              {filteredDirectLanClients.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {fortiOnline
+                    ? 'No hay clientes con enlace directo detectados, o no coinciden con la búsqueda.'
+                    : 'Sin datos de clientes LAN.'}
+                </p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="text-muted-foreground border-b border-border">
                       <tr>
-                        <th className="text-left py-2 px-3 font-medium">Interface</th>
-                        <th className="text-left py-2 px-3 font-medium">Device</th>
-                        <th className="text-left py-2 px-3 font-medium">MAC</th>
-                        <th className="text-left py-2 px-3 font-medium">Capacidad</th>
-                        <th className="text-left py-2 px-3 font-medium">IP</th>
-                        <th className="text-left py-2 px-3 font-medium">Version S.O.</th>
-                        <th className="text-left py-2 px-3 font-medium">Expires</th>
-                        <th className="text-left py-2 px-3 font-medium">Status</th>
+                        <th className="text-left py-3 px-4 font-medium">Puerto</th>
+                        <th className="text-left py-3 px-4 font-medium">Dispositivo</th>
+                        <th className="text-left py-3 px-4 font-medium">MAC</th>
+                        <th className="text-left py-3 px-4 font-medium">Capacidad</th>
+                        <th className="text-left py-3 px-4 font-medium">IP</th>
+                        <th className="text-left py-3 px-4 font-medium">Versión S.O.</th>
+                        <th className="text-left py-3 px-4 font-medium">Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
-                      {connectedClients.map((client, idx) => (
-                        <tr key={`${client.iface}-${client.ip}-${client.mac}-${idx}`} className="hover:bg-primary/5 transition-colors">
-                          <td className="py-2 px-3">
-                            <Badge variant="outline" className="font-mono text-[10px]">{client.iface}</Badge>
+                      {filteredDirectLanClients.map((client, idx) => (
+                        <tr
+                          key={`${client.port}-${client.mac}-${idx}`}
+                          className="hover:bg-primary/5 transition-colors"
+                        >
+                          <td className="py-3 px-4">
+                            <Badge variant="outline" className="font-mono text-[10px]">
+                              {client.port}
+                            </Badge>
+                            {client.iface !== client.port && (
+                              <span className="block text-[10px] text-muted-foreground mt-1">{client.iface}</span>
+                            )}
                           </td>
-                          <td className="py-2 px-3 font-medium">{client.hostname}</td>
-                          <td className="py-2 px-3 font-mono text-xs text-muted-foreground">{client.mac}</td>
-                          <td className="py-2 px-3 text-muted-foreground">{client.capacity}</td>
-                          <td className="py-2 px-3 font-mono text-xs">{client.ip}</td>
-                          <td className="py-2 px-3 text-xs text-muted-foreground">{client.osVersion}</td>
-                          <td className="py-2 px-3 font-mono text-xs text-muted-foreground">{client.expiresAt}</td>
-                          <td className="py-2 px-3">
-                            <Badge variant={client.status === 'leased' || client.status === 'active' ? 'default' : 'secondary'} className="text-[10px]">
+                          <td className="py-3 px-4 font-medium">{client.device}</td>
+                          <td className="py-3 px-4 font-mono text-xs text-muted-foreground">{client.mac}</td>
+                          <td className="py-3 px-4 text-muted-foreground">{client.capacity}</td>
+                          <td className="py-3 px-4 font-mono text-xs">{client.ip}</td>
+                          <td className="py-3 px-4 text-xs text-muted-foreground">{client.osVersion}</td>
+                          <td className="py-3 px-4">
+                            <Badge
+                              variant={
+                                client.status === 'Online' || client.status === 'Conectado'
+                                  ? 'default'
+                                  : 'secondary'
+                              }
+                              className="text-[10px]"
+                            >
                               {client.status}
                             </Badge>
                           </td>

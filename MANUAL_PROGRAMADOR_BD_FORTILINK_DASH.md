@@ -1,7 +1,7 @@
 # Manual del programador — FortiLink Dash
 
-**Versión:** 1.1  
-**Fecha:** 2026-06-03  
+**Versión:** 1.2  
+**Fecha:** 2026-06-11  
 **Motor:** MySQL 8.4 (Amazon RDS)  
 **Base de datos:** `logs_seguridad`  
 **Proyecto:** FortiLink Dash (backend FastAPI + frontend Next.js + syslog FortiGate + módulo SOC)  
@@ -734,6 +734,43 @@ Solo si en el **backend** existe `SYSLOG_FORTIGATE_PATH` y el archivo es legible
 
 Procesa líneas con `dstname=` / `dsthostname=` en `raw_log` y actualiza `domain` cuando faltaba (ingest histórico anterior al parser con `dstname`).
 
+### 8.9 FortiGate y Cisco (sin RDS)
+
+#### `GET /api/fortigate/interfaces`
+
+Respuesta incluye `interfaces[]` y **`directLanClients[]`** (clientes LAN consolidados para la UI).
+
+| Campo `directLanClients` | Descripción |
+|--------------------------|-------------|
+| `port` | Interfaz Forti (ej. `lan5`) |
+| `deviceType` | Tipo inferido (switch, PC, etc.) |
+| `hostname` | Nombre o etiqueta |
+| `mac` | Dirección MAC |
+| `ip` | IP si disponible |
+| `speedMbps` | Velocidad de enlace |
+| `status` | `Online` / `Offline` |
+
+Lógica (`app/forti_lan_clients.py`): si Cisco API responde, **lan5** muestra solo el switch `192.168.50.10`; MACs de puertos Fa del 2960 se excluyen del monitor Forti en otras LAN; otras interfaces up usan device-monitor reciente (≤ 90 s).
+
+#### Cisco — `/api/cisco`
+
+| Método | Ruta | Respuesta relevante |
+|--------|------|---------------------|
+| GET | `/health` | `transport`, `fortiJump`, reachability |
+| GET | `/device` | hostname, modelo IOS |
+| GET | `/interfaces` | `interfaces[]` + **`lanClients[]`** (puertos up con MAC) |
+| PUT | `/interfaces/{port}` | shutdown / descripción |
+
+Módulos: `cisco_client.py`, `cisco_identity.py` (enriquecimiento MAC/hostname/IP), `cisco_forti_jump.py` (salto SSH→Telnet). Transporte AWS: `CISCO_TRANSPORT=forti_ssh`.
+
+Scripts de verificación en EC2:
+
+```bash
+python scripts/probe_forti_direct_clients.py
+python scripts/probe_cisco_enriched.py
+python scripts/diagnose_cisco_forti_path.py
+```
+
 ---
 
 ## 9. Frontend y rutas que consumen la BD
@@ -741,7 +778,9 @@ Procesa líneas con `dstname=` / `dsthostname=` en `raw_log` y actualiza `domain
 | Ruta UI | API principal | BD / origen |
 |---------|---------------|-------------|
 | `/login` | `POST /api/auth/login` | `dashboard_users` |
-| `/dashboard` (FortiGate) | `/api/fortigate/*` | Forti API (no RDS) |
+| `/dashboard` (FortiGate) | `/api/fortigate/interfaces` (`directLanClients`) | Forti API + lógica backend |
+| `/dashboard/cisco` | `/api/cisco/interfaces` (`lanClients`) | Switch vía jump Forti |
+| `/dashboard/datacenter` | Enlaces a Forti/Cisco | — |
 | `/dashboard/analytics` | `/api/analytics/*` | `traffic_sessions` |
 | `/dashboard/soc/compliance` | `/api/soc/baseline/compliance` | Forti API |
 | `/dashboard/soc/blocks` | `/api/soc/blocks/*` | Forti API |
@@ -773,6 +812,30 @@ aws ec2 start-instances --instance-ids i-0e72e50da02c0a2da i-0b088ee58c12e8a44 i
 ```
 
 Detalle: `AWS_V3_OPERACION.md`.
+
+### 10.0.1 Diagnóstico `dashboard_users` (EC2 → RDS)
+
+```bash
+cd FortiLink-Dash-Backend
+. .venv/bin/activate
+python scripts/diagnose_rds_dashboard_users.py
+```
+
+Si falla el panel pero el script OK: revisar JWT, permiso `dashboard_users:manage` y reglas `_guard_last_dashboard_manager` en `app/routers/dashboard_users.py`.
+
+### 10.0.2 Cisco desde AWS (backend)
+
+| Script | Uso |
+|--------|-----|
+| `patch_cisco_env_remote.py` | Variables `CISCO_*` / Forti SSH en EC2 `.env.local` |
+| `enable_aws_ssh_for_cisco_jump.py` | Políticas Forti (**riesgo GUI** — leer `docs/FORTI_ADMIN_RECOVERY.md`) |
+| `test_cisco_forti_jump.py` | Prueba salto SSH → Telnet switch |
+| `diagnose_cisco_forti_path.py` | Diagnóstico completo EC2→Forti→Cisco |
+| `probe_cisco_enriched.py` | Interfaces + `lanClients` en consola |
+| `probe_forti_direct_clients.py` | `directLanClients` y regla anti-duplicación |
+| `cisco_campus_relay.py` | Relay HTTP alternativo si CPE bloquea SSH :22 |
+
+Transportes: `CISCO_TRANSPORT` = `forti_ssh` | `direct` | `relay`. En producción (2026-06-11): **`forti_ssh`** validado con CPE forward puerto **22**. Ver `docs/CISCO_AWS_FORTI_JUMP.md`.
 
 ### 10.1 Crear / actualizar esquema analytics
 
@@ -993,4 +1056,4 @@ erDiagram
 
 ---
 
-*Manual v1.1 — equipo de desarrollo FortiLink Dash. Cambios de esquema o API: actualizar este archivo, `MANUAL_USUARIO_FORTILINK_DASH.md` (si afecta UI), `BITACORA.md` y `PROMPT_MAESTRO_FORTILINK_DASH_V1.md`.*
+*Manual v1.2 — equipo de desarrollo FortiLink Dash. Cambios de esquema o API: actualizar este archivo, `MANUAL_USUARIO_FORTILINK_DASH.md` (si afecta UI), `BITACORA.md` y `PROMPT_MAESTRO_FORTILINK_DASH_V1.md`.*

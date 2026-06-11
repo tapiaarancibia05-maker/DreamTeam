@@ -1,8 +1,11 @@
 import type { DashboardRole, DashboardUser } from './types';
 
 export const PERMISSION_CATALOG: { id: string; label: string }[] = [
+  { id: 'datacenter:view', label: 'Ver topología Data Center' },
   { id: 'dashboard:view', label: 'Ver panel FortiGate (interfaces y clientes)' },
-  { id: 'dashboard:action', label: 'Modificar interfaces (columna Acción)' },
+  { id: 'dashboard:action', label: 'Modificar interfaces FortiGate' },
+  { id: 'cisco:view', label: 'Ver panel Cisco (switch lan5)' },
+  { id: 'cisco:action', label: 'Administrar puertos Cisco' },
   { id: 'analytics:view', label: 'Ver Analytics de red' },
   { id: 'soc:view', label: 'Ver cumplimiento SOC y listas de bloqueo' },
   { id: 'soc:action', label: 'Bloquear y desbloquear IP/URL en FortiGate' },
@@ -15,14 +18,17 @@ export const PERMISSION_CATALOG: { id: string; label: string }[] = [
 const ROLE_PERMISSIONS: Record<DashboardRole, string[]> = {
   administrador: PERMISSION_CATALOG.map((p) => p.id),
   supervisor: [
+    'datacenter:view',
     'dashboard:view',
     'dashboard:action',
+    'cisco:view',
+    'cisco:action',
     'analytics:view',
     'soc:view',
     'soc:action',
     'network_users:manage',
   ],
-  usuario: ['dashboard:view'],
+  usuario: ['dashboard:view', 'datacenter:view', 'cisco:view'],
 };
 
 export function permissionsForRole(role: DashboardRole): string[] {

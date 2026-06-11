@@ -31,6 +31,79 @@ Formato mínimo por entrada:
 
 ---
 
+## Sesión 2026-06-11 — Cisco AWS vía Forti, paneles clientes LAN, deduplicación
+
+| Cambio | Evidencia | Impacto | Estado |
+|--------|-----------|---------|--------|
+| Salto SSH EC2→Forti→Telnet Cisco (`CISCO_TRANSPORT=forti_ssh`) | `test_cisco_forti_jump.py` OK SW-LAN5; port-forward **22** en CPE MitraStar hacia Forti `192.168.1.101` | Backend AWS alcanza Catalyst `192.168.50.10` sin VPN | validado |
+| Módulos backend Cisco | `cisco_forti_jump.py`, `cisco_client.py`, `cisco_identity.py`, `routers/cisco.py` | API `GET /api/cisco/interfaces` con `lanClients` | validado |
+| Panel Cisco `/dashboard/cisco` | Tabla puertos (Puerto, Estado, Descripción, VLAN, Velocidad, Acción); sección **Detalle clientes LAN** con buscador | Gi0/1 Forti uplink 1 Gbps; Fa0/3 NOTDELL190875 100 Mbps | validado |
+| `directLanClients` en Forti | `forti_lan_clients.py` + `GET /api/fortigate/interfaces` | Tabla **Detalle clientes LAN** en `/dashboard` alineada con Cisco | validado |
+| Anti-duplicación lan5 | Si Cisco responde: lan5 muestra solo **Switch Cisco Catalyst (SW-LAN5)** `192.168.50.10`; PCs en Fa* solo en panel Cisco | NOTDELL190875 ya no aparece duplicado en Forti | validado |
+| Documentación salto | `docs/CISCO_AWS_FORTI_JUMP.md` | Runbook CPE + Forti SSH + execute telnet | aplicado |
+| Deploy producción AWS v3 | `deploy-soc-aws.ps1` (backend) + `deploy-frontend-aws.ps1`; `systemctl restart fortilink-backend` | `34.231.132.86:8000` / `32.192.129.186:3000` | validado |
+
+**Pruebas API (2026-06-11):**
+
+- `probe_cisco_enriched.py` → interfaces + `lanClients` con hostname NOTDELL190875 en Fa0/3.
+- `probe_forti_direct_clients.py` → solo fila lan5 Switch Cisco; sin PC duplicado.
+- `diagnose_cisco_forti_path.py` → SSH Forti + telnet Cisco OK.
+
+**Archivos tocados:** `cisco_*.py`, `forti_lan_clients.py`, `routers/cisco.py`, `routers/fortigate.py`, `cisco-dashboard-content.tsx`, `dashboard-content.tsx`, `lib/cisco/types.ts`, `lib/fortigate/types.ts`, `deploy-soc-aws.ps1`, `docs/CISCO_AWS_FORTI_JUMP.md`, `PROMPT_MAESTRO`, `PENDIENTES.md`.
+
+- **Cambio (docs):** Sincronización de informes y manuales del proyecto (v1.3 usuario, v1.2 programador, Partes I–III, `COMPILACION`, `INFORME_MIGRACION_AWS`, `RELEASE_v3.0.0`, `EVALUACION3`, READMEs).
+- **Evidencia:** Actualización en espejo con estado producción AWS 2026-06-11.
+- **Impacto:** Entrega académica e onboarding alineados al código desplegado.
+- **Estado:** aplicado.
+
+---
+
+## Sesión 2026-06-06 — Informe migración AWS
+
+- **Cambio:** `docs/INFORME_MIGRACION_AWS.md` — extracción cuenta `957266312578`, recreación mínima cuenta `217722172106` (AWS v3).
+- **Evidencia:** INVENTARIO.md, dump-vpc, create-network/compute-minimal, deploy-aws, comparativa IPs.
+- **Impacto:** Documento para informe académico y onboarding migración.
+- **Estado:** aplicado.
+
+## Sesión 2026-06-06 — Compilación proyecto + SOC MAC/IP
+
+- **Cambio:** Documento `docs/COMPILACION_PROYECTO_FORTILINK_DASH.md` — inventario consolidado backend (53 rutas), frontend (16 páginas), BD, integraciones, deploy, pendientes.
+- **Evidencia:** `next build` OK; `from app.main import app` → 53 rutas; exploración repo routers/scripts/automation.
+- **Impacto:** Referencia única para informe académico y onboarding técnico.
+- **Estado:** validado.
+
+## Sesión 2026-06-06 — SOC bloqueos MAC/IP (FortiOS 6.2) + §9 alertas (diseño)
+
+| Cambio | Evidencia | Impacto | Estado |
+|--------|-----------|---------|--------|
+| §9 alertas violación seguridad en `PENDIENTES.md` | Nueva §9 + criterio MVP | Hoja de ruta alertas automáticas | aplicado |
+| Borrador `docs/NETWORK_SECURITY_ALERTS.md` | Catálogo V1–V6, modelo `security_alerts` | Alcance §9 documentado | aplicado |
+| Fix bloqueo MAC HTTP 500 (FortiOS 6.2) | `start-mac`/`end-mac` en `block_mac`; payloads fallback 7.x | Panel SOC bloquea MAC desde AWS | validado |
+| Baseline **FP4-LAN** política 98 | `SOC-Auto-Block-LAN-Sources` antes de cautivas 4–8 | MAC campus efectiva en LAN | aplicado (requiere aplicar baseline en Forti) |
+| API `GET /api/soc/blocks/macs` | Lista separada de IPs; objetos `BLOCK-MAC-*` excluidos de `/blocks/ips` | Fin mezcla MAC en pestaña IP | validado |
+| Fix desbloqueo MAC (422) | `normalize_mac` acepta `MAC-…` / `BLOCK-MAC-…`; UI usa `DELETE /blocks/mac` | Desbloqueo desde pestaña MAC | validado |
+| Comentarios en listas IP y MAC | `items[{ip\|mac, comment}]` + merge auditoría `blocked_devices` | Comentario del panel visible en tabla | validado |
+| Frontend `blocks-panel.tsx` | Tabs IP/MAC con columnas Comentario; contadores; textos políticas 98/99 | UX SOC bloqueos | validado |
+| Deploy AWS | `deploy-soc-aws.ps1` + `deploy-frontend-aws.ps1` | `34.231.132.86` / `32.192.129.186` | validado |
+
+**Pruebas API (2026-06-06):**
+
+- Bloqueo MAC `e4:b9:7a:65:16:55` → 200 (tras fix 6.2).
+- Listado MAC con comentario (`68:da:73:ad:42:42` / «mal uso de internet»).
+- Roundtrip IP `203.0.113.50` bloqueo/desbloqueo + comentario en listado.
+- `DELETE /blocks/ips/MAC-…` → 422 esperado (no confundir pestañas).
+
+**Archivos tocados:** `fortigate_baseline_core.py`, `block_registry.py`, `routers/soc.py`, `blocks-panel.tsx`, `lib/soc/api.ts`, `types.ts`, `docs/MISUSE_BLOCKING.md`, `PENDIENTES.md`, `docs/NETWORK_SECURITY_ALERTS.md`.
+
+---
+
+## Sesión 2026-06-04 — Cisco AWS, Forti GUI recovery, docs
+
+- **Cambio:** Panel Data Center/Cisco en frontend AWS; backend `cisco_forti_jump.py`, relay campus, scripts Forti (`enable_aws_ssh_for_cisco_jump`, revert/restore); variables `CISCO_*` en EC2.
+- **Evidencia:** Despliegue frontend/backend AWS; RDS OK (`diagnose_rds_dashboard_users.py`); PUT `/api/dashboard-users` 200; Forti console: `wan1` quedó solo `ssh` → GUI caída; recuperado con `allowaccess ping https ssh…` y local-in `srcaddr all`.
+- **Impacto:** Acceso Forti por DDNS restaurable por consola; Cisco desde nube bloqueado por CPE (SSH dropbear); documentación `FORTI_ADMIN_RECOVERY.md`, `AWS_V3_OPERACION.md`, manuales v1.1.
+- **Estado:** docs `validado`; Cisco salto AWS `pendiente` (CPE o relay).
+
 ## Sesión 2026-06-03 — §6 lab, §7 release v3, §8 Eval 3
 
 | Cambio | Evidencia | Impacto | Estado |

@@ -15,6 +15,8 @@ Carpeta académica en GitHub (tres partes, como “plano” del software):
 
 Manuales operativos: [`MANUAL_USUARIO_FORTILINK_DASH.md`](MANUAL_USUARIO_FORTILINK_DASH.md) · [`MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md`](MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md)
 
+Guías lab/AWS: [`docs/CISCO_AWS_FORTI_JUMP.md`](docs/CISCO_AWS_FORTI_JUMP.md) · [`docs/FORTI_ADMIN_RECOVERY.md`](docs/FORTI_ADMIN_RECOVERY.md) · [`docs/CISCO_2960_LAN5_SETUP.md`](docs/CISCO_2960_LAN5_SETUP.md)
+
 ## Estructura
 
 ```
@@ -38,9 +40,11 @@ Cada subproyecto tiene su propio `README.md`, `package.json`/`requirements.txt`,
      │
      ▼
 [ Frontend Next.js ]  ──(NEXT_PUBLIC_API_URL)──►  [ Backend FastAPI ] ──► [ FortiGate API ]
+                              │
+                              └── SSH jump ──► [ Cisco 2960 lan5 ]
 ```
 
-- El frontend usa la variable `NEXT_PUBLIC_API_URL` para reescribir `/api/fortigate/*` hacia el backend.
+- El frontend usa `NEXT_PUBLIC_API_URL` hacia el backend (FortiGate, Cisco, SOC, analytics).
 - El backend valida CORS usando `CORS_ALLOWED_ORIGINS`.
 - Las credenciales del FortiGate viven únicamente en el backend.
 
@@ -169,3 +173,8 @@ Para detener: `docker compose down`
 - `POST /api/fortigate/actions/save-config`
 - `POST /api/fortigate/actions/shutdown`
 - `GET /api/fortigate/actions/diagnostics`
+- `GET /api/cisco/interfaces` — puertos + `lanClients`
+- `GET /api/cisco/health` — transporte y salto Forti
+- `GET /api/soc/baseline/compliance` — cumplimiento SOC
+
+**Producción AWS v3 (2026-06-11):** panel Cisco y detalle clientes LAN (Forti + Cisco) en http://32.192.129.186:3000

@@ -94,20 +94,66 @@ def blocks_audit(
     return audit_list(status=status, limit=limit)
 
 
+def _blocklist_missing_response(kind: str) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "success": True,
+        kind: [],
+        "count": 0,
+        "baseline_required": True,
+        "message": "SOC_BLOCKLIST no existe; aplique baseline FP0-FP4.",
+    }
+    if kind in ("macs", "ips"):
+        payload["items"] = []
+    return payload
+
+
+def _merge_blocklist_audit_comments(
+    result: dict[str, Any],
+    *,
+    block_type: str,
+    target_key: str,
+) -> dict[str, Any]:
+    """Prioriza comentario del panel (BD) sobre el texto en FortiGate."""
+    items = result.get("items") or []
+    if not items:
+        return result
+    try:
+        audit = audit_list(status="active", limit=500)
+        rows = audit.get("items") or []
+        by_target = {
+            row["target"]: (row.get("comment") or "").strip()
+            for row in rows
+            if row.get("blockType") == block_type and row.get("target")
+        }
+        for item in items:
+            target = item.get(target_key, "")
+            panel_comment = by_target.get(target, "")
+            if panel_comment:
+                item["comment"] = panel_comment
+    except HTTPException:
+        pass
+    return result
+
+
 @router.get("/blocks/ips")
 def list_blocked_ips(_user: Annotated[dict, Depends(_view)]) -> dict[str, Any]:
     client = get_soc_client()
     result = client.list_blocked_ips()
     if result.get("success"):
-        return result
+        return _merge_blocklist_audit_comments(result, block_type="ip", target_key="ip")
     if "404" in str(result.get("message", "")):
-        return {
-            "success": True,
-            "ips": [],
-            "count": 0,
-            "baseline_required": True,
-            "message": "SOC_BLOCKLIST no existe; aplique baseline FP0-FP4.",
-        }
+        return _blocklist_missing_response("ips")
+    raise HTTPException(status_code=400, detail=result)
+
+
+@router.get("/blocks/macs")
+def list_blocked_macs(_user: Annotated[dict, Depends(_view)]) -> dict[str, Any]:
+    client = get_soc_client()
+    result = client.list_blocked_macs()
+    if result.get("success"):
+        return _merge_blocklist_audit_comments(result, block_type="mac", target_key="mac")
+    if "404" in str(result.get("message", "")):
+        return _blocklist_missing_response("macs")
     raise HTTPException(status_code=400, detail=result)
 
 

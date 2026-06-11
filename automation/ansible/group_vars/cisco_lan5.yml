@@ -1,0 +1,8 @@
+---
+# WS-C2960-8TC-L 12.2(35)SE5: en este equipo no acepta crypto key / ip ssh.
+# Automatización vía Telnet (VTY con login local + usuario privilege 15).
+ansible_connection: ansible.netcommon.network_cli
+ansible_network_os: cisco.ios.ios
+ansible_network_cli_transport: telnet
+ansible_network_cli_port: 23
+ansible_become: false

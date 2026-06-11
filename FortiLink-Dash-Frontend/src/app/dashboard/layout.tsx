@@ -14,6 +14,8 @@ import {
   Menu,
   LogOut,
   Shield,
+  Building2,
+  Server,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
@@ -34,9 +36,11 @@ type Props = {
 };
 
 const NAV_ICONS: Record<string, ComponentType<{ className?: string }>> = {
+  datacenter: Building2,
   analytics: BarChart3,
   soc: Shield,
   fortigate: LayoutDashboard,
+  cisco: Server,
   "dash-users": Users,
   "net-users": Network,
 };

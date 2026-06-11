@@ -1,0 +1,52 @@
+---
+- name: Aplicar baseline documentado SW-LAN5
+  hosts: cisco_lan5
+  gather_facts: false
+  vars:
+    ansible_command_timeout: 60
+
+  tasks:
+    - name: Descripciones de interfaces
+      cisco.ios.ios_config:
+        lines:
+          - description Uplink-FortiGate-lan5
+        parents: ["interface GigabitEthernet0/1"]
+
+    - name: Descripcion Fa0/1
+      cisco.ios.ios_config:
+        lines:
+          - description PC-lab-gestion
+        parents: ["interface FastEthernet0/1"]
+
+    - name: VTY 0-4 Telnet
+      cisco.ios.ios_config:
+        lines:
+          - login local
+          - transport input telnet
+          - privilege level 15
+          - exec-timeout 0 0
+        parents: ["line vty 0 4"]
+
+    - name: VTY 5-15 Telnet
+      cisco.ios.ios_config:
+        lines:
+          - login local
+          - transport input telnet
+          - privilege level 15
+          - exec-timeout 0 0
+        parents: ["line vty 5 15"]
+
+    - name: Guardar configuracion
+      cisco.ios.ios_command:
+        commands:
+          - write memory
+
+    - name: Verificar interfaces
+      cisco.ios.ios_command:
+        commands:
+          - show interfaces status
+      register: if_status
+
+    - name: Salida interfaces
+      ansible.builtin.debug:
+        var: if_status.stdout[0]

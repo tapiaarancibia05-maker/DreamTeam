@@ -28,6 +28,7 @@ USO:
 """
 
 import os
+import re
 import sys
 import json
 import time
@@ -537,6 +538,39 @@ BASELINE_POLICIES = {
             },
             "check_exists_first": True,
             "verification": None
+        },
+
+        {
+            "id": "FP4-LAN",
+            "name": "Política deny — SOC_BLOCKLIST en LANs (ID 98, MAC/IP campus)",
+            "description": "Bloquea tráfico saliente desde equipos en SOC_BLOCKLIST (MAC e IP en laboratorio). Debe ir antes de las políticas cautivas 4-8.",
+            "standard": "Arquitectura SOC_FORTIGATE_V3 | FortiOS 6.2 MAC source",
+            "risk_if_missing": "ALTO — Bloqueos MAC desde el panel no afectan usuarios en LAN",
+            "safe": True,
+            "method": "POST",
+            "endpoint": "/api/v2/cmdb/firewall/policy",
+            "payload": {
+                "policyid": 98,
+                "name": "SOC-Auto-Block-LAN-Sources",
+                "srcintf": [
+                    {"name": "lan"},
+                    {"name": "lan2"},
+                    {"name": "lan3"},
+                    {"name": "lan4"},
+                    {"name": "lan5"},
+                ],
+                "dstintf": [{"name": "any"}],
+                "srcaddr": [{"name": "SOC_BLOCKLIST"}],
+                "dstaddr": [{"name": "all"}],
+                "action": "deny",
+                "schedule": "always",
+                "service": [{"name": "ALL"}],
+                "logtraffic": "all",
+                "comments": "SOC Auto-Block LAN — gestionado por backend, no editar",
+            },
+            "check_exists_first": True,
+            "verification": None,
+            "move_before": 4,
         },
 
         {
@@ -1769,28 +1803,85 @@ class FortiGateClient:
         except Exception as e:
             return {"success": False, "status": "error", "message": str(e)[:100]}
 
+    @staticmethod
+    def _sanitize_forti_comment(comment: str, fallback: str) -> str:
+        text = (comment or "").strip() or fallback
+        return text.encode("ascii", "ignore").decode("ascii")[:255]
+
+    @staticmethod
+    def _forti_error_snippet(resp: requests.Response) -> str:
+        try:
+            body = resp.json()
+            err = body.get("error") or body.get("cli_error") or body.get("message")
+            if err:
+                return str(err)[:200]
+            results = body.get("results")
+            if isinstance(results, dict):
+                for key in ("message", "error"):
+                    if results.get(key):
+                        return str(results[key])[:200]
+        except Exception:
+            pass
+        txt = (resp.text or "").strip()
+        return txt[:200] if txt else ""
+
+    def _mac_address_create_payloads(
+        self, obj_name: str, mac_norm: str, comment: str
+    ) -> list[dict]:
+        """FortiOS 6.2 (FGT-50E) usa start-mac/end-mac; 7.x usa macaddr (lista)."""
+        safe_comment = self._sanitize_forti_comment(
+            comment, f"SOC Bloqueo MAC - {mac_norm}"
+        )
+        base = {"name": obj_name, "type": "mac", "comment": safe_comment}
+        return [
+            {**base, "start-mac": mac_norm, "end-mac": mac_norm},
+            {**base, "macaddr": [mac_norm]},
+            {**base, "macaddr": mac_norm},
+        ]
+
+    def _create_firewall_mac_address(
+        self, obj_name: str, mac_norm: str, comment: str
+    ) -> tuple[bool, str]:
+        if self.check_exists("/api/v2/cmdb/firewall/address", obj_name):
+            return True, ""
+        last_detail = ""
+        last_code = 500
+        for payload in self._mac_address_create_payloads(obj_name, mac_norm, comment):
+            ra = self.session.post(
+                self._url("/api/v2/cmdb/firewall/address"),
+                json=payload,
+                timeout=15,
+            )
+            if ra.status_code in (200, 201):
+                return True, ""
+            last_code = ra.status_code
+            last_detail = self._forti_error_snippet(ra)
+            if ra.status_code == 422:
+                break
+        return False, (
+            f"Error creando address MAC: HTTP {last_code}"
+            + (f" — {last_detail}" if last_detail else "")
+        )
+
     def block_mac(self, mac: str, comment: str = "") -> dict:
         """Bloquea una MAC en SOC_BLOCKLIST (address type mac)."""
         mac_norm = mac.strip().lower().replace("-", ":")
         obj_name = "BLOCK-MAC-" + mac_norm.replace(":", "").upper()
         try:
             if not self.check_exists("/api/v2/cmdb/firewall/address", obj_name):
-                ra = self.session.post(
-                    self._url("/api/v2/cmdb/firewall/address"),
-                    json={
-                        "name": obj_name,
-                        "type": "mac",
-                        "macaddr": mac_norm,
-                        "comment": comment or f"SOC Bloqueo MAC — {mac_norm}",
-                    },
-                    timeout=15,
+                ok, err_msg = self._create_firewall_mac_address(
+                    obj_name, mac_norm, comment
                 )
-                if ra.status_code not in (200, 201):
-                    return {
-                        "success": False,
-                        "status": "error",
-                        "message": f"Error creando address MAC: HTTP {ra.status_code}",
-                    }
+                if not ok:
+                    # Reintento: objeto creado en intento parcial
+                    if self.check_exists("/api/v2/cmdb/firewall/address", obj_name):
+                        ok = True
+                    else:
+                        return {
+                            "success": False,
+                            "status": "error",
+                            "message": err_msg or "Error creando address MAC",
+                        }
 
             rg = self.session.get(
                 self._url("/api/v2/cmdb/firewall/addrgrp/SOC_BLOCKLIST"), timeout=10
@@ -1822,7 +1913,7 @@ class FortiGateClient:
                 return {
                     "success": True,
                     "status": "blocked",
-                    "message": f"MAC {mac_norm} bloqueada (política 99).",
+                    "message": f"MAC {mac_norm} bloqueada (política 98 LAN / 99 WAN).",
                 }
             return {
                 "success": False,
@@ -1881,19 +1972,83 @@ class FortiGateClient:
         except Exception as e:
             return {"success": False, "status": "error", "message": str(e)[:100]}
 
+    @staticmethod
+    def _soc_blocklist_member_names(members: list) -> list[str]:
+        return [
+            m.get("name", "")
+            for m in members
+            if m.get("name", "") and m.get("name") != "none"
+        ]
+
+    @staticmethod
+    def _mac_from_block_object(name: str) -> str | None:
+        prefix = "BLOCK-MAC-"
+        if not name.startswith(prefix):
+            return None
+        hex_part = name[len(prefix) :]
+        if len(hex_part) != 12 or not re.fullmatch(r"[0-9A-Fa-f]{12}", hex_part):
+            return None
+        return ":".join(hex_part[i : i + 2].lower() for i in range(0, 12, 2))
+
+    @staticmethod
+    def _ip_from_block_object(name: str) -> str | None:
+        if not name.startswith("BLOCK-") or name.startswith("BLOCK-MAC-"):
+            return None
+        ip = name[len("BLOCK-") :]
+        if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", ip):
+            return ip
+        return None
+
     def list_blocked_ips(self) -> dict:
-        """Lista las IPs actuales en el SOC_BLOCKLIST."""
+        """Lista solo IPv4 en SOC_BLOCKLIST con comentario (excluye BLOCK-MAC-*)."""
         try:
             rg = self.session.get(
                 self._url("/api/v2/cmdb/firewall/addrgrp/SOC_BLOCKLIST"), timeout=10)
             if rg.status_code != 200:
-                return {"success": False, "ips": [], "message": f"HTTP {rg.status_code}"}
+                return {"success": False, "ips": [], "items": [], "message": f"HTTP {rg.status_code}"}
             members = rg.json().get("results", [{}])[0].get("member", [])
-            ips = [m.get("name", "").replace("BLOCK-", "")
-                   for m in members if m.get("name", "") != "none"]
-            return {"success": True, "ips": ips, "count": len(ips)}
+            items: list[dict[str, str]] = []
+            for name in self._soc_blocklist_member_names(members):
+                ip = self._ip_from_block_object(name)
+                if not ip:
+                    continue
+                items.append({"ip": ip, "comment": self._get_address_comment(name)})
+            ips = [item["ip"] for item in items]
+            return {"success": True, "items": items, "ips": ips, "count": len(ips)}
         except Exception as e:
-            return {"success": False, "ips": [], "message": str(e)[:100]}
+            return {"success": False, "ips": [], "items": [], "message": str(e)[:100]}
+
+    def _get_address_comment(self, obj_name: str) -> str:
+        try:
+            ra = self.session.get(
+                self._url(f"/api/v2/cmdb/firewall/address/{obj_name}"), timeout=10
+            )
+            if ra.status_code != 200:
+                return ""
+            results = ra.json().get("results", [{}])
+            addr = results[0] if isinstance(results, list) and results else {}
+            return (addr.get("comment") or "").strip()
+        except Exception:
+            return ""
+
+    def list_blocked_macs(self) -> dict:
+        """Lista MAC en SOC_BLOCKLIST con comentario del objeto Forti."""
+        try:
+            rg = self.session.get(
+                self._url("/api/v2/cmdb/firewall/addrgrp/SOC_BLOCKLIST"), timeout=10)
+            if rg.status_code != 200:
+                return {"success": False, "macs": [], "items": [], "message": f"HTTP {rg.status_code}"}
+            members = rg.json().get("results", [{}])[0].get("member", [])
+            items: list[dict[str, str]] = []
+            for name in self._soc_blocklist_member_names(members):
+                mac = self._mac_from_block_object(name)
+                if not mac:
+                    continue
+                items.append({"mac": mac, "comment": self._get_address_comment(name)})
+            macs = [item["mac"] for item in items]
+            return {"success": True, "items": items, "macs": macs, "count": len(macs)}
+        except Exception as e:
+            return {"success": False, "macs": [], "items": [], "message": str(e)[:100]}
 
     def list_blocked_urls(self) -> dict:
         """Lista las URLs actuales en el SOC_URL_BLOCKLIST."""

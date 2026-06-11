@@ -14,6 +14,7 @@ from app.routers.fortigate import router as fortigate_router
 from app.routers.users import router as users_router
 from app.routers.analytics import router as analytics_router
 from app.routers.soc import router as soc_router
+from app.routers.cisco import router as cisco_router
 
 
 @asynccontextmanager
@@ -61,6 +62,7 @@ app.include_router(fortigate_router, prefix="/api/fortigate")
 app.include_router(users_router, prefix="/api")
 app.include_router(analytics_router, prefix="/api")
 app.include_router(soc_router, prefix="/api/soc")
+app.include_router(cisco_router, prefix="/api/cisco")
 
 
 @app.get("/")

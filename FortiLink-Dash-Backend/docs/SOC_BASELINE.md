@@ -27,7 +27,7 @@ python scripts/fortigate_baseline.py
 | Permiso | Uso |
 |---------|-----|
 | `soc:view` | Compliance y listas de bloqueo |
-| `soc:action` | POST/DELETE bloqueos IP, URL, puerto |
+| `soc:action` | POST/DELETE bloqueos IP, URL, MAC, puerto |
 
 Por defecto: **administrador** y **supervisor** tienen ambos; **usuario** no accede al módulo SOC.
 
@@ -36,14 +36,21 @@ Por defecto: **administrador** y **supervisor** tienen ambos; **usuario** no acc
 | Método | Ruta | Permiso |
 |--------|------|---------|
 | GET | `/api/soc/baseline/compliance` | `soc:view` |
-| GET/POST/DELETE | `/api/soc/blocks/ips` | `soc:view` / `soc:action` |
+| GET/POST/DELETE | `/api/soc/blocks/ips` | `soc:view` / `soc:action` — listado con `items[{ip,comment}]` |
+| GET/POST/DELETE | `/api/soc/blocks/macs` | `soc:view` / `soc:action` — listado con `items[{mac,comment}]` |
 | GET/POST/DELETE | `/api/soc/blocks/urls` | `soc:view` / `soc:action` |
+| GET | `/api/soc/blocks/audit` | `soc:view` |
 | POST | `/api/soc/blocks/ports` | `soc:action` |
 
 ## UI (Next.js)
 
 - `/dashboard/soc/compliance` — barras de cumplimiento y normativas
-- `/dashboard/soc/blocks` — tabs IP y URL con bloqueo/desbloqueo
+- `/dashboard/soc/blocks` — tabs IP, URL, MAC y Auditoría; comentarios visibles en IP/MAC
+
+## Bloqueo MAC (FortiOS 6.2 / FGT-50E)
+
+- Crear address con `start-mac` / `end-mac` (ver `docs/MISUSE_BLOCKING.md`).
+- Política **98** `FP4-LAN` para LAN; política **99** para WAN entrante.
 
 ## Estructura código
 
