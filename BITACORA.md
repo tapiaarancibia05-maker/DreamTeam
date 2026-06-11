@@ -40,7 +40,16 @@ Formato mínimo por entrada:
 | API SOC alertas | `GET/PATCH/POST /api/soc/alerts/*` | Panel + enforce usuario/IP | aplicado |
 | UI `/dashboard/soc/alerts` | `alerts-panel.tsx`, badge en `soc-subnav` | Operador SOC ve y actúa alertas | aplicado |
 
-**Pendiente Sprint 7:** timer systemd en EC2, prueba E2E AWS, reglas V1/V3/V4/V6.
+**Pendiente Sprint 7:** reglas V1/V3/V4/V6; ejecutar timer en EC2 tras próximo deploy.
+
+## Sesión 2026-06-11 — Sprint 7 evolutivo: timer + E2E + guía Eval 3
+
+| Cambio | Evidencia | Impacto | Estado |
+|--------|-----------|---------|--------|
+| Timer `fortilink-security-alerts.timer` | `deploy-soc-aws.ps1` → EC2 `34.231.132.86`; `systemctl is-active` OK, próxima ejecución ~10 min | Evaluación §9 cada 10 min en backend EC2 | validado |
+| Script `run_security_alerts_e2e.py` | `docs/SECURITY_ALERTS_E2E_AWS.md` | Prueba API reproducible desde PC | aplicado |
+| Guía PDF Eval 3 | `docs/EVAL3_INFORME_EXPORT.md` | Checklist capturas + pandoc/VS Code | aplicado |
+| Commit Sprint 7 | `b27e709` push `origin/lab-v2` | Código alertas + popup en GitHub | validado |
 
 - **Cambio:** `SecurityAlertWatchdog` — popup emergencia + sirena Web Audio, notificación navegador, flujo Silenciar / Atender y bloquear.
 - **Evidencia:** build OK; deploy frontend AWS; informes sincronizados (PROMPT_MAESTRO, COMPILACION, Partes I–III, manuales v1.3/v1.4).

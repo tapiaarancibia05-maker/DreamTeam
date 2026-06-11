@@ -155,6 +155,7 @@ Listado exacto y versiones: archivos en cada subproyecto del repositorio.
 | `fortilink-backend.service` | Backend | API FastAPI |
 | `fortilink-frontend.service` | Frontend | Next.js producción |
 | `fortilink-ingest.timer` + `.service` | Syslog | Ingesta cada 1 min → RDS |
+| `fortilink-security-alerts.timer` + `.service` | Backend | Evalúa reglas §9 cada 10 min |
 | `rsyslog` | Syslog | Recepción logs FortiGate |
 
 ---

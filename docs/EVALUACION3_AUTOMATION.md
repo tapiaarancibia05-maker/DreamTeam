@@ -25,6 +25,8 @@
 | `automation/ansible/` | Inventario `cisco_lan5`, playbook `ios_facts.yml` (facts + `show vlan brief`) |
 | `automation/pyats/` | `testbed.yaml`, `test_connectivity.py` |
 | `docs/documentacion-tecnica/` | Informe Partes I–III (base PDF entrega) |
+| `docs/EVAL3_INFORME_EXPORT.md` | Checklist capturas + exportar PDF |
+| `docs/SECURITY_ALERTS_E2E_AWS.md` | Prueba E2E alertas §9 en AWS |
 
 ## Ejecución (desde PC en campus)
 

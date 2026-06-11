@@ -226,7 +226,9 @@ Scripts EC2:
 | http://32.192.129.186:3000/dashboard/soc/alerts | Lista, filtros, evaluar reglas, bloquear |
 | Cualquier `/dashboard/*` | `SecurityAlertWatchdog`: popup + sirena ante alerta **nueva** (`soc:view`) |
 | `migrate_security_alerts.py` | Ejecutar una vez en EC2 backend tras deploy |
-| `evaluate_security_alerts.py` | Job manual o timer futuro; reglas **V2**, **V5** |
+| `evaluate_security_alerts.py` | Job manual; reglas **V2**, **V5** |
+| `fortilink-security-alerts.timer` | Evaluación automática cada **10 min** (`setup-security-alerts-timer.sh`) |
+| `run_security_alerts_e2e.py` | Prueba E2E API desde PC — ver `docs/SECURITY_ALERTS_E2E_AWS.md` |
 
 Variables opcionales en `.env.local` backend: `ALERT_TRAFFIC_BYTES_THRESHOLD`, `ALERT_TRAFFIC_WINDOW_MINUTES`, `ALERT_COMPLIANCE_MIN_PCT`, `ALERT_DEDUP_MINUTES` (ver `.env.aws.example`).
 

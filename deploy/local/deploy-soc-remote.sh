@@ -59,4 +59,13 @@ else
   exit 1
 fi
 systemctl is-active fortilink-backend
+
+SETUP_TIMER="${HOME}/deploy/local/setup-security-alerts-timer.sh"
+if [ -f "$SETUP_TIMER" ]; then
+  sed -i 's/\r$//' "$SETUP_TIMER" 2>/dev/null || true
+  bash "$SETUP_TIMER"
+else
+  echo "WARN: setup-security-alerts-timer.sh no encontrado; instalar timer manualmente"
+fi
+
 echo "OK deploy SOC remoto"

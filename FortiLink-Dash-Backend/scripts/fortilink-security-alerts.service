@@ -1,0 +1,14 @@
+[Unit]
+Description=FortiLink Dash security alerts evaluator (§9)
+After=network-online.target fortilink-backend.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=__DEPLOY_USER__
+WorkingDirectory=/home/__DEPLOY_USER__/FortiLink-Dash-Backend
+EnvironmentFile=-/home/__DEPLOY_USER__/FortiLink-Dash-Backend/.env.local
+ExecStart=/home/__DEPLOY_USER__/FortiLink-Dash-Backend/.venv/bin/python scripts/evaluate_security_alerts.py
+
+[Install]
+WantedBy=multi-user.target

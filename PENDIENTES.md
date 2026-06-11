@@ -16,8 +16,8 @@
 | 2 | 🟢 Baja | §7 | P1 cuenta vieja: `8443` EC2 antiguo, syslog TLS, rotación tokens |
 | 3 | 🟢 Baja | Sprint 1 · §1 | Sincronizar permisos en sesión sin re-login (opcional) |
 | 4 | 🟢 Baja | §8 Eval 3 | Ejecutar `ios_facts.yml` en campus (opcional; hay scripts Python) |
-| 5 | 🟢 Baja | §8 Eval 3 | Guardar capturas para informe PDF |
-| 6 | 🟢 Baja | §8 Eval 3 | Exportar PDF desde `docs/documentacion-tecnica/` + anexos |
+| 5 | 🟢 Baja | §8 Eval 3 | Guardar capturas para informe PDF (checklist en `docs/EVAL3_INFORME_EXPORT.md`) |
+| 6 | 🟢 Baja | §8 Eval 3 | Exportar PDF (guía `docs/EVAL3_INFORME_EXPORT.md`) |
 | 7 | 🟢 Baja | §5 | Mantener FreeRADIUS SQL tras `integrate-lab.sh` (solo si se usa lab local) |
 | 8 | 🟡 Media | Sprint 1 · §2 | Segundo usuario de prueba (varios PCs) |
 | 9 | 🟡 Media | Sprint 1 · §2 | Confirmar captive portal con tráfico RADIUS real desde Forti |
@@ -72,8 +72,8 @@
 | Pri | Estado | Tarea |
 |-----|--------|-------|
 | 🟢 | [ ] | Instalar Ansible y ejecutar `ios_facts.yml` (opcional; evidencia con scripts Python) |
-| 🟢 | [ ] | Guardar capturas (panel Cisco, switch, Forti, Ansible) |
-| 🟢 | [ ] | Informe final: exportar PDF desde `docs/documentacion-tecnica/` + anexos |
+| 🟢 | [ ] | Guardar capturas en `docs/evidencias/eval3/` (checklist `docs/EVAL3_INFORME_EXPORT.md`) |
+| 🟢 | [ ] | Informe final: exportar PDF (`docs/EVAL3_INFORME_EXPORT.md`) |
 
 **Hecho:** 2960 lan5, Ansible/pyATS en repo, plan NETCONF, baseline Telnet, borrador Partes I–III, UI `/dashboard/cisco` AWS (2026-06-11).
 
@@ -113,8 +113,8 @@
 | 🔴 | [x] | API: `GET /alerts`, `GET /summary`, `PATCH /{id}`, `POST /{id}/enforce` (`soc:view` / `soc:action`) |
 | 🔴 | [x] | UI `/dashboard/soc/alerts`, filtros, badge subnav, reconocer/bloquear |
 | 🔴 | [x] | Popup emergencia 24/7 + sirena (`SecurityAlertWatchdog`) |
-| 🟡 | [ ] | Timer **systemd** en EC2 (cron cada 5–15 min; hoy evaluación manual o botón) |
-| 🟡 | [ ] | Prueba **E2E** documentada en AWS (evaluar → alerta → bloqueo usuario V2) |
+| 🟡 | [x] | Timer **systemd** en EC2 (`fortilink-security-alerts.timer`, cada 10 min; instalar con deploy o `setup-security-alerts-timer.sh`) |
+| 🟡 | [x] | Prueba **E2E** documentada en AWS (`docs/SECURITY_ALERTS_E2E_AWS.md`, `run_security_alerts_e2e.py`) |
 | 🟡 | [ ] | Reglas **V1, V3, V4, V6** (URL bloqueada, RADIUS fallidos, horario, MAC nueva) |
 | 🟡 | [ ] | Confirmar syslog incluye eventos para V1/V3 |
 | 🟢 | [x] | Actualizar `MANUAL_USUARIO_FORTILINK_DASH.md` §7.3 alertas |

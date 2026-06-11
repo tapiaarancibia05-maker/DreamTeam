@@ -63,6 +63,9 @@ $paths = @(
     "scripts\migrate_blocked_devices.py",
     "scripts\migrate_security_alerts.py",
     "scripts\evaluate_security_alerts.py",
+    "scripts\fortilink-security-alerts.service",
+    "scripts\fortilink-security-alerts.timer",
+    "scripts\run_security_alerts_e2e.py",
     "scripts\verify_captive_all_lans.py",
     "scripts\test_cisco_forti_jump.py",
     "scripts\diagnose_cisco_forti_path.py",
@@ -98,6 +101,8 @@ Send-Scp $archive "~/fortilink-soc-patch.tar.gz"
 
 $localSh = Join-Path $Repo "deploy\local\deploy-soc-remote.sh"
 Send-Scp $localSh "~/deploy-soc-remote.sh"
+$timerSh = Join-Path $Repo "deploy\local\setup-security-alerts-timer.sh"
+Send-Scp $timerSh "~/deploy/local/setup-security-alerts-timer.sh"
 Invoke-Ssh "sed -i 's/\r$//' ~/deploy-soc-remote.sh && chmod +x ~/deploy-soc-remote.sh && SOC_SYSLOG_IP='$syslogIp' FORTILINK_BACKEND_PUBLIC_IP='$backendIp' bash ~/deploy-soc-remote.sh"
 
 Write-Host ""
