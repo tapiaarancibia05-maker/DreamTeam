@@ -6,6 +6,7 @@ Guía para cerrar el entregable académico desde la documentación ya en GitHub.
 
 | Parte | Archivo |
 |-------|---------|
+| **Informe final consolidado v2** | `docs/INFORME_FINAL_FORTILINK_DASH_v2.md` (supersede Word escritorio) |
 | I | `docs/documentacion-tecnica/01-descripcion-y-gestion.md` |
 | II | `docs/documentacion-tecnica/02-entorno-servicios-e-infraestructura.md` |
 | III | `docs/documentacion-tecnica/03-arquitectura-e-integracion.md` |
@@ -39,8 +40,10 @@ Crear carpeta `docs/evidencias/eval3/` y guardar PNG:
 ### Opción B — Pandoc (línea de comandos)
 
 ```powershell
-cd "docs/documentacion-tecnica"
-pandoc 01-descripcion-y-gestion.md 02-entorno-servicios-e-infraestructura.md 03-arquitectura-e-integracion.md -o ../../FortiLink_Dash_Informe_Tecnico.pdf --toc -V lang=es
+cd "docs"
+pandoc INFORME_FINAL_FORTILINK_DASH_v2.md -o "C:\Users\tapia\Desktop\SDN Informes\Informes en Word\INFORME_FINAL_FORTILINK_DASH_v2.docx" --toc -V lang=es
+# PDF completo (informe v2 + Partes I-III):
+pandoc INFORME_FINAL_FORTILINK_DASH_v2.md documentacion-tecnica/01-descripcion-y-gestion.md documentacion-tecnica/02-entorno-servicios-e-infraestructura.md documentacion-tecnica/03-arquitectura-e-integracion.md -o ../FortiLink_Dash_Informe_Tecnico.pdf --toc -V lang=es
 ```
 
 ### Opción C — Entrega por enlace GitHub

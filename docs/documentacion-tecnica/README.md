@@ -13,6 +13,7 @@ Los documentos viven en **GitHub** dentro de esta carpeta; es la práctica recom
 
 | Documento | Audiencia |
 |-----------|-----------|
+| [`INFORME_FINAL_FORTILINK_DASH_v2.md`](../INFORME_FINAL_FORTILINK_DASH_v2.md) | **Informe final consolidado** (entrega académica; supersede Word escritorio) |
 | [`MANUAL_USUARIO_FORTILINK_DASH.md`](../../MANUAL_USUARIO_FORTILINK_DASH.md) | Operadores del panel |
 | [`MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md`](../../MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md) | Desarrollo y base de datos |
 | [`AWS_V3_OPERACION.md`](../../AWS_V3_OPERACION.md) | Runbook operación en nube |

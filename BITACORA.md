@@ -31,6 +31,16 @@ Formato mínimo por entrada:
 
 ---
 
+## Sesión 2026-06-11 — Informe final v2 (contraste Word escritorio)
+
+| Cambio | Evidencia | Impacto | Estado |
+|--------|-----------|---------|--------|
+| Informe consolidado v2 | `docs/INFORME_FINAL_FORTILINK_DASH_v2.md` | Supersede Word `(1).docx`; Sprint 7, Cisco AWS, 17 páginas | aplicado |
+| Export Word | `Desktop/SDN Informes/.../INFORME_FINAL_FORTILINK_DASH_v2.docx` | Entregable académico actualizado | aplicado |
+| Guía export | `docs/EVAL3_INFORME_EXPORT.md` | Referencia informe v2 + pandoc/docx | aplicado |
+
+---
+
 ## Sesión 2026-06-11 — Sprint 7: sirena popup validada en AWS
 
 | Cambio | Evidencia | Impacto | Estado |

@@ -66,6 +66,7 @@ $paths = @(
     "scripts\fortilink-security-alerts.service",
     "scripts\fortilink-security-alerts.timer",
     "scripts\run_security_alerts_e2e.py",
+    "scripts\seed_test_security_alert.py",
     "scripts\verify_captive_all_lans.py",
     "scripts\test_cisco_forti_jump.py",
     "scripts\diagnose_cisco_forti_path.py",

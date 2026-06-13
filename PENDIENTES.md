@@ -17,7 +17,7 @@
 | 3 | 🟢 Baja | Sprint 1 · §1 | Sincronizar permisos en sesión sin re-login (opcional) |
 | 4 | 🟢 Baja | §8 Eval 3 | Ejecutar `ios_facts.yml` en campus (opcional; hay scripts Python) |
 | 5 | 🟢 Baja | §8 Eval 3 | Guardar capturas para informe PDF (checklist en `docs/EVAL3_INFORME_EXPORT.md`) |
-| 6 | 🟢 Baja | §8 Eval 3 | Exportar PDF (guía `docs/EVAL3_INFORME_EXPORT.md`) |
+| 6 | 🟢 Baja | §8 Eval 3 | Exportar PDF desde informe v2 (Word ya en escritorio) |
 | 7 | 🟢 Baja | §5 | Mantener FreeRADIUS SQL tras `integrate-lab.sh` (solo si se usa lab local) |
 | 8 | 🟡 Media | Sprint 1 · §2 | Segundo usuario de prueba (varios PCs) |
 | 9 | 🟡 Media | Sprint 1 · §2 | Confirmar captive portal con tráfico RADIUS real desde Forti |
@@ -72,8 +72,9 @@
 | Pri | Estado | Tarea |
 |-----|--------|-------|
 | 🟢 | [ ] | Instalar Ansible y ejecutar `ios_facts.yml` (opcional; evidencia con scripts Python) |
+| 🟢 | [x] | Informe final texto v2 (`docs/INFORME_FINAL_FORTILINK_DASH_v2.md` + `.docx` escritorio) |
 | 🟢 | [ ] | Guardar capturas en `docs/evidencias/eval3/` (checklist `docs/EVAL3_INFORME_EXPORT.md`) |
-| 🟢 | [ ] | Informe final: exportar PDF (`docs/EVAL3_INFORME_EXPORT.md`) |
+| 🟢 | [ ] | Exportar PDF final (Word v2 o pandoc) |
 
 **Hecho:** 2960 lan5, Ansible/pyATS en repo, plan NETCONF, baseline Telnet, borrador Partes I–III, UI `/dashboard/cisco` AWS (2026-06-11).
 

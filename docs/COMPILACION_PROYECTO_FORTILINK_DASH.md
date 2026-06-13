@@ -242,10 +242,10 @@ Ver `PENDIENTES.md` completo. Resumen:
 
 | Prioridad | Tarea |
 |-----------|-------|
-| Media | §9 evolutivo: timer systemd, reglas V1/V3/V4/V6, prueba E2E documentada |
-| Media | Reglas automáticas mal uso (umbrales RADIUS, bandwidth) |
+| Media | Reglas alertas V1/V3/V4/V6; confirmar syslog |
 | Media | Prueba física portal cautivo 5 LANs |
-| Baja | Informe técnico PDF final |
+| Baja | Capturas Eval 3 + PDF (`docs/EVAL3_INFORME_EXPORT.md`) |
+| Baja | Tono alarma personalizado (evolutivo) |
 
 ---
 
