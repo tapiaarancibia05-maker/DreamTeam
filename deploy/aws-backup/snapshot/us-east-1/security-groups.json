@@ -1,7 +1,7 @@
-{
+﻿{
     "SecurityGroups": [
         {
-            "GroupId": "sg-0dd7ac5acb900123f",
+            "GroupId": "sg-013cd63523c44eea8",
             "IpPermissionsEgress": [
                 {
                     "IpProtocol": "-1",
@@ -15,161 +15,17 @@
                     "PrefixListIds": []
                 }
             ],
-            "VpcId": "vpc-061f0be123c9348cb",
-            "SecurityGroupArn": "arn:aws:ec2:us-east-1:957266312578:security-group/sg-0dd7ac5acb900123f",
-            "OwnerId": "957266312578",
-            "GroupName": "rds-frontend",
-            "Description": "Created by RDS management console",
-            "IpPermissions": [
+            "Tags": [
                 {
-                    "IpProtocol": "tcp",
-                    "FromPort": 3306,
-                    "ToPort": 3306,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "201.187.174.171/32"
-                        },
-                        {
-                            "CidrIp": "10.0.100.4/32"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                }
-            ]
-        },
-        {
-            "GroupId": "sg-02002322be5919cb2",
-            "IpPermissionsEgress": [
-                {
-                    "IpProtocol": "-1",
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "0.0.0.0/0"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
+                    "Key": "Name",
+                    "Value": "rds-ec2-1"
                 }
             ],
-            "VpcId": "vpc-061f0be123c9348cb",
-            "SecurityGroupArn": "arn:aws:ec2:us-east-1:957266312578:security-group/sg-02002322be5919cb2",
-            "OwnerId": "957266312578",
-            "GroupName": "default",
-            "Description": "default VPC security group",
-            "IpPermissions": [
-                {
-                    "IpProtocol": "-1",
-                    "UserIdGroupPairs": [
-                        {
-                            "UserId": "957266312578",
-                            "GroupId": "sg-02002322be5919cb2"
-                        }
-                    ],
-                    "IpRanges": [],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                }
-            ]
-        },
-        {
-            "GroupId": "sg-0707f0f1db0946e0c",
-            "IpPermissionsEgress": [
-                {
-                    "IpProtocol": "-1",
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "0.0.0.0/0"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                }
-            ],
-            "VpcId": "vpc-061f0be123c9348cb",
-            "SecurityGroupArn": "arn:aws:ec2:us-east-1:957266312578:security-group/sg-0707f0f1db0946e0c",
-            "OwnerId": "957266312578",
-            "GroupName": "launch-wizard-2",
-            "Description": "launch-wizard-2 created 2026-04-20T19:54:22.747Z",
-            "IpPermissions": [
-                {
-                    "IpProtocol": "tcp",
-                    "FromPort": 80,
-                    "ToPort": 80,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "0.0.0.0/0"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                },
-                {
-                    "IpProtocol": "tcp",
-                    "FromPort": 22,
-                    "ToPort": 22,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "0.0.0.0/0"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                },
-                {
-                    "IpProtocol": "tcp",
-                    "FromPort": 443,
-                    "ToPort": 443,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "0.0.0.0/0"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                }
-            ]
-        },
-        {
-            "GroupId": "sg-06eac5eb40f7c149c",
-            "IpPermissionsEgress": [
-                {
-                    "IpProtocol": "tcp",
-                    "FromPort": 3306,
-                    "ToPort": 3306,
-                    "UserIdGroupPairs": [
-                        {
-                            "Description": "Rule to allow connections to bd-seguridad-proyecto from any instances this security group is attached to",
-                            "UserId": "957266312578",
-                            "GroupId": "sg-07da407c2747de3c9"
-                        }
-                    ],
-                    "IpRanges": [],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                }
-            ],
-            "VpcId": "vpc-061f0be123c9348cb",
-            "SecurityGroupArn": "arn:aws:ec2:us-east-1:957266312578:security-group/sg-06eac5eb40f7c149c",
-            "OwnerId": "957266312578",
-            "GroupName": "ec2-rds-1",
-            "Description": "Security group attached to instances to securely connect to bd-seguridad-proyecto. Modification could lead to connection loss.",
-            "IpPermissions": []
-        },
-        {
-            "GroupId": "sg-07da407c2747de3c9",
-            "IpPermissionsEgress": [],
-            "VpcId": "vpc-061f0be123c9348cb",
-            "SecurityGroupArn": "arn:aws:ec2:us-east-1:957266312578:security-group/sg-07da407c2747de3c9",
-            "OwnerId": "957266312578",
+            "VpcId": "vpc-04b3ac1a6e7efe39f",
+            "SecurityGroupArn": "arn:aws:ec2:us-east-1:217722172106:security-group/sg-013cd63523c44eea8",
+            "OwnerId": "217722172106",
             "GroupName": "rds-ec2-1",
-            "Description": "Security group attached to bd-seguridad-proyecto to allow EC2 instances with specific security groups attached to connect to the database. Modification could lead to connection loss.",
+            "Description": "RDS from Bastion",
             "IpPermissions": [
                 {
                     "IpProtocol": "tcp",
@@ -177,14 +33,8 @@
                     "ToPort": 3306,
                     "UserIdGroupPairs": [
                         {
-                            "Description": "Rule to allow connections from EC2 instances with sg-06eac5eb40f7c149c attached",
-                            "UserId": "957266312578",
-                            "GroupId": "sg-06eac5eb40f7c149c"
-                        },
-                        {
-                            "Description": "Allow backend EC2 to RDS",
-                            "UserId": "957266312578",
-                            "GroupId": "sg-00976522df138d1b4"
+                            "UserId": "217722172106",
+                            "GroupId": "sg-0958073e35f901bbb"
                         }
                     ],
                     "IpRanges": [],
@@ -194,7 +44,7 @@
             ]
         },
         {
-            "GroupId": "sg-050089b04e983ce4d",
+            "GroupId": "sg-0d771f91cad12d795",
             "IpPermissionsEgress": [
                 {
                     "IpProtocol": "-1",
@@ -208,256 +58,9 @@
                     "PrefixListIds": []
                 }
             ],
-            "VpcId": "vpc-07c1c909f21dac6b8",
-            "SecurityGroupArn": "arn:aws:ec2:us-east-1:957266312578:security-group/sg-050089b04e983ce4d",
-            "OwnerId": "957266312578",
-            "GroupName": "frontend-w",
-            "Description": "launch-wizard-1 created 2026-04-20T16:59:21.314Z",
-            "IpPermissions": [
-                {
-                    "IpProtocol": "tcp",
-                    "FromPort": 80,
-                    "ToPort": 80,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "0.0.0.0/0"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                },
-                {
-                    "IpProtocol": "tcp",
-                    "FromPort": 22,
-                    "ToPort": 22,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "0.0.0.0/0"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                },
-                {
-                    "IpProtocol": "tcp",
-                    "FromPort": 443,
-                    "ToPort": 443,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "0.0.0.0/0"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                }
-            ]
-        },
-        {
-            "GroupId": "sg-0a3c678ad385efed3",
-            "IpPermissionsEgress": [
-                {
-                    "IpProtocol": "-1",
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "0.0.0.0/0"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                }
-            ],
-            "VpcId": "vpc-061f0be123c9348cb",
-            "SecurityGroupArn": "arn:aws:ec2:us-east-1:957266312578:security-group/sg-0a3c678ad385efed3",
-            "OwnerId": "957266312578",
-            "GroupName": "launch-wizard-1",
-            "Description": "launch-wizard-1 created 2026-04-20T19:48:56.705Z",
-            "IpPermissions": [
-                {
-                    "IpProtocol": "tcp",
-                    "FromPort": 80,
-                    "ToPort": 80,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "0.0.0.0/0"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                },
-                {
-                    "IpProtocol": "tcp",
-                    "FromPort": 22,
-                    "ToPort": 22,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "0.0.0.0/0"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                },
-                {
-                    "IpProtocol": "tcp",
-                    "FromPort": 443,
-                    "ToPort": 443,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "0.0.0.0/0"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                }
-            ]
-        },
-        {
-            "GroupId": "sg-0d60ed0ff0ca6509b",
-            "IpPermissionsEgress": [
-                {
-                    "IpProtocol": "-1",
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "0.0.0.0/0"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                },
-                {
-                    "IpProtocol": "icmp",
-                    "FromPort": -1,
-                    "ToPort": -1,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "186.78.115.0/24"
-                        },
-                        {
-                            "CidrIp": "192.168.1.0/24"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                },
-                {
-                    "IpProtocol": "udp",
-                    "FromPort": 514,
-                    "ToPort": 514,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "0.0.0.0/0"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                }
-            ],
-            "VpcId": "vpc-061f0be123c9348cb",
-            "SecurityGroupArn": "arn:aws:ec2:us-east-1:957266312578:security-group/sg-0d60ed0ff0ca6509b",
-            "OwnerId": "957266312578",
-            "GroupName": "SG-Syslog",
-            "Description": "launch-wizard-1 created 2026-03-22T21:36:41.852Z",
-            "IpPermissions": [
-                {
-                    "IpProtocol": "tcp",
-                    "FromPort": 514,
-                    "ToPort": 514,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "186.78.115.0/24"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                },
-                {
-                    "IpProtocol": "tcp",
-                    "FromPort": 22,
-                    "ToPort": 22,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "0.0.0.0/0"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                },
-                {
-                    "IpProtocol": "tcp",
-                    "FromPort": 0,
-                    "ToPort": 0,
-                    "UserIdGroupPairs": [
-                        {
-                            "UserId": "957266312578",
-                            "GroupId": "sg-00976522df138d1b4"
-                        }
-                    ],
-                    "IpRanges": [],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                },
-                {
-                    "IpProtocol": "icmp",
-                    "FromPort": -1,
-                    "ToPort": -1,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "192.168.1.0/24"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                },
-                {
-                    "IpProtocol": "udp",
-                    "FromPort": 514,
-                    "ToPort": 514,
-                    "UserIdGroupPairs": [
-                        {
-                            "UserId": "957266312578",
-                            "GroupId": "sg-00976522df138d1b4"
-                        }
-                    ],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "186.78.115.0/24"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                }
-            ]
-        },
-        {
-            "GroupId": "sg-0b1c504b7eb42b209",
-            "IpPermissionsEgress": [
-                {
-                    "IpProtocol": "-1",
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "0.0.0.0/0"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                }
-            ],
-            "VpcId": "vpc-07c1c909f21dac6b8",
-            "SecurityGroupArn": "arn:aws:ec2:us-east-1:957266312578:security-group/sg-0b1c504b7eb42b209",
-            "OwnerId": "957266312578",
+            "VpcId": "vpc-04b3ac1a6e7efe39f",
+            "SecurityGroupArn": "arn:aws:ec2:us-east-1:217722172106:security-group/sg-0d771f91cad12d795",
+            "OwnerId": "217722172106",
             "GroupName": "default",
             "Description": "default VPC security group",
             "IpPermissions": [
@@ -465,8 +68,8 @@
                     "IpProtocol": "-1",
                     "UserIdGroupPairs": [
                         {
-                            "UserId": "957266312578",
-                            "GroupId": "sg-0b1c504b7eb42b209"
+                            "UserId": "217722172106",
+                            "GroupId": "sg-0d771f91cad12d795"
                         }
                     ],
                     "IpRanges": [],
@@ -476,179 +79,77 @@
             ]
         },
         {
-            "GroupId": "sg-00976522df138d1b4",
+            "GroupId": "sg-0bbbc719c1510b7dd",
             "IpPermissionsEgress": [
-                {
-                    "IpProtocol": "tcp",
-                    "FromPort": 80,
-                    "ToPort": 80,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "0.0.0.0/0"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                },
-                {
-                    "IpProtocol": "tcp",
-                    "FromPort": 514,
-                    "ToPort": 514,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "0.0.0.0/0"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                },
                 {
                     "IpProtocol": "-1",
                     "UserIdGroupPairs": [],
                     "IpRanges": [
                         {
-                            "CidrIp": "186.78.122.59/32"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                },
-                {
-                    "IpProtocol": "tcp",
-                    "FromPort": 8000,
-                    "ToPort": 8000,
-                    "UserIdGroupPairs": [
-                        {
-                            "Description": "Egress to backend API same SG",
-                            "UserId": "957266312578",
-                            "GroupId": "sg-00976522df138d1b4"
-                        }
-                    ],
-                    "IpRanges": [],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                },
-                {
-                    "IpProtocol": "tcp",
-                    "FromPort": 8443,
-                    "ToPort": 8443,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "Description": "FortiGate 8443",
-                            "CidrIp": "186.78.105.64/32"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                },
-                {
-                    "IpProtocol": "tcp",
-                    "FromPort": 3306,
-                    "ToPort": 3306,
-                    "UserIdGroupPairs": [
-                        {
-                            "Description": "Allow backend to RDS SG",
-                            "UserId": "957266312578",
-                            "GroupId": "sg-07da407c2747de3c9"
-                        }
-                    ],
-                    "IpRanges": [],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                },
-                {
-                    "IpProtocol": "tcp",
-                    "FromPort": 443,
-                    "ToPort": 443,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
                             "CidrIp": "0.0.0.0/0"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                },
-                {
-                    "IpProtocol": "icmp",
-                    "FromPort": -1,
-                    "ToPort": -1,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "0.0.0.0/0"
-                        },
-                        {
-                            "CidrIp": "192.168.100.0/24"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                },
-                {
-                    "IpProtocol": "udp",
-                    "FromPort": 514,
-                    "ToPort": 514,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "0.0.0.0/0"
-                        },
-                        {
-                            "CidrIp": "192.168.100.0/24"
                         }
                     ],
                     "Ipv6Ranges": [],
                     "PrefixListIds": []
                 }
             ],
-            "VpcId": "vpc-061f0be123c9348cb",
-            "SecurityGroupArn": "arn:aws:ec2:us-east-1:957266312578:security-group/sg-00976522df138d1b4",
-            "OwnerId": "957266312578",
-            "GroupName": "SG-Bastion",
-            "Description": "launch-wizard-1 created 2026-03-22T21:30:34.918Z",
+            "VpcId": "vpc-0fc7e441845683ade",
+            "SecurityGroupArn": "arn:aws:ec2:us-east-1:217722172106:security-group/sg-0bbbc719c1510b7dd",
+            "OwnerId": "217722172106",
+            "GroupName": "default",
+            "Description": "default VPC security group",
             "IpPermissions": [
                 {
-                    "IpProtocol": "tcp",
-                    "FromPort": 514,
-                    "ToPort": 514,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
+                    "IpProtocol": "-1",
+                    "UserIdGroupPairs": [
                         {
-                            "CidrIp": "0.0.0.0/0"
+                            "UserId": "217722172106",
+                            "GroupId": "sg-0bbbc719c1510b7dd"
                         }
                     ],
+                    "IpRanges": [],
                     "Ipv6Ranges": [],
                     "PrefixListIds": []
-                },
+                }
+            ]
+        },
+        {
+            "GroupId": "sg-0958073e35f901bbb",
+            "IpPermissionsEgress": [
                 {
                     "IpProtocol": "-1",
                     "UserIdGroupPairs": [],
                     "IpRanges": [
                         {
                             "CidrIp": "0.0.0.0/0"
-                        },
-                        {
-                            "CidrIp": "186.78.122.59/32"
                         }
                     ],
                     "Ipv6Ranges": [],
                     "PrefixListIds": []
-                },
+                }
+            ],
+            "Tags": [
+                {
+                    "Key": "Name",
+                    "Value": "SG-Bastion"
+                }
+            ],
+            "VpcId": "vpc-04b3ac1a6e7efe39f",
+            "SecurityGroupArn": "arn:aws:ec2:us-east-1:217722172106:security-group/sg-0958073e35f901bbb",
+            "OwnerId": "217722172106",
+            "GroupName": "SG-Bastion",
+            "Description": "FortiLink EC2 bastion",
+            "IpPermissions": [
                 {
                     "IpProtocol": "tcp",
                     "FromPort": 8000,
                     "ToPort": 8000,
-                    "UserIdGroupPairs": [
+                    "UserIdGroupPairs": [],
+                    "IpRanges": [
                         {
-                            "UserId": "957266312578",
-                            "GroupId": "sg-00976522df138d1b4"
+                            "CidrIp": "0.0.0.0/0"
                         }
                     ],
-                    "IpRanges": [],
                     "Ipv6Ranges": [],
                     "PrefixListIds": []
                 },
@@ -660,6 +161,22 @@
                     "IpRanges": [
                         {
                             "CidrIp": "0.0.0.0/0"
+                        }
+                    ],
+                    "Ipv6Ranges": [],
+                    "PrefixListIds": []
+                },
+                {
+                    "IpProtocol": "udp",
+                    "FromPort": 1812,
+                    "ToPort": 1812,
+                    "UserIdGroupPairs": [],
+                    "IpRanges": [
+                        {
+                            "CidrIp": "0.0.0.0/0"
+                        },
+                        {
+                            "CidrIp": "186.78.100.185/32"
                         }
                     ],
                     "Ipv6Ranges": [],
@@ -672,21 +189,7 @@
                     "UserIdGroupPairs": [],
                     "IpRanges": [
                         {
-                            "Description": "Next.js public",
                             "CidrIp": "0.0.0.0/0"
-                        }
-                    ],
-                    "Ipv6Ranges": [],
-                    "PrefixListIds": []
-                },
-                {
-                    "IpProtocol": "icmp",
-                    "FromPort": -1,
-                    "ToPort": -1,
-                    "UserIdGroupPairs": [],
-                    "IpRanges": [
-                        {
-                            "CidrIp": "192.168.100.0/24"
                         }
                     ],
                     "Ipv6Ranges": [],
@@ -702,7 +205,7 @@
                             "CidrIp": "0.0.0.0/0"
                         },
                         {
-                            "CidrIp": "192.168.100.0/24"
+                            "CidrIp": "186.78.100.185/32"
                         }
                     ],
                     "Ipv6Ranges": [],

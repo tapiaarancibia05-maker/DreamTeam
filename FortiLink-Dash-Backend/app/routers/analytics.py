@@ -275,15 +275,47 @@ def analytics_users_sites(
         with conn.cursor() as cur:
             cur.execute(
                 f"""
+                WITH user_dest AS (
+                  SELECT
+                    {_USER_LABEL_SQL} AS label,
+                    COALESCE(
+                      NULLIF(LOWER(TRIM(REPLACE(domain, 'www.', ''))), ''),
+                      dst_ip
+                    ) AS site,
+                    COUNT(*) AS visits,
+                    SUM(sent_bytes + rcvd_bytes) AS bytes
+                  FROM traffic_sessions
+                  WHERE event_ts >= %s
+                    AND COALESCE(NULLIF(domain, ''), dst_ip) IS NOT NULL
+                  GROUP BY label, site
+                ),
+                user_totals AS (
+                  SELECT
+                    label,
+                    COUNT(*) AS sites,
+                    SUM(visits) AS sessions,
+                    SUM(bytes) AS total_bytes
+                  FROM user_dest
+                  GROUP BY label
+                ),
+                ranked AS (
+                  SELECT
+                    label,
+                    site,
+                    ROW_NUMBER() OVER (
+                      PARTITION BY label ORDER BY visits DESC, bytes DESC
+                    ) AS rn
+                  FROM user_dest
+                )
                 SELECT
-                  {_USER_LABEL_SQL} AS label,
-                  COUNT(DISTINCT COALESCE(NULLIF(domain, ''), dst_ip)) AS sites,
-                  COUNT(*) AS sessions,
-                  SUM(sent_bytes + rcvd_bytes) AS bytes
-                FROM traffic_sessions
-                WHERE event_ts >= %s
-                GROUP BY label
-                ORDER BY sites DESC, bytes DESC
+                  t.label,
+                  t.sites,
+                  t.sessions,
+                  t.total_bytes AS bytes,
+                  r.site AS top_site
+                FROM user_totals t
+                JOIN ranked r ON r.label = t.label AND r.rn = 1
+                ORDER BY t.sites DESC, t.total_bytes DESC
                 LIMIT %s
                 """,
                 (since, limit),

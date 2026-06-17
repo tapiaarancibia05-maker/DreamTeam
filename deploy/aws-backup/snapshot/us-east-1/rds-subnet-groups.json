@@ -1,37 +1,13 @@
-{
+﻿{
     "DBSubnetGroups": [
         {
             "DBSubnetGroupName": "rds-ec2-db-subnet-group-1",
-            "DBSubnetGroupDescription": "Created from the RDS Management Console",
-            "VpcId": "vpc-061f0be123c9348cb",
+            "DBSubnetGroupDescription": "FortiLink",
+            "VpcId": "vpc-04b3ac1a6e7efe39f",
             "SubnetGroupStatus": "Complete",
             "Subnets": [
                 {
-                    "SubnetIdentifier": "subnet-03b073e477db3d5ab",
-                    "SubnetAvailabilityZone": {
-                        "Name": "us-east-1b"
-                    },
-                    "SubnetOutpost": {},
-                    "SubnetStatus": "Active"
-                },
-                {
-                    "SubnetIdentifier": "subnet-04862d3c2b44f427b",
-                    "SubnetAvailabilityZone": {
-                        "Name": "us-east-1f"
-                    },
-                    "SubnetOutpost": {},
-                    "SubnetStatus": "Active"
-                },
-                {
-                    "SubnetIdentifier": "subnet-0a299e301e7a03fd1",
-                    "SubnetAvailabilityZone": {
-                        "Name": "us-east-1a"
-                    },
-                    "SubnetOutpost": {},
-                    "SubnetStatus": "Active"
-                },
-                {
-                    "SubnetIdentifier": "subnet-0982fa9b6e5bdc7f1",
+                    "SubnetIdentifier": "subnet-0dfbaa7f083f6b69a",
                     "SubnetAvailabilityZone": {
                         "Name": "us-east-1e"
                     },
@@ -39,15 +15,15 @@
                     "SubnetStatus": "Active"
                 },
                 {
-                    "SubnetIdentifier": "subnet-01d3bbc7933f46b23",
+                    "SubnetIdentifier": "subnet-02da28e540763fd4c",
                     "SubnetAvailabilityZone": {
-                        "Name": "us-east-1c"
+                        "Name": "us-east-1a"
                     },
                     "SubnetOutpost": {},
                     "SubnetStatus": "Active"
                 }
             ],
-            "DBSubnetGroupArn": "arn:aws:rds:us-east-1:957266312578:subgrp:rds-ec2-db-subnet-group-1",
+            "DBSubnetGroupArn": "arn:aws:rds:us-east-1:217722172106:subgrp:rds-ec2-db-subnet-group-1",
             "SupportedNetworkTypes": [
                 "IPV4"
             ]

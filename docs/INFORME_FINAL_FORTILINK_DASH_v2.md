@@ -45,6 +45,10 @@ El proyecto se desarrolló con arquitectura desacoplada: backend FastAPI, fronte
 | Alertas automáticas §9 (V2/V5) + popup emergencia + sirena | Implementado Sprint 7 — validado AWS |
 | Timer evaluación alertas (systemd, cada 10 min) | Implementado en EC2 backend |
 
+> **CAPTURA C-00 (opcional)** — *Portada del informe PDF*  
+> **Tipo:** Composición con logo Duoc UC, título «FortiLink Dash», equipo DreamTeam, fecha junio 2026 y URL `http://32.192.129.186:3000`.  
+> **Archivo sugerido:** `docs/evidencias/eval3/00-portada.png` (solo si la portada del Word no lleva imagen).
+
 ---
 
 ## 2. Descripción del software y gestión del proyecto
@@ -81,6 +85,46 @@ FortiLink Dash es una plataforma web de monitoreo, gestión y seguridad operativ
 7. **Usuarios de red** — CRUD e importación CSV para RADIUS/portal cautivo.
 8. **Usuarios del dashboard** — cuentas del panel con roles y permisos granulares (JWT).
 9. **Autenticación** — login seguro con sesión y permisos por ruta.
+
+> **CAPTURA C-01** — *Insertar aquí (después de §2.3, antes de §2.4)*  
+> **Tipo:** Pantalla de login del panel (`/login`). Debe verse el formulario usuario/contraseña y la URL `32.192.129.186:3000/login` en la barra del navegador.  
+> **Cómo obtenerla:** Navegador en modo incógnito → http://32.192.129.186:3000/login → captura de ventana completa.  
+> **Archivo:** `docs/evidencias/eval3/01-login.png`
+
+> **CAPTURA C-02** — *Insertar aquí (después de C-01 o junto a punto 1 Panel FortiGate)*  
+> **Tipo:** Panel FortiGate (`/dashboard`) con tabla de interfaces **y** sección expandida **«Detalle clientes LAN»**. En **lan5** debe aparecer solo el switch Cisco (`192.168.50.10`), sin duplicar PCs del 2960.  
+> **Cómo obtenerla:** Login como `admin` → Dashboard → desplazar hasta «Detalle clientes LAN» → captura que incluya al menos una fila de interfaz y la tabla de clientes.  
+> **Archivo:** `docs/evidencias/eval3/02-fortigate-clientes-lan.png`
+
+> **CAPTURA C-03** — *Insertar aquí (punto 3 Data Center)*  
+> **Tipo:** Vista **Data Center** (`/dashboard/datacenter`): diagrama ISP → FortiGate → Cisco con los tres nodos visibles y enlaces clicables.  
+> **Archivo:** `docs/evidencias/eval3/03-datacenter.png`
+
+> **CAPTURA C-04** — *Insertar aquí (punto 2 Panel Cisco)*  
+> **Tipo:** Panel Cisco (`/dashboard/cisco`): tabla de puertos (Puerto, Estado, Descripción, VLAN, Velocidad) **y** bloque **«Detalle clientes LAN»** con al menos un PC en un puerto Fa (hostname o IP visible).  
+> **Archivo:** `docs/evidencias/eval3/04-cisco-lanclients.png`
+
+> **CAPTURA C-05** — *Insertar aquí (punto 4 Analytics)*  
+> **Tipo:** Pantalla Analytics (`/dashboard/analytics`) con KPIs superiores (sesiones, tráfico, usuarios) y al menos un gráfico con datos (no vacío).  
+> **Archivo:** `docs/evidencias/eval3/05-analytics.png`
+
+> **CAPTURA C-06** — *Insertar aquí (punto 5 SOC — compliance)*  
+> **Tipo:** SOC Cumplimiento (`/dashboard/soc/compliance`): porcentaje de compliance, tarjetas de reglas y lista de hallazgos (aunque sea parcial).  
+> **Archivo:** `docs/evidencias/eval3/06-soc-compliance.png`
+
+> **CAPTURA C-07** — *Insertar aquí (punto 5 SOC — bloqueos, opcional recomendado)*  
+> **Tipo:** SOC Bloqueos (`/dashboard/soc/blocks`): pestaña IP o MAC con al menos una entrada en la lista o formulario de bloqueo visible.  
+> **Archivo:** `docs/evidencias/eval3/07-soc-blocks.png`
+
+> **CAPTURA C-08** — *Insertar aquí (punto 5 SOC — alertas)*  
+> **Tipo:** SOC Alertas (`/dashboard/soc/alerts`): listado con al menos una alerta (ideal: regla **V2** o **[PRUEBA E2E]**), badges de severidad y contadores «Abiertas».  
+> **Cómo obtenerla:** Tras `seed_test_security_alert.py` en EC2 o alerta real → abrir la pestaña Alertas.  
+> **Archivo:** `docs/evidencias/eval3/08-soc-alerts.png`
+
+> **CAPTURA C-09** — *Insertar aquí (punto 6 Popup emergencia)*  
+> **Tipo:** **Popup de emergencia** a pantalla completa (fondo oscurecido): título «ALERTA DE CIBERSEGURIDAD», badge severidad/regla (ej. MEDIUM · V2), mensaje con usuario/IP y botones **Silenciar** y **Atender y bloquear**. La sirena no se ve en captura; basta el modal.  
+> **Cómo obtenerla:** Con sesión abierta en cualquier `/dashboard/*`, ejecutar `python3 scripts/seed_test_security_alert.py` en backend → esperar ~12 s → capturar antes de cerrar el popup.  
+> **Archivo:** `docs/evidencias/eval3/09-popup-emergencia.png`
 
 ### 2.4 Ciclo de vida y mantenimiento
 
@@ -126,6 +170,10 @@ El control de versiones usa Git en GitHub (equipo DreamTeam, rama `lab-v2`):
 | Integración | Repositorio GitHub monorepo |
 | Producción académica | AWS cuenta `217722172106`, región `us-east-1` |
 | Lab virtual histórico | VMs `192.168.1.109`–`.112` (apagadas; reemplazadas por AWS v3) |
+
+> **CAPTURA C-10 (opcional)** — *Insertar aquí (§3.4 Infraestructura)*  
+> **Tipo:** Consola AWS (EC2 o diagrama): las **3 instancias** `fortilink-backend`, `fortilink-frontend`, `fortilink-syslog` en estado **running** y RDS `bd-seguridad-proyecto`. Ocultar datos sensibles de cuenta.  
+> **Archivo:** `docs/evidencias/eval3/10-aws-ec2-rds.png`
 
 ### 3.2 Stack tecnológico
 
@@ -176,6 +224,10 @@ Servicios AWS: EC2 (3× t3.micro), RDS MySQL, VPC, Elastic IP, Security Groups, 
 | `fortilink-security-alerts.timer` + `.service` | Backend | Evalúa reglas §9 cada 10 min |
 | `rsyslog` | Syslog | Recepción logs FortiGate |
 
+> **CAPTURA C-11** — *Insertar aquí (§3.6, después de la tabla systemd)*  
+> **Tipo:** Terminal SSH en EC2 backend: salida de `systemctl is-active fortilink-backend fortilink-security-alerts.timer` mostrando **active** (o `systemctl list-timers` con próxima ejecución del timer de alertas).  
+> **Archivo:** `docs/evidencias/eval3/11-systemd-timer-alertas.png`
+
 ---
 
 ## 4. Arquitectura del software e integración
@@ -221,6 +273,14 @@ SecurityAlertWatchdog (poll 12 s) → popup + sirena → Silenciar / Atender y b
 ```
 
 **Cisco lan5:** backend SSH a Forti → `execute telnet 192.168.50.10` → `GET /api/cisco/interfaces` con `lanClients`. En Forti, `directLanClients` no duplica PCs ya visibles en el panel Cisco.
+
+> **CAPTURA C-12** — *Insertar aquí (§4.3, flujo Cisco lan5)*  
+> **Tipo:** Terminal (PC o SSH): salida exitosa de `python3 scripts/test_cisco_forti_jump.py` **o** `probe_cisco_enriched.py` mostrando interfaces y `lanClients` (hostname del PC en Fa0/x).  
+> **Archivo:** `docs/evidencias/eval3/12-cisco-jump-terminal.png`
+
+> **CAPTURA C-13 (opcional)** — *Insertar aquí (§4.3, portal cautivo)*  
+> **Tipo:** Navegador en PC del laboratorio: página **portal cautivo Forti** con login `@duocuc` **o** página de éxito `http://34.231.132.86:8000/conexion-exitosa` tras autenticación.  
+> **Archivo:** `docs/evidencias/eval3/13-cautivo-o-exito.png`
 
 ### 4.4 Seguridad en la arquitectura
 
@@ -299,6 +359,10 @@ Además: `SecurityAlertWatchdog` en layout dashboard (popup + sirena 24/7).
 | `pyats/test_connectivity.py` | Prueba pyATS |
 | `docs/EVALUACION3_AUTOMATION.md` | Plan y limitaciones 2960 |
 
+> **CAPTURA C-14 (opcional campus)** — *Insertar aquí (§5.4 Automatización)*  
+> **Tipo:** Terminal con salida de `ansible-playbook -i inventory/hosts.yml playbooks/ios_facts.yml` (facts del 2960) **o**, si no hay Ansible en campus, reutilizar **C-12** como evidencia de automatización vía scripts Python.  
+> **Archivo:** `docs/evidencias/eval3/14-ansible-ios-facts.png`
+
 ---
 
 ## 6. Migración de infraestructura a AWS v3
@@ -332,6 +396,10 @@ La cuenta AWS original (`957266312578`) quedó sin créditos. Se documentó lo e
 | Redirect cautivo | `http://34.231.132.86:8000/conexion-exitosa` |
 | Trusted Host API Dream | `34.231.132.86/32` |
 
+> **CAPTURA C-15 (opcional)** — *Insertar aquí (§6.4 Reconfiguración FortiGate)*  
+> **Tipo:** GUI FortiGate: pantalla **RADIUS** con servidor `34.231.132.86:1812` y/o **Syslog** con destino `32.192.27.94:514` (recortar secretos).  
+> **Archivo:** `docs/evidencias/eval3/15-forti-radius-syslog.png`
+
 ### 6.5 Validación post-migración
 
 | Prueba | Resultado |
@@ -341,6 +409,10 @@ La cuenta AWS original (`957266312578`) quedó sin créditos. Se documentó lo e
 | `radtest` | Access-Accept |
 | Syslog → RDS | Filas en `traffic_sessions` |
 | `run_aws_smoke.py` | PASS |
+
+> **CAPTURA C-16** — *Insertar aquí (§6.5 Validación)*  
+> **Tipo:** Terminal local: salida de `python FortiLink-Dash-Backend/scripts/run_aws_smoke.py` con resultado **PASS** / sin errores críticos.  
+> **Archivo:** `docs/evidencias/eval3/16-aws-smoke-pass.png`
 
 ---
 
@@ -371,6 +443,10 @@ El JWT del dashboard no es el token del Forti.
 ### 7.4 Prueba demo alertas
 
 En EC2 backend: `python3 scripts/seed_test_security_alert.py` (alerta `[PRUEBA E2E]`). Ver `docs/SECURITY_ALERTS_E2E_AWS.md`.
+
+> **CAPTURA C-17** — *Insertar aquí (§7.4 Prueba demo alertas)*  
+> **Tipo:** Terminal: salida de `python3 scripts/run_security_alerts_e2e.py` (desde PC con variables de entorno) mostrando pasos OK y mensaje final **PASS**. Complementa **C-08** y **C-09**.  
+> **Archivo:** `docs/evidencias/eval3/17-e2e-alertas-pass.png`
 
 ---
 
@@ -451,6 +527,68 @@ La disciplina de documentación continua —bitácora, manuales, runbook y este 
 | `MANUAL_PROGRAMADOR_BD_FORTILINK_DASH.md` v1.3 | BD y APIs |
 | `AWS_V3_OPERACION.md` | Runbook operación |
 | `BITACORA.md` / `PENDIENTES.md` | Trazabilidad viva |
+
+---
+
+## 12. Anexo — Guía de capturas para el informe PDF/Word
+
+Use esta sección como **índice maestro**. En el documento Word/PDF, inserte cada imagen **inmediatamente después** del bloque `CAPTURA C-XX` indicado en la sección correspondiente (o en este anexo si prefiere agrupar evidencias al final).
+
+**Carpeta de trabajo:** `docs/evidencias/eval3/`  
+**Formato:** PNG o JPG, ancho mínimo 1280 px, leyenda bajo la figura: «Figura N — descripción breve».
+
+### 12.1 Capturas obligatorias (mínimo entrega Eval 3)
+
+| ID | Sección del informe | Qué capturar | URL / comando | Archivo |
+|----|---------------------|--------------|---------------|---------|
+| **C-01** | §2.3 | Login panel | `http://32.192.129.186:3000/login` | `01-login.png` |
+| **C-02** | §2.3 | FortiGate + Detalle clientes LAN (dedup lan5) | `/dashboard` | `02-fortigate-clientes-lan.png` |
+| **C-03** | §2.3 | Topología Data Center | `/dashboard/datacenter` | `03-datacenter.png` |
+| **C-04** | §2.3 | Cisco + `lanClients` en puerto Fa | `/dashboard/cisco` | `04-cisco-lanclients.png` |
+| **C-05** | §2.3 | Analytics con gráficos | `/dashboard/analytics` | `05-analytics.png` |
+| **C-06** | §2.3 | SOC compliance | `/dashboard/soc/compliance` | `06-soc-compliance.png` |
+| **C-08** | §2.3 / §8.2 | Listado alertas §9 | `/dashboard/soc/alerts` | `08-soc-alerts.png` |
+| **C-09** | §2.3 / §4.3 | Popup emergencia (modal rojo) | Tras `seed_test_security_alert.py` | `09-popup-emergencia.png` |
+| **C-12** | §4.3 / §5.4 | Terminal salto Cisco OK | `test_cisco_forti_jump.py` o `probe_cisco_enriched.py` | `12-cisco-jump-terminal.png` |
+| **C-17** | §7.4 | E2E alertas PASS | `run_security_alerts_e2e.py` | `17-e2e-alertas-pass.png` |
+
+### 12.2 Capturas recomendadas (refuerzan el informe)
+
+| ID | Sección | Qué capturar | Archivo |
+|----|---------|--------------|---------|
+| **C-07** | §2.3 | SOC bloqueos IP/MAC | `07-soc-blocks.png` |
+| **C-11** | §3.6 | Timer systemd alertas activo | `11-systemd-timer-alertas.png` |
+| **C-16** | §6.5 | Smoke test AWS PASS | `16-aws-smoke-pass.png` |
+
+### 12.3 Capturas opcionales
+
+| ID | Sección | Qué capturar | Archivo |
+|----|---------|--------------|---------|
+| **C-00** | Portada | Imagen de portada compuesta | `00-portada.png` |
+| **C-10** | §3.4 | Consola AWS EC2 + RDS | `10-aws-ec2-rds.png` |
+| **C-13** | §4.3 | Portal cautivo o `/conexion-exitosa` | `13-cautivo-o-exito.png` |
+| **C-14** | §5.4 | Ansible `ios_facts.yml` (campus) | `14-ansible-ios-facts.png` |
+| **C-15** | §6.4 | Forti GUI RADIUS/syslog | `15-forti-radius-syslog.png` |
+
+### 12.4 Orden sugerido al armar el Word/PDF
+
+1. Portada (texto; imagen C-00 opcional).  
+2. §1 Resumen → sin captura (o miniatura C-03 Data Center).  
+3. §2.3 Funcionalidades → **C-01 a C-09** en el orden listado en los bloques del informe.  
+4. §3.6 → **C-11**.  
+5. §4.3 → **C-12**, **C-13** (opcional).  
+6. §5.4 → **C-14** (opcional si ya está C-12).  
+7. §6.4–6.5 → **C-15** (opcional), **C-16**.  
+8. §7.4 → **C-17**.  
+9. §12 (este anexo) → tabla resumen o repetir miniaturas si el evaluador pide anexo de evidencias.
+
+### 12.5 Inserción en Microsoft Word
+
+1. Abrir `INFORME_FINAL_FORTILINK_DASH_v2.docx` del escritorio.  
+2. Buscar el texto `CAPTURA C-01` (Ctrl+F) e insertar la imagen **debajo** de ese párrafo.  
+3. Repetir para C-02 … C-17.  
+4. Añadir pie de figura: *Figura 1 — Login FortiLink Dash (AWS v3)*, etc.  
+5. Opcional: eliminar los párrafos guía `CAPTURA C-XX` del documento final entregado, dejando solo figura + leyenda.
 
 ---
 

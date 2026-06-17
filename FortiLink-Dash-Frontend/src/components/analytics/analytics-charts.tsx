@@ -205,6 +205,7 @@ export type TreemapUserNode = {
   size: number;
   sites: number;
   visits: number;
+  topSite?: string;
 };
 
 function treemapDisplayName(name: string | undefined): string {
@@ -212,6 +213,13 @@ function treemapDisplayName(name: string | undefined): string {
   const at = name.indexOf("@");
   if (at > 0) return name.slice(0, at);
   return name.length > 18 ? `${name.slice(0, 16)}…` : name;
+}
+
+function treemapSiteLabel(site: string | undefined, maxLen = 24): string {
+  if (!site) return "—";
+  const trimmed = site.trim();
+  if (trimmed.length <= maxLen) return trimmed;
+  return `${trimmed.slice(0, maxLen - 1)}…`;
 }
 
 export function UsersTreemapChart({
@@ -224,7 +232,7 @@ export function UsersTreemapChart({
   return (
     <ChartCard
       title="Usuarios con más sitios"
-      description="Tamaño = sitios distintos visitados. Pasa el cursor para ver el detalle."
+      description="Tamaño = sitios distintos visitados. La etiqueta muestra el destino más frecuente."
       className="lg:col-span-2"
     >
       {loading ? (
@@ -274,8 +282,14 @@ function TreemapUserTooltip({
       {fullName !== display ? (
         <p className="text-xs text-muted-foreground">{fullName}</p>
       ) : null}
-      <p className="mt-2 text-sm tabular-nums text-foreground">
-        <span className="text-muted-foreground">Sitios visitados: </span>
+      {node.topSite ? (
+        <p className="mt-2 text-sm text-foreground">
+          <span className="text-muted-foreground">Más visitado: </span>
+          <strong className="break-all">{node.topSite}</strong>
+        </p>
+      ) : null}
+      <p className="mt-1 text-sm tabular-nums text-foreground">
+        <span className="text-muted-foreground">Sitios distintos: </span>
         <strong>{Number(node.sites).toLocaleString()}</strong>
       </p>
       <p className="text-xs tabular-nums text-muted-foreground">
@@ -295,15 +309,17 @@ function ModernTreemapContent(props: {
   sites?: number;
   visits?: number;
   size?: number;
+  topSite?: string;
 }) {
-  const { x = 0, y = 0, width = 0, height = 0, name, index = 0, sites = 0 } = props;
+  const { x = 0, y = 0, width = 0, height = 0, name, index = 0, topSite } = props;
   if (width < 36 || height < 28) return null;
 
   const fill = colorAt(index);
   const display = treemapDisplayName(name);
+  const siteLabel = treemapSiteLabel(topSite, Math.max(10, Math.floor(width / 7)));
   const fontSize = Math.min(15, Math.max(11, Math.floor(width / 9)));
-  const showSites = height >= 52 && width >= 72;
-  const centerY = showSites ? y + height / 2 - 6 : y + height / 2;
+  const showTopSite = height >= 52 && width >= 72 && Boolean(siteLabel);
+  const centerY = showTopSite ? y + height / 2 - 6 : y + height / 2;
 
   return (
     <g>
@@ -332,7 +348,7 @@ function ModernTreemapContent(props: {
       >
         {display}
       </text>
-      {showSites ? (
+      {showTopSite ? (
         <text
           x={x + width / 2}
           y={centerY + fontSize + 4}
@@ -346,7 +362,7 @@ function ModernTreemapContent(props: {
           paintOrder="stroke fill"
           style={{ pointerEvents: "none" }}
         >
-          {sites} {sites === 1 ? "sitio" : "sitios"}
+          {siteLabel}
         </text>
       ) : null}
     </g>

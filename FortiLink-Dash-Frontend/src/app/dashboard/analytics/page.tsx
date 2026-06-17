@@ -35,6 +35,7 @@ type NamedMetric = {
   visits?: number;
   bytes: number;
   sites?: number;
+  top_site?: string;
 };
 
 async function fetchJson<T>(path: string): Promise<T> {
@@ -149,6 +150,7 @@ function AnalyticsPageContent() {
           sites: Number(i.sites) || 0,
           size: Number(i.sites) || 1,
           visits: Number(i.sessions) || 0,
+          topSite: i.top_site || undefined,
         })),
       );
       setSitesRanking(

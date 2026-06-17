@@ -1,16 +1,10 @@
-{
+﻿{
     "DBParameterGroups": [
-        {
-            "DBParameterGroupName": "default.aurora-postgresql17",
-            "DBParameterGroupFamily": "aurora-postgresql17",
-            "Description": "Default parameter group for aurora-postgresql17",
-            "DBParameterGroupArn": "arn:aws:rds:us-east-1:957266312578:pg:default.aurora-postgresql17"
-        },
         {
             "DBParameterGroupName": "default.mysql8.4",
             "DBParameterGroupFamily": "mysql8.4",
             "Description": "Default parameter group for mysql8.4",
-            "DBParameterGroupArn": "arn:aws:rds:us-east-1:957266312578:pg:default.mysql8.4"
+            "DBParameterGroupArn": "arn:aws:rds:us-east-1:217722172106:pg:default.mysql8.4"
         }
     ]
 }

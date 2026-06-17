@@ -1,9 +1,9 @@
-{
+﻿{
     "NetworkInterfaces": [
         {
             "Attachment": {
-                "AttachTime": "2026-05-29T02:56:57+00:00",
-                "AttachmentId": "eni-attach-02925387182193ffe",
+                "AttachTime": "2026-06-17T00:02:42+00:00",
+                "AttachmentId": "eni-attach-0b9cdce4a2a6c4a5b",
                 "DeleteOnTermination": false,
                 "DeviceIndex": 1,
                 "NetworkCardIndex": 0,
@@ -14,34 +14,32 @@
             "Description": "RDSNetworkInterface",
             "Groups": [
                 {
-                    "GroupId": "sg-0dd7ac5acb900123f",
-                    "GroupName": "rds-frontend"
-                },
-                {
-                    "GroupId": "sg-07da407c2747de3c9",
+                    "GroupId": "sg-013cd63523c44eea8",
                     "GroupName": "rds-ec2-1"
                 }
             ],
             "InterfaceType": "interface",
             "Ipv6Addresses": [],
-            "MacAddress": "02:5f:36:01:c8:bd",
-            "NetworkInterfaceId": "eni-0a0bf0c23fbd53c81",
-            "OwnerId": "957266312578",
+            "MacAddress": "02:07:58:ed:1d:b9",
+            "NetworkInterfaceId": "eni-09d81b0355ee05f86",
+            "OwnerId": "217722172106",
+            "PrivateDnsName": "ip-10-0-0-147.ec2.internal",
             "PublicDnsName": "",
-            "PrivateIpAddress": "10.0.0.246",
+            "PrivateIpAddress": "10.0.0.147",
             "PrivateIpAddresses": [
                 {
                     "Primary": true,
-                    "PrivateIpAddress": "10.0.0.246"
+                    "PrivateDnsName": "ip-10-0-0-147.ec2.internal",
+                    "PrivateIpAddress": "10.0.0.147"
                 }
             ],
             "RequesterId": "669721064323",
             "RequesterManaged": true,
             "SourceDestCheck": true,
             "Status": "in-use",
-            "SubnetId": "subnet-0a299e301e7a03fd1",
+            "SubnetId": "subnet-02da28e540763fd4c",
             "TagSet": [],
-            "VpcId": "vpc-061f0be123c9348cb",
+            "VpcId": "vpc-04b3ac1a6e7efe39f",
             "DenyAllIgwTraffic": true,
             "Operator": {
                 "Managed": false,
@@ -51,56 +49,62 @@
         },
         {
             "Association": {
-                "AllocationId": "eipalloc-08b9e9343357ea700",
-                "AssociationId": "eipassoc-04ca48eea9dfd6e4c",
-                "IpOwnerId": "957266312578",
-                "PublicDnsName": "",
-                "PublicIp": "52.4.87.6"
+                "AllocationId": "eipalloc-017c13211dbf0ab47",
+                "AssociationId": "eipassoc-06e3f7386e64537b4",
+                "IpOwnerId": "217722172106",
+                "PublicDnsName": "ec2-32-192-27-94.compute-1.amazonaws.com",
+                "PublicIp": "32.192.27.94"
             },
             "Attachment": {
-                "AttachTime": "2026-03-31T23:16:59+00:00",
-                "AttachmentId": "eni-attach-0015d120c4c05601b",
+                "AttachTime": "2026-06-02T23:59:51+00:00",
+                "AttachmentId": "eni-attach-0a1bc7135e530529a",
                 "DeleteOnTermination": true,
                 "DeviceIndex": 0,
                 "NetworkCardIndex": 0,
-                "InstanceId": "i-00028c73d95556ab4",
-                "InstanceOwnerId": "957266312578",
+                "InstanceId": "i-0373246caeb59ae08",
+                "InstanceOwnerId": "217722172106",
                 "Status": "attached"
             },
             "AvailabilityZone": "us-east-1a",
             "Description": "",
             "Groups": [
                 {
-                    "GroupId": "sg-00976522df138d1b4",
+                    "GroupId": "sg-0958073e35f901bbb",
                     "GroupName": "SG-Bastion"
                 }
             ],
             "InterfaceType": "interface",
             "Ipv6Addresses": [],
-            "MacAddress": "02:aa:16:b1:60:b9",
-            "NetworkInterfaceId": "eni-005b437978f94d7b7",
-            "OwnerId": "957266312578",
-            "PublicDnsName": "",
+            "MacAddress": "02:3b:df:36:b4:3d",
+            "NetworkInterfaceId": "eni-0d4af849220f9d772",
+            "OwnerId": "217722172106",
+            "PrivateDnsName": "ip-10-0-100-4.ec2.internal",
+            "PublicDnsName": "ec2-32-192-27-94.compute-1.amazonaws.com",
+            "PublicIpDnsNameOptions": {
+                "DnsHostnameType": "public-ipv4-dns-name",
+                "PublicIpv4DnsName": "ec2-32-192-27-94.compute-1.amazonaws.com"
+            },
             "PrivateIpAddress": "10.0.100.4",
             "PrivateIpAddresses": [
                 {
                     "Association": {
-                        "AllocationId": "eipalloc-08b9e9343357ea700",
-                        "AssociationId": "eipassoc-04ca48eea9dfd6e4c",
-                        "IpOwnerId": "957266312578",
-                        "PublicDnsName": "",
-                        "PublicIp": "52.4.87.6"
+                        "AllocationId": "eipalloc-017c13211dbf0ab47",
+                        "AssociationId": "eipassoc-06e3f7386e64537b4",
+                        "IpOwnerId": "217722172106",
+                        "PublicDnsName": "ec2-32-192-27-94.compute-1.amazonaws.com",
+                        "PublicIp": "32.192.27.94"
                     },
                     "Primary": true,
+                    "PrivateDnsName": "ip-10-0-100-4.ec2.internal",
                     "PrivateIpAddress": "10.0.100.4"
                 }
             ],
             "RequesterManaged": false,
             "SourceDestCheck": true,
             "Status": "in-use",
-            "SubnetId": "subnet-0b900ae65bf318bd0",
+            "SubnetId": "subnet-0b6ce5aacbf71fd92",
             "TagSet": [],
-            "VpcId": "vpc-061f0be123c9348cb",
+            "VpcId": "vpc-04b3ac1a6e7efe39f",
             "Operator": {
                 "Managed": false,
                 "HiddenByDefault": false
@@ -109,56 +113,62 @@
         },
         {
             "Association": {
-                "AllocationId": "eipalloc-02edda0db3473dd37",
-                "AssociationId": "eipassoc-0cf7aefd1fc948566",
-                "IpOwnerId": "957266312578",
-                "PublicDnsName": "",
-                "PublicIp": "34.192.212.126"
+                "AllocationId": "eipalloc-09cff7611be76a9bf",
+                "AssociationId": "eipassoc-08ccdd4d29891afe4",
+                "IpOwnerId": "217722172106",
+                "PublicDnsName": "ec2-34-231-132-86.compute-1.amazonaws.com",
+                "PublicIp": "34.231.132.86"
             },
             "Attachment": {
-                "AttachTime": "2026-05-04T23:45:24+00:00",
-                "AttachmentId": "eni-attach-009fa17216a7fa632",
+                "AttachTime": "2026-06-02T23:58:31+00:00",
+                "AttachmentId": "eni-attach-021cf42db54967429",
                 "DeleteOnTermination": true,
                 "DeviceIndex": 0,
                 "NetworkCardIndex": 0,
-                "InstanceId": "i-0ed751825f3712eab",
-                "InstanceOwnerId": "957266312578",
+                "InstanceId": "i-0e72e50da02c0a2da",
+                "InstanceOwnerId": "217722172106",
                 "Status": "attached"
             },
             "AvailabilityZone": "us-east-1a",
             "Description": "",
             "Groups": [
                 {
-                    "GroupId": "sg-00976522df138d1b4",
+                    "GroupId": "sg-0958073e35f901bbb",
                     "GroupName": "SG-Bastion"
                 }
             ],
             "InterfaceType": "interface",
             "Ipv6Addresses": [],
-            "MacAddress": "02:bd:90:52:60:87",
-            "NetworkInterfaceId": "eni-050ad5fc9d31779d8",
-            "OwnerId": "957266312578",
-            "PublicDnsName": "",
+            "MacAddress": "02:45:c0:42:35:03",
+            "NetworkInterfaceId": "eni-03c8b1f89cbd82170",
+            "OwnerId": "217722172106",
+            "PrivateDnsName": "ip-10-0-100-120.ec2.internal",
+            "PublicDnsName": "ec2-34-231-132-86.compute-1.amazonaws.com",
+            "PublicIpDnsNameOptions": {
+                "DnsHostnameType": "public-ipv4-dns-name",
+                "PublicIpv4DnsName": "ec2-34-231-132-86.compute-1.amazonaws.com"
+            },
             "PrivateIpAddress": "10.0.100.120",
             "PrivateIpAddresses": [
                 {
                     "Association": {
-                        "AllocationId": "eipalloc-02edda0db3473dd37",
-                        "AssociationId": "eipassoc-0cf7aefd1fc948566",
-                        "IpOwnerId": "957266312578",
-                        "PublicDnsName": "",
-                        "PublicIp": "34.192.212.126"
+                        "AllocationId": "eipalloc-09cff7611be76a9bf",
+                        "AssociationId": "eipassoc-08ccdd4d29891afe4",
+                        "IpOwnerId": "217722172106",
+                        "PublicDnsName": "ec2-34-231-132-86.compute-1.amazonaws.com",
+                        "PublicIp": "34.231.132.86"
                     },
                     "Primary": true,
+                    "PrivateDnsName": "ip-10-0-100-120.ec2.internal",
                     "PrivateIpAddress": "10.0.100.120"
                 }
             ],
             "RequesterManaged": false,
             "SourceDestCheck": true,
             "Status": "in-use",
-            "SubnetId": "subnet-0b900ae65bf318bd0",
+            "SubnetId": "subnet-0b6ce5aacbf71fd92",
             "TagSet": [],
-            "VpcId": "vpc-061f0be123c9348cb",
+            "VpcId": "vpc-04b3ac1a6e7efe39f",
             "Operator": {
                 "Managed": false,
                 "HiddenByDefault": false
@@ -167,56 +177,62 @@
         },
         {
             "Association": {
-                "AllocationId": "eipalloc-07122e57b2353bd5f",
-                "AssociationId": "eipassoc-0f719b37e33317b57",
-                "IpOwnerId": "957266312578",
-                "PublicDnsName": "",
-                "PublicIp": "54.243.81.170"
+                "AllocationId": "eipalloc-0fb5ad8863bfd74c4",
+                "AssociationId": "eipassoc-05dde4646ef88e8c1",
+                "IpOwnerId": "217722172106",
+                "PublicDnsName": "ec2-32-192-129-186.compute-1.amazonaws.com",
+                "PublicIp": "32.192.129.186"
             },
             "Attachment": {
-                "AttachTime": "2026-05-04T23:48:29+00:00",
-                "AttachmentId": "eni-attach-07a8fdcfdeca435af",
+                "AttachTime": "2026-06-02T23:59:11+00:00",
+                "AttachmentId": "eni-attach-0ed97cf6285c2e65f",
                 "DeleteOnTermination": true,
                 "DeviceIndex": 0,
                 "NetworkCardIndex": 0,
-                "InstanceId": "i-0caab193fe4039c25",
-                "InstanceOwnerId": "957266312578",
+                "InstanceId": "i-0b088ee58c12e8a44",
+                "InstanceOwnerId": "217722172106",
                 "Status": "attached"
             },
             "AvailabilityZone": "us-east-1a",
             "Description": "",
             "Groups": [
                 {
-                    "GroupId": "sg-00976522df138d1b4",
+                    "GroupId": "sg-0958073e35f901bbb",
                     "GroupName": "SG-Bastion"
                 }
             ],
             "InterfaceType": "interface",
             "Ipv6Addresses": [],
-            "MacAddress": "02:d3:9c:f4:a2:af",
-            "NetworkInterfaceId": "eni-0d5b7a18adf3371ce",
-            "OwnerId": "957266312578",
-            "PublicDnsName": "",
+            "MacAddress": "02:81:6d:92:b4:d3",
+            "NetworkInterfaceId": "eni-0dce7793688c3b97f",
+            "OwnerId": "217722172106",
+            "PrivateDnsName": "ip-10-0-100-243.ec2.internal",
+            "PublicDnsName": "ec2-32-192-129-186.compute-1.amazonaws.com",
+            "PublicIpDnsNameOptions": {
+                "DnsHostnameType": "public-ipv4-dns-name",
+                "PublicIpv4DnsName": "ec2-32-192-129-186.compute-1.amazonaws.com"
+            },
             "PrivateIpAddress": "10.0.100.243",
             "PrivateIpAddresses": [
                 {
                     "Association": {
-                        "AllocationId": "eipalloc-07122e57b2353bd5f",
-                        "AssociationId": "eipassoc-0f719b37e33317b57",
-                        "IpOwnerId": "957266312578",
-                        "PublicDnsName": "",
-                        "PublicIp": "54.243.81.170"
+                        "AllocationId": "eipalloc-0fb5ad8863bfd74c4",
+                        "AssociationId": "eipassoc-05dde4646ef88e8c1",
+                        "IpOwnerId": "217722172106",
+                        "PublicDnsName": "ec2-32-192-129-186.compute-1.amazonaws.com",
+                        "PublicIp": "32.192.129.186"
                     },
                     "Primary": true,
+                    "PrivateDnsName": "ip-10-0-100-243.ec2.internal",
                     "PrivateIpAddress": "10.0.100.243"
                 }
             ],
             "RequesterManaged": false,
             "SourceDestCheck": true,
             "Status": "in-use",
-            "SubnetId": "subnet-0b900ae65bf318bd0",
+            "SubnetId": "subnet-0b6ce5aacbf71fd92",
             "TagSet": [],
-            "VpcId": "vpc-061f0be123c9348cb",
+            "VpcId": "vpc-04b3ac1a6e7efe39f",
             "Operator": {
                 "Managed": false,
                 "HiddenByDefault": false

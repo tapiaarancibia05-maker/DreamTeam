@@ -1,0 +1,16 @@
+# FortiLink backup - syslog - remote-appinfo.sh
+# harvested: 2026-06-16 20:11:17 UTC
+# host: ec2-user@32.192.27.94
+
+=== OS ===
+Amazon Linux 2023.11.20260526
+6.12.88-119.157.amzn2023.x86_64
+=== servicios systemd relevantes ===
+  rsyslog.service            loaded active running System Logging Service
+=== puertos en escucha ===
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                        
+=== RDS endpoint en .env (si backend) ===
+=== resolver DB_HOST ===
+=== nginx (si frontend) ===
+(sin nginx)
+(fin)

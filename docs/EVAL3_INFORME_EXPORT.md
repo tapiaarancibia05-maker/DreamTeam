@@ -18,16 +18,25 @@ Manuales: `MANUAL_USUARIO_FORTILINK_DASH.md`, `MANUAL_PROGRAMADOR_BD_FORTILINK_D
 
 ## Capturas obligatorias (checklist)
 
-Crear carpeta `docs/evidencias/eval3/` y guardar PNG:
+Crear carpeta `docs/evidencias/eval3/` y guardar PNG según **§12** de `INFORME_FINAL_FORTILINK_DASH_v2.md`:
 
-- [ ] Panel FortiGate `/dashboard` con **Detalle clientes LAN**
-- [ ] Panel Cisco `/dashboard/cisco` con puertos y `lanClients`
-- [ ] Data Center `/dashboard/datacenter`
-- [ ] SOC compliance `/dashboard/soc/compliance`
-- [ ] SOC alertas `/dashboard/soc/alerts` (Sprint 7)
-- [ ] Salida Ansible `ios_facts.yml` **o** `probe_cisco_enriched.py` / `test_cisco_forti_jump.py`
-- [ ] Forti GUI: cliente switch en lan5 (opcional)
-- [ ] Salida `run_security_alerts_e2e.py` (PASS)
+| ID | Archivo | Qué capturar |
+|----|---------|--------------|
+| C-01 | `01-login.png` | `/login` — formulario y URL AWS |
+| C-02 | `02-fortigate-clientes-lan.png` | `/dashboard` — Detalle clientes LAN (lan5 = solo switch) |
+| C-03 | `03-datacenter.png` | `/dashboard/datacenter` — topología |
+| C-04 | `04-cisco-lanclients.png` | `/dashboard/cisco` — puertos + `lanClients` |
+| C-05 | `05-analytics.png` | `/dashboard/analytics` — KPIs y gráficos |
+| C-06 | `06-soc-compliance.png` | `/dashboard/soc/compliance` |
+| C-08 | `08-soc-alerts.png` | `/dashboard/soc/alerts` — listado alertas |
+| C-09 | `09-popup-emergencia.png` | Popup rojo tras `seed_test_security_alert.py` |
+| C-12 | `12-cisco-jump-terminal.png` | Terminal: `test_cisco_forti_jump.py` o `probe_cisco_enriched.py` OK |
+| C-17 | `17-e2e-alertas-pass.png` | Terminal: `run_security_alerts_e2e.py` PASS |
+
+**Recomendadas:** C-07 bloqueos, C-11 timer systemd, C-16 smoke PASS.  
+**Opcionales:** C-10 AWS consola, C-13 cautivo, C-14 Ansible, C-15 Forti GUI.
+
+En Word: buscar `CAPTURA C-XX` en el informe e insertar la imagen **debajo** de cada bloque.
 
 ## Exportar a PDF
 

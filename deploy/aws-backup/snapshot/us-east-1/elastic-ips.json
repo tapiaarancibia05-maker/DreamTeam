@@ -1,50 +1,40 @@
-{
+﻿{
     "Addresses": [
         {
-            "AllocationId": "eipalloc-02edda0db3473dd37",
-            "AssociationId": "eipassoc-0cf7aefd1fc948566",
+            "AllocationId": "eipalloc-0fb5ad8863bfd74c4",
+            "AssociationId": "eipassoc-05dde4646ef88e8c1",
             "Domain": "vpc",
-            "NetworkInterfaceId": "eni-050ad5fc9d31779d8",
-            "NetworkInterfaceOwnerId": "957266312578",
-            "PrivateIpAddress": "10.0.100.120",
-            "PublicIpv4Pool": "amazon",
-            "NetworkBorderGroup": "us-east-1",
-            "InstanceId": "i-0ed751825f3712eab",
-            "PublicIp": "34.192.212.126"
-        },
-        {
-            "AllocationId": "eipalloc-08b9e9343357ea700",
-            "AssociationId": "eipassoc-04ca48eea9dfd6e4c",
-            "Domain": "vpc",
-            "NetworkInterfaceId": "eni-005b437978f94d7b7",
-            "NetworkInterfaceOwnerId": "957266312578",
-            "PrivateIpAddress": "10.0.100.4",
-            "PublicIpv4Pool": "amazon",
-            "NetworkBorderGroup": "us-east-1",
-            "InstanceId": "i-00028c73d95556ab4",
-            "PublicIp": "52.4.87.6"
-        },
-        {
-            "AllocationId": "eipalloc-07122e57b2353bd5f",
-            "AssociationId": "eipassoc-0f719b37e33317b57",
-            "Domain": "vpc",
-            "NetworkInterfaceId": "eni-0d5b7a18adf3371ce",
-            "NetworkInterfaceOwnerId": "957266312578",
+            "NetworkInterfaceId": "eni-0dce7793688c3b97f",
+            "NetworkInterfaceOwnerId": "217722172106",
             "PrivateIpAddress": "10.0.100.243",
             "PublicIpv4Pool": "amazon",
             "NetworkBorderGroup": "us-east-1",
-            "InstanceId": "i-0caab193fe4039c25",
-            "PublicIp": "54.243.81.170"
+            "InstanceId": "i-0b088ee58c12e8a44",
+            "PublicIp": "32.192.129.186"
         },
         {
-            "AllocationId": "eipalloc-0a73d689ba0984da0",
-            "AssociationId": "eipassoc-01a6767d4b57535b9",
+            "AllocationId": "eipalloc-017c13211dbf0ab47",
+            "AssociationId": "eipassoc-06e3f7386e64537b4",
             "Domain": "vpc",
-            "PrivateIpAddress": "98.86.190.82",
+            "NetworkInterfaceId": "eni-0d4af849220f9d772",
+            "NetworkInterfaceOwnerId": "217722172106",
+            "PrivateIpAddress": "10.0.100.4",
             "PublicIpv4Pool": "amazon",
             "NetworkBorderGroup": "us-east-1",
-            "ServiceManaged": "rnat",
-            "PublicIp": "98.86.190.82"
+            "InstanceId": "i-0373246caeb59ae08",
+            "PublicIp": "32.192.27.94"
+        },
+        {
+            "AllocationId": "eipalloc-09cff7611be76a9bf",
+            "AssociationId": "eipassoc-08ccdd4d29891afe4",
+            "Domain": "vpc",
+            "NetworkInterfaceId": "eni-03c8b1f89cbd82170",
+            "NetworkInterfaceOwnerId": "217722172106",
+            "PrivateIpAddress": "10.0.100.120",
+            "PublicIpv4Pool": "amazon",
+            "NetworkBorderGroup": "us-east-1",
+            "InstanceId": "i-0e72e50da02c0a2da",
+            "PublicIp": "34.231.132.86"
         }
     ]
 }
